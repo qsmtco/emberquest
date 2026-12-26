@@ -3,19 +3,25 @@ extends GdUnitTestSuite
 ## shrinking it), text sanitising, log cap, bbcode escaping, typing state.
 
 func test_chat_strip_lives_below_the_unchanged_game_view() -> void:
+	# game view stays 640×360; the chat strip is below it; the frame is 928×484
 	assert_float(GameShell.GAME_W).is_equal(640.0)
 	assert_float(GameShell.GAME_H).is_equal(360.0)
 	assert_float(GameShell.CHAT_H).is_equal(ChatBox.CHAT_H)
-	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_height"))).is_equal(360 + int(ChatBox.CHAT_H))
+	assert_float(GameShell.GAME_X).is_equal(GameShell.LEFT_W)
+	assert_float(GameShell.RIGHT_X).is_equal(GameShell.GAME_X + GameShell.GAME_W)
+	assert_float(GameShell.RIGHT_X + GameShell.RIGHT_W).is_equal(GameShell.CANVAS_W)
+	assert_float(GameShell.GAME_Y + GameShell.GAME_H + GameShell.CHAT_H).is_equal(GameShell.CANVAS_H)
+	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_width"))).is_equal(int(GameShell.CANVAS_W))
+	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_height"))).is_equal(int(GameShell.CANVAS_H))
 	var sh := GameShell.new()
 	sh.build(null)
 	add_child(sh)
 	await get_tree().process_frame
-	assert_vector(sh.game_container.position).is_equal(Vector2.ZERO)
+	assert_vector(sh.game_container.position).is_equal(Vector2(120, 28))
 	assert_vector(sh.game_container.size).is_equal(Vector2(640, 360))
 	assert_int(sh.viewport.size.x).is_equal(640)
 	assert_int(sh.viewport.size.y).is_equal(360)
-	assert_vector(sh.chat.position).is_equal(Vector2(0, 360))
+	assert_vector(sh.chat.position).is_equal(Vector2(120, 388))
 	assert_vector(sh.chat.size).is_equal(Vector2(640, ChatBox.CHAT_H))
 	assert_str(sh.chat.get_class()).is_equal("Control")
 	sh.free()

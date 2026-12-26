@@ -1,291 +1,323 @@
 class_name Hud
 extends CanvasLayer
-## HUD: one row per party member (colour dot, name, hearts, tools), the party
-## wallet (points + current revive cost) top-right, a toast line, a bottom
-## prompt, the shrine swap menu and the pause overlay.
+## M7 HUD revamp — a themed FRAME around the game view instead of overlays:
+##   top bar   (928×28):  ember logo + EMBERQUEST | contextual prompt | gems + revive cost
+##   left      (120×456): PARTY cards (portrait, name, slot-coloured hearts, DOWN/revive)
+##                        + YOUR KIT slot grid (active tool gold-framed, key with count)
+##   right     (168×456): QUEST scroll (title + checkbox checklist)
+##   below     (chat strip, owned by ChatBox): chat + transient system toasts +
+##                        modal panels (dialogue / shrine swap / pause / victory)
+## Nothing is drawn over the 640×360 game view: GameShell puts the game in a
+## SubViewport at (120, 28) and reparents this HUD next to it.
 
-const HEART_FULL := "res://assets/sprites/hud/heart_full.png"
-const HEART_EMPTY := "res://assets/sprites/hud/heart_empty.png"
 const ICON_DIR := "res://assets/sprites/hud/"
+const HERO_DIR := "res://assets/sprites/heroes/"
+const GOLD := Color("#ffcf6b")
+const CREAM := Color("#f2e6cf")
+const SOFT := Color("#ffe9b8")
+const MUTED := Color("#8a7767")
+const FRAME := Color("#6b4a26")
+const FRAME_DARK := Color("#5a4020")
+const DONE_GREEN := Color("#9fd08a")
+const DOWN_RED := Color("#ff6a5c")
 
-var _rows: VBoxContainer
-var _toast: Label
+var _root: Control
 var _prompt: Label
+var _prompt_raw: String = ""
+var _place: String = ""
+var _kit_box: Control
 var _points: Label
-var _shrine_bg: ColorRect
-var _shrine_label: Label
-var _pause: ColorRect
-var _quest: Label
-var _quest_bg: ColorRect
+var _revive_lbl: Label
+var _cards: VBoxContainer
+var _slots: GridContainer
 var _tool: Label
-var _dialogue_bg: ColorRect
-var _dialogue_label: Label
-var _victory: ColorRect
-var _victory_title: Label
-var _dialogue_sig: String = ""
+var _quest_title: Label
+var _quest_items: Control
+var _quest_done: Label
+var _chat: ChatBox = null
+
 var _sig: String = ""
-var _shrine_sig: String = ""
 var _quest_sig: String = ""
-var _prompt_text: String = ""
-var _tex_full: Texture2D
-var _tex_empty: Texture2D
+var _dlg_text: String = ""
+var _shrine_open: bool = false
+var _shrine_lines: Array = []
+var _shrine_sig: String = ""
+var _paused: bool = false
+var _victory_title: String = ""
+var _modal_bb: String = ""
+
 var _tex_hearts: Array = []
 var _tex_empties: Array = []
 var _icons: Dictionary = {}
-var _slots: HBoxContainer
-var _gem_icon: TextureRect
+var _tex_panel: Texture2D
+var _tex_scroll: Texture2D
+var _tex_party: Texture2D
+var _tex_skull: Texture2D
+var _tex_check_off: Texture2D
+var _tex_check_on: Texture2D
 
 func _ready() -> void:
+	layer = 1
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_tex_full = load(HEART_FULL) as Texture2D
-	_tex_empty = load(HEART_EMPTY) as Texture2D
+	_tex_panel = _ld(ICON_DIR + "panel_tex.png")
+	_tex_scroll = _ld(ICON_DIR + "hud_scroll.png")
+	_tex_party = _ld(ICON_DIR + "hud_party.png")
+	_tex_skull = _ld(ICON_DIR + "hud_skull.png")
+	_tex_check_off = _ld(ICON_DIR + "check_off.png")
+	_tex_check_on = _ld(ICON_DIR + "check_on.png")
 	for i in 4:
 		var hp := ICON_DIR + "heart_s%d.png" % i
-		_tex_hearts.append((load(hp) if ResourceLoader.exists(hp) else _tex_full) as Texture2D)
+		_tex_hearts.append(_ld(hp) if ResourceLoader.exists(hp) else _ld(ICON_DIR + "heart_full.png"))
 		var ep := ICON_DIR + "heart_empty_s%d.png" % i
-		_tex_empties.append((load(ep) if ResourceLoader.exists(ep) else _tex_empty) as Texture2D)
+		_tex_empties.append(_ld(ep) if ResourceLoader.exists(ep) else _ld(ICON_DIR + "heart_empty.png"))
 	for n in ["bow", "bombs", "hookshot", "boomerang", "hammer", "lantern", "key", "gem", "flame", "coin"]:
 		var ip := ICON_DIR + "icon_%s.png" % n
 		if ResourceLoader.exists(ip):
-			_icons[n] = load(ip)
+			_icons[n] = _ld(ip)
+	_root = Control.new()
+	_root.name = "Root"
+	_root.size = Vector2(GameShell.CANVAS_W, GameShell.CANVAS_H)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_build_top_bar()
+	_build_left_panel()
+	_build_right_panel()
 
-	_rows = VBoxContainer.new()
-	_rows.name = "Rows"
-	_rows.position = Vector2(8, 6)
-	_rows.add_theme_constant_override("separation", 2)
-	add_child(_rows)
+func _ld(path: String) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
-	var pts_bg := ColorRect.new()
-	pts_bg.name = "PointsBg"
-	pts_bg.color = Color(0, 0, 0, 0.38)
-	pts_bg.position = Vector2(420, 5)
-	pts_bg.size = Vector2(216, 16)
-	add_child(pts_bg)
+# ── small builders ─────────────────────────────────────────────────────────
 
-	_gem_icon = TextureRect.new()
-	_gem_icon.name = "GemIcon"
-	if ResourceLoader.exists(ICON_DIR + "icon_gem.png"):
-		_gem_icon.texture = load(ICON_DIR + "icon_gem.png") as Texture2D
-	_gem_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_gem_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_gem_icon.position = Vector2(424, 5)
-	_gem_icon.size = Vector2(14, 14)
-	add_child(_gem_icon)
+func _rect(parent: Node, x: float, y: float, w: float, h: float, col: Color) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = col
+	r.position = Vector2(x, y)
+	r.size = Vector2(w, h)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
 
-	_points = Label.new()
-	_points.name = "Points"
-	_points.position = Vector2(440, 8)
-	_points.size = Vector2(196, 12)
-	_points.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_points.add_theme_font_size_override("font_size", 10)
-	_points.add_theme_color_override("font_color", Color("#ffe066"))
-	add_child(_points)
+func _label(parent: Node, text: String, x: float, y: float, w: float, h: float, fsize: int, col: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = Vector2(x, y)
+	l.size = Vector2(w, h)
+	l.add_theme_font_size_override("font_size", fsize)
+	l.add_theme_color_override("font_color", col)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
 
-	_quest_bg = ColorRect.new()
-	_quest_bg.name = "QuestBg"
-	_quest_bg.color = Color(0, 0, 0, 0.42)
-	_quest_bg.position = Vector2(344, 21)
-	_quest_bg.size = Vector2(292, 78)
-	_quest_bg.visible = false
-	add_child(_quest_bg)
+func _icon(parent: Node, tex: Texture2D, x: float, y: float, w: float, h: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = tex
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.position = Vector2(x, y)
+	t.size = Vector2(w, h)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+	return t
 
-	_quest = Label.new()
-	_quest.name = "Quest"
-	_quest.position = Vector2(352, 24)
-	_quest.size = Vector2(280, 72)
-	_quest.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_quest.add_theme_font_size_override("font_size", 8)
-	_quest.add_theme_color_override("font_color", Color("#f2e6cf"))
-	_quest.visible = false
-	add_child(_quest)
+## Tiled wood/leather panel background.
+func _panel(x: float, y: float, w: float, h: float) -> void:
+	var t := TextureRect.new()
+	t.texture = _tex_panel
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_TILE
+	t.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	t.position = Vector2(x, y)
+	t.size = Vector2(w, h)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(t)
 
-	_prompt = Label.new()
-	_prompt.name = "Prompt"
-	_prompt.position = Vector2(8, 328)
-	_prompt.size = Vector2(624, 12)
+func _section_header(icon_tex: Texture2D, title: String, y: float) -> void:
+	_icon(_root, icon_tex, 6.0, y - 2.0, 16.0, 18.0)
+	_label(_root, title, 26.0, y + 2.0, 92.0, 12.0, 8, GOLD)
+	_rect(_root, 6, y + 21, 108, 1, FRAME_DARK)
+
+# ── top bar ────────────────────────────────────────────────────────────────
+
+func _build_top_bar() -> void:
+	_panel(0, 0, GameShell.CANVAS_W, GameShell.TOP_H)   # bg first: it must sit UNDER the wrapper
+	var top := Control.new()
+	top.name = "TopBar"
+	top.size = Vector2(GameShell.CANVAS_W, GameShell.TOP_H)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(top)
+	_rect(top, 0, 0, GameShell.CANVAS_W, 1, Color("#3a2a1a"))
+	_rect(top, 0, GameShell.TOP_H - 1, GameShell.CANVAS_W, 1, FRAME)
+	_icon(top, _icons.get("flame", null) as Texture2D, 8, 4, 14, 20)
+	_label(top, "EMBERQUEST", 28, 9, 120, 12, 10, GOLD)
+	_prompt = _label(top, "", 150, 9, 520, 14, 9, SOFT)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt.add_theme_font_size_override("font_size", 9)
-	_prompt.add_theme_color_override("font_color", Color("#ffd9a6"))
-	add_child(_prompt)
+	_prompt.name = "Prompt"
+	_icon(top, _icons.get("gem", null) as Texture2D, 692, 6, 14, 14)
+	_points = _label(top, "0", 710, 10, 50, 12, 9, GOLD)
+	_points.name = "Points"
+	_icon(top, _tex_hearts[1] if _tex_hearts.size() > 1 else null, 780, 8, 12, 12)
+	_revive_lbl = _label(top, "revive 0", 796, 10, 120, 12, 8, MUTED)
+	_revive_lbl.name = "Revive"
+	_rect(top, 4, 4, 2, 2, FRAME)
+	_rect(top, GameShell.CANVAS_W - 6, 4, 2, 2, FRAME)
 
-	_toast = Label.new()
-	_toast.name = "Toast"
-	_toast.position = Vector2(8, 344)
-	_toast.add_theme_font_size_override("font_size", 9)
-	_toast.add_theme_color_override("font_color", Color("#ffe066"))
-	add_child(_toast)
+# ── left panel: party + kit ────────────────────────────────────────────────
 
-	_tool = Label.new()
-	_tool.name = "Tool"
-	_tool.position = Vector2(8, 314)
-	_tool.add_theme_font_size_override("font_size", 8)
-	_tool.add_theme_color_override("font_color", Color("#9fd8ff"))
-	add_child(_tool)
+func _build_left_panel() -> void:
+	var y := GameShell.TOP_H
+	var h := GameShell.CANVAS_H - GameShell.TOP_H
+	_panel(0, y, GameShell.LEFT_W, h)                    # bg first, wrapper on top
+	var left := Control.new()
+	left.name = "PartyPanel"
+	left.position = Vector2.ZERO
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(left)
+	_rect(left, GameShell.LEFT_W - 1, y, 1, h, FRAME)
+	_rect(left, 0, y + h - 1, GameShell.LEFT_W, 1, FRAME_DARK)
+	_section_header(_tex_party, "PARTY", y + 6)
+	_cards = VBoxContainer.new()
+	_cards.name = "Cards"
+	_cards.position = Vector2(6, y + 32)
+	_cards.size = Vector2(108, 230)
+	_cards.add_theme_constant_override("separation", 4)
+	left.add_child(_cards)
 
-	_slots = HBoxContainer.new()
-	_slots.name = "ToolSlots"
-	_slots.position = Vector2(8, 286)
-	_slots.add_theme_constant_override("separation", 4)
-	add_child(_slots)
+	_kit_box = Control.new()
+	_kit_box.name = "KitBox"
+	_kit_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(_kit_box)
+	_icon(_kit_box, _icons.get("key", null) as Texture2D, 1.0, 4.0, 13.0, 18.0)
+	_label(_kit_box, "YOUR KIT", 18.0, 8.0, 96.0, 12.0, 8, GOLD)
+	_rect(_kit_box, 0, 27, 108, 1, FRAME_DARK)
+	_slots = GridContainer.new()
+	_slots.name = "KitSlots"
+	_slots.columns = 4
+	_slots.position = Vector2(1, 33)
+	_slots.add_theme_constant_override("h_separation", 3)
+	_slots.add_theme_constant_override("v_separation", 3)
+	_kit_box.add_child(_slots)
+	_tool = _label(_kit_box, "", 0, 94, 108, 28, 7, MUTED)
+	_tool.name = "ToolHint"
+	_tool.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_icon(left, _icons.get("flame", null) as Texture2D, 44, h - 30, 16, 22)
+	_layout_kit()
 
-	_dialogue_bg = ColorRect.new()
-	_dialogue_bg.name = "DialogueBox"
-	_dialogue_bg.color = Color(0.05, 0.04, 0.04, 0.92)
-	_dialogue_bg.position = Vector2(60, 236)
-	_dialogue_bg.size = Vector2(520, 58)
-	_dialogue_bg.visible = false
-	add_child(_dialogue_bg)
-	_dialogue_label = Label.new()
-	_dialogue_label.name = "DialogueLabel"
-	_dialogue_label.position = Vector2(10, 8)
-	_dialogue_label.size = Vector2(500, 42)
-	_dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dialogue_label.add_theme_font_size_override("font_size", 10)
-	_dialogue_label.add_theme_color_override("font_color", Color("#f6ecd8"))
-	_dialogue_bg.add_child(_dialogue_label)
-
-	_shrine_bg = ColorRect.new()
-	_shrine_bg.name = "ShrineMenu"
-	_shrine_bg.color = Color(0.06, 0.05, 0.05, 0.92)
-	_shrine_bg.position = Vector2(150, 118)
-	_shrine_bg.size = Vector2(340, 104)
-	_shrine_bg.visible = false
-	add_child(_shrine_bg)
-	_shrine_label = Label.new()
-	_shrine_label.name = "ShrineLabel"
-	_shrine_label.position = Vector2(10, 8)
-	_shrine_label.size = Vector2(320, 92)
-	_shrine_label.add_theme_font_size_override("font_size", 10)
-	_shrine_label.add_theme_color_override("font_color", Color("#f2e6cf"))
-	_shrine_bg.add_child(_shrine_label)
-
-	_pause = ColorRect.new()
-	_pause.name = "PauseOverlay"
-	_pause.color = Color(0, 0, 0, 0.55)
-	_pause.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pause.visible = false
-	add_child(_pause)
-	var pl := Label.new()
-	pl.text = "PAUSED  —  Esc to resume"
-	pl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pl.add_theme_font_size_override("font_size", 16)
-	pl.add_theme_color_override("font_color", Color("#ffb347"))
-	_pause.add_child(pl)
-
-	# end-of-quest overlay (drawn above everything else)
-	_victory = ColorRect.new()
-	_victory.name = "VictoryOverlay"
-	_victory.color = Color(0.03, 0.02, 0.02, 0.66)
-	_victory.position = Vector2.ZERO
-	_victory.size = Vector2(640, 360)
-	_victory.visible = false
-	add_child(_victory)
-	var v_border := ColorRect.new()
-	v_border.color = Color(0.62, 0.44, 0.16, 1.0)
-	v_border.position = Vector2(104, 92)
-	v_border.size = Vector2(432, 172)
-	_victory.add_child(v_border)
-	var v_panel := ColorRect.new()
-	v_panel.color = Color(0.085, 0.066, 0.06, 0.98)
-	v_panel.position = Vector2(107, 95)
-	v_panel.size = Vector2(426, 166)
-	_victory.add_child(v_panel)
-	var v_big := Label.new()
-	v_big.name = "VictoryBig"
-	v_big.text = "QUEST COMPLETE"
-	v_big.position = Vector2(107, 108)
-	v_big.size = Vector2(426, 32)
-	v_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v_big.add_theme_font_size_override("font_size", 22)
-	v_big.add_theme_color_override("font_color", Color("#ffd24a"))
-	_victory.add_child(v_big)
-	var v_flame := ColorRect.new()
-	v_flame.color = Color(0.62, 0.44, 0.16, 1.0)
-	v_flame.position = Vector2(269, 146)
-	v_flame.size = Vector2(102, 2)
-	_victory.add_child(v_flame)
-	_victory_title = Label.new()
-	_victory_title.name = "VictoryTitle"
-	_victory_title.position = Vector2(107, 156)
-	_victory_title.size = Vector2(426, 24)
-	_victory_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_victory_title.add_theme_font_size_override("font_size", 14)
-	_victory_title.add_theme_color_override("font_color", Color("#f6ecd8"))
-	_victory.add_child(_victory_title)
-	var v_sub := Label.new()
-	v_sub.name = "VictorySub"
-	v_sub.text = "Thanks for playing!   Press E or Space to continue"
-	v_sub.position = Vector2(107, 224)
-	v_sub.size = Vector2(426, 16)
-	v_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v_sub.add_theme_font_size_override("font_size", 8)
-	v_sub.add_theme_color_override("font_color", Color("#c9b8a6"))
-	_victory.add_child(v_sub)
-
-func show_victory(title: String) -> void:
-	_victory_title.text = title
-	_victory.visible = true
-
-func hide_victory() -> void:
-	_victory.visible = false
-
-func is_victory_visible() -> bool:
-	return _victory.visible
-
-func toast(text: String) -> void:
-	_toast.text = text
-
-func set_prompt(text: String) -> void:
-	if text == _prompt_text:
+## Keep YOUR KIT right under the party cards so 1-2 player parties don't leave
+## a big hole in the left column (the kit slides down as more cards appear).
+func _layout_kit() -> void:
+	if _kit_box == null or _cards == null:
 		return
-	_prompt_text = text
-	_prompt.text = text
+	_kit_box.position = Vector2(6.0, _cards.position.y + _cards.get_combined_minimum_size().y + 14.0)
 
-func set_shrine_menu(open: bool, lines: Array[String]) -> void:
-	var key := ("1|" + "\n".join(lines)) if open else "0"
-	if key == _shrine_sig:
-		return
-	_shrine_sig = key
-	_shrine_bg.visible = open
-	_shrine_label.text = "\n".join(lines)
+func _make_card(pid: int, info: Dictionary, p: Player, local_peer_id: int) -> Control:
+	var slot := int(info.get("slot", 0))
+	var hp := p.hp if p != null else 0
+	var mhp := p.max_hp if p != null else 3
+	var dead := p.dead if p != null else false
+	var card := Control.new()
+	card.custom_minimum_size = Vector2(108, 52)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rect(card, 0, 0, 108, 52, Color(0.10, 0.068, 0.048, 0.94))
+	_rect(card, 0, 0, 2, 52, Net.color_for_slot(slot))
+	if int(pid) == local_peer_id:
+		_rect(card, 2, 0, 105, 1, Color(0.85, 0.65, 0.3, 0.5))
+	# hero portrait = idle/front frame of this slot's recoloured sheet
+	var atlas := AtlasTexture.new()
+	var hpath := HERO_DIR + "hero_%d.png" % (slot % 4)
+	atlas.atlas = _ld(hpath if ResourceLoader.exists(hpath) else HERO_DIR + "hero.png")
+	atlas.region = Rect2(0, 0, 32, 32)
+	var port := _icon(card, atlas, 5, 10, 32, 32)
+	port.name = "Portrait"
+	if dead:
+		port.modulate = Color(0.55, 0.55, 0.62, 0.5)
+	var nm := str(info.get("name", "?")) + (" (you)" if int(pid) == local_peer_id else "")
+	var name_l := _label(card, nm, 40, 5, 65, 12, 8, MUTED if dead else CREAM)
+	name_l.clip_text = true
+	name_l.name = "Name"
+	if dead:
+		_icon(card, _tex_skull, 40, 20, 13, 13)
+		_label(card, "DOWN", 55, 22, 50, 10, 7, DOWN_RED)
+		if p != null and p.revive_progress > 0.0:
+			_rect(card, 40, 37, 64, 4, Color(0.16, 0.11, 0.08))
+			_rect(card, 40, 37, 64.0 * clampf(p.revive_progress, 0.0, 1.0), 4, GOLD)
+	else:
+		var row := HBoxContainer.new()
+		row.position = Vector2(40, 21)
+		row.add_theme_constant_override("separation", 1)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(row)
+		for i in mhp:
+			var htex: Texture2D = (_tex_hearts[slot % _tex_hearts.size()] if i < hp else _tex_empties[slot % _tex_empties.size()]) as Texture2D
+			var h := TextureRect.new()
+			h.texture = htex
+			h.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			h.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			h.custom_minimum_size = Vector2(12, 12)
+			h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(h)
+	return card
 
-func set_quest(lines: Array[String]) -> void:
-	var key := "\n".join(lines)
-	if key == _quest_sig:
-		return
-	_quest_sig = key
-	_quest.visible = not lines.is_empty()
-	_quest_bg.visible = _quest.visible
-	_quest.text = key
-	# auto-size the tracker panel to the longest line so it stays compact
-	var max_len := 0
-	for l in lines:
-		max_len = max(max_len, l.length())
-	var w := clampf(20.0 + float(max_len) * 4.6, 110.0, 286.0)
-	var hgt := 8.0 + float(lines.size()) * 16.2
-	_quest_bg.size = Vector2(w, hgt)
-	_quest_bg.position = Vector2(640.0 - w - 6.0, 24.0)
-	_quest.position = Vector2(640.0 - w, 28.0)
-	_quest.size = Vector2(w - 8.0, hgt - 6.0)
+func _make_slot(tex: Texture2D, active: bool, count: int) -> Control:
+	var root := Control.new()
+	root.custom_minimum_size = Vector2(24, 24)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rect(root, 0, 0, 24, 24, Color(1.0, 0.82, 0.30, 1.0) if active else Color("#5b4326"))
+	_rect(root, 1, 1, 22, 22, Color(0.055, 0.04, 0.032, 0.95))
+	if tex != null:
+		_icon(root, tex, 4, 4, 16, 16)
+	if count > 0:
+		var lbl := Label.new()
+		lbl.text = "x%d" % count
+		lbl.position = Vector2(11, 11)
+		lbl.add_theme_font_size_override("font_size", 7)
+		lbl.add_theme_color_override("font_color", GOLD)
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(lbl)
+	return root
 
-func set_tool(text: String) -> void:
-	if _tool.text != text:
-		_tool.text = text
+# ── right panel: quest scroll ──────────────────────────────────────────────
 
-func set_dialogue(text: String) -> void:
-	if text == _dialogue_sig:
-		return
-	_dialogue_sig = text
-	_dialogue_bg.visible = text != ""
-	_dialogue_label.text = text
+func _build_right_panel() -> void:
+	var x := GameShell.RIGHT_X
+	var y := GameShell.TOP_H
+	var w := GameShell.RIGHT_W
+	var h := GameShell.CANVAS_H - GameShell.TOP_H
+	_panel(x, y, w, h)                                   # bg first, wrapper on top
+	var rp := Control.new()
+	rp.name = "QuestPanel"
+	rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(rp)
+	_rect(rp, x, y, 1, h, FRAME)
+	_rect(rp, x, y + 1, w, 1, Color("#3a2a1a"))
+	_rect(rp, x, y + h - 1, w, 1, FRAME_DARK)
+	_icon(rp, _tex_scroll, x + 8, y + 5, 16, 20)
+	_label(rp, "QUEST", x + 30, y + 10, 110, 12, 8, GOLD)
+	_rect(rp, x + 6, y + 27, w - 12, 1, FRAME_DARK)
+	_quest_title = _label(rp, "", x + 8, y + 32, w - 16, 34, 10, SOFT)
+	_quest_title.name = "QuestTitle"
+	_quest_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_quest_items = Control.new()
+	_quest_items.name = "QuestItems"
+	_quest_items.position = Vector2(x + 8, y + 70)
+	_quest_items.size = Vector2(w - 16, h - 104)
+	_quest_items.clip_contents = true
+	_quest_items.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rp.add_child(_quest_items)
+	_quest_done = _label(rp, "", x + 8, y + h - 26, w - 16, 14, 8, GOLD)
+	_quest_done.name = "QuestDone"
+	_quest_done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_quest_done.visible = false
+	_icon(rp, _icons.get("flame", null) as Texture2D, x + w * 0.5 - 7, y + h - 22, 14, 18)
 
-func set_paused(p: bool) -> void:
-	_pause.visible = p
+# ── public API (same surface the GameWorld already calls) ──────────────────
 
-## Rebuild rows when roster / hp / tools / wallet change (signature-gated so
-## it can be called every frame).
+func attach_chat(chat: ChatBox) -> void:
+	_chat = chat
+	_modal_bb = "<unset>"
+	_resolve_modal()
+
 func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points: int = 0, cost: int = 0, keys: int = 0) -> void:
 	var ids: Array = roster.keys()
 	ids.sort_custom(func(a, b): return int(roster[a].slot) < int(roster[b].slot))
@@ -299,101 +331,190 @@ func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points
 		var hp := p.hp if p != null else 0
 		var mhp := p.max_hp if p != null else 3
 		var dead := p.dead if p != null else false
-		sig += "%d:%s:%d:%d:%s;" % [int(pid), str(info.name), hp, mhp, str(dead)]
+		var rv := roundi((p.revive_progress if p != null else 0.0) * 20.0)
+		sig += "%d:%s:%d:%d:%d:%s:%d:%d;" % [int(pid), str(info.name), int(info.get("slot", 0)), hp, mhp, str(dead), rv, mhp]
 	if sig == _sig:
 		return
 	_sig = sig
-
-	_points.text = "%d   revive %d" % [points, cost]
-	_rebuild_slots(me, keys)
-
-	for c in _rows.get_children():
+	_points.text = str(points)
+	_revive_lbl.text = "revive %d" % cost
+	for c in _cards.get_children():
+		_cards.remove_child(c)
 		c.queue_free()
 	for pid in ids:
-		var info: Dictionary = roster[pid]
-		var p: Player = players.get(pid)
-		var hp := p.hp if p != null else 0
-		var mhp := p.max_hp if p != null else 3
-		var dead := p.dead if p != null else false
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		var dot := ColorRect.new()
-		dot.custom_minimum_size = Vector2(6, 6)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var slot := int(info.get("slot", 0))
-		dot.color = Net.color_for_slot(slot)
-		row.add_child(dot)
-		var name_l := Label.new()
-		name_l.text = str(info.get("name", "?")) + (" (you)" if int(pid) == local_peer_id else "")
-		name_l.add_theme_font_size_override("font_size", 8)
-		name_l.add_theme_color_override("font_color", Color("#7a6a5c") if dead else Color("#e8e0d0"))
-		name_l.custom_minimum_size = Vector2(84, 0)
-		row.add_child(name_l)
-		for i in mhp:
-			var h := TextureRect.new()
-			h.texture = _heart_tex(slot, i < hp)
-			h.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			h.custom_minimum_size = Vector2(11, 11)
-			h.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			row.add_child(h)
-		if dead:
-			var tl := Label.new()
-			tl.text = "down"
-			tl.add_theme_color_override("font_color", Color("#ff6a5c"))
-			tl.add_theme_font_size_override("font_size", 7)
-			row.add_child(tl)
-		_rows.add_child(row)
-
-func _heart_tex(slot: int, full: bool) -> Texture2D:
-	if full and slot < _tex_hearts.size():
-		return _tex_hearts[slot]
-	if not full and slot < _tex_empties.size():
-		return _tex_empties[slot]
-	return _tex_full if full else _tex_empty
-
-## Bottom-left tool bar: one framed slot per tool the local player holds (the
-## active tool is highlighted in gold) plus a key counter when the party has keys.
-func _rebuild_slots(me: Player, keys: int) -> void:
+		var info2: Dictionary = roster[pid]
+		_cards.add_child(_make_card(int(pid), info2, players.get(pid), local_peer_id))
+	_layout_kit()
 	for c in _slots.get_children():
+		_slots.remove_child(c)
 		c.queue_free()
-	if me == null:
-		return
-	# same order as the Q cycle: the toolkit, then the party key while one is held
-	var list: Array = []
-	for t_v in me.tools:
-		list.append(str(t_v))
-	if keys > 0:
-		list.append("key")
-	for t_v in list:
-		var t := str(t_v)
-		_slots.add_child(_make_slot(_icons.get(t, null) as Texture2D, t == me.active_tool, keys if t == "key" else 0))
+	if me != null:
+		var list: Array = []
+		for t_v in me.tools:
+			list.append(str(t_v))
+		if keys > 0:
+			list.append("key")
+		for t_v in list:
+			var t := str(t_v)
+			_slots.add_child(_make_slot(_icons.get(t, null) as Texture2D, t == me.active_tool, keys if t == "key" else 0))
 
-func _make_slot(tex: Texture2D, active: bool, count: int) -> Control:
-	var root := Control.new()
-	root.custom_minimum_size = Vector2(26, 26)
-	var border := ColorRect.new()
-	border.color = Color(1.0, 0.82, 0.30, 1.0) if active else Color(0.36, 0.29, 0.19, 0.95)
-	border.position = Vector2.ZERO
-	border.size = Vector2(26, 26)
-	root.add_child(border)
-	var bg := ColorRect.new()
-	bg.color = Color(0.06, 0.05, 0.05, 0.85)
-	bg.position = Vector2(1, 1)
-	bg.size = Vector2(24, 24)
-	root.add_child(bg)
-	if tex != null:
-		var icon := TextureRect.new()
-		icon.texture = tex
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.position = Vector2(4, 4)
-		icon.size = Vector2(18, 18)
-		root.add_child(icon)
-	if count > 0:
-		var lbl := Label.new()
-		lbl.text = "x%d" % count
-		lbl.position = Vector2(13, 11)
-		lbl.add_theme_font_size_override("font_size", 8)
-		lbl.add_theme_color_override("font_color", Color("#ffe066"))
-		root.add_child(lbl)
-	return root
+func set_quest(lines: Array) -> void:
+	var key := "\n".join(lines)
+	if key == _quest_sig:
+		return
+	_quest_sig = key
+	for c in _quest_items.get_children():
+		_quest_items.remove_child(c)
+		c.queue_free()
+	var title := ""
+	var items: Array = []
+	var done_flag := false
+	for ln_v in lines:
+		var ln := str(ln_v).strip_edges()
+		if ln == "":
+			continue
+		if ln.begins_with("QUEST COMPLETE:"):
+			done_flag = true
+			title = ln.substr("QUEST COMPLETE:".length()).strip_edges()
+		elif ln.begins_with("QUEST:"):
+			title = ln.substr("QUEST:".length()).strip_edges()
+		elif ln.begins_with("[x]") or ln.begins_with("[X]"):
+			items.append({"done": true, "text": ln.substr(3).strip_edges()})
+		elif ln.begins_with("[ ]"):
+			items.append({"done": false, "text": ln.substr(3).strip_edges()})
+		else:
+			items.append({"done": false, "text": ln, "plain": true})
+	if title == "" and not items.is_empty() and not (items[0] as Dictionary).has("plain"):
+		title = str((items[0] as Dictionary).text)
+		items.pop_front()
+	_quest_title.text = title
+	_quest_title.visible = title != ""
+	if items.is_empty():
+		var l := Label.new()
+		l.text = "Nothing to do — wander, explore,\nhelp a dragon maybe."
+		l.add_theme_font_size_override("font_size", 8)
+		l.add_theme_color_override("font_color", MUTED)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size = Vector2(GameShell.RIGHT_W - 16, 30)
+		_quest_items.add_child(l)
+	else:
+		var y := 0.0
+		for it_v in items:
+			var it: Dictionary = it_v
+			var txt := str(it.text)
+			var done := bool(it.done)
+			var plain := bool(it.get("plain", false))
+			# ~29 chars per line at font 8 in the 136 px text column
+			var nlines: int = maxi(1, int(ceil(float(txt.length()) / 29.0)))
+			if not plain:
+				var cb := TextureRect.new()
+				cb.texture = _tex_check_on if done else _tex_check_off
+				cb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				cb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				cb.position = Vector2(0, y + 1)
+				cb.size = Vector2(12, 12)
+				cb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_quest_items.add_child(cb)
+			var l := Label.new()
+			l.text = txt
+			l.position = Vector2(16 if not plain else 0, y)
+			l.size = Vector2(GameShell.RIGHT_W - 32 if not plain else GameShell.RIGHT_W - 16, nlines * 12 + 2)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.add_theme_font_size_override("font_size", 8)
+			l.add_theme_color_override("font_color", DONE_GREEN if done else CREAM)
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_quest_items.add_child(l)
+			y += nlines * 11.5 + 4.0
+	_quest_done.visible = done_flag
+	_quest_done.text = "★  QUEST COMPLETE  ★" if done_flag else ""
+
+func set_tool(text: String) -> void:
+	if _tool != null and _tool.text != text:
+		_tool.text = text
+
+func set_prompt(text: String) -> void:
+	_prompt_raw = text
+	_apply_prompt()
+
+## Current room name shown in the top bar when no contextual prompt is active.
+func set_place(text: String) -> void:
+	_place = text
+	_apply_prompt()
+
+func _apply_prompt() -> void:
+	if _prompt == null:
+		return
+	var txt := _prompt_raw if _prompt_raw != "" else _place
+	if _prompt.text == txt:
+		return
+	_prompt.text = txt
+	_prompt.add_theme_color_override("font_color", SOFT if _prompt_raw != "" else MUTED)
+
+func set_dialogue(text: String) -> void:
+	if text == _dlg_text:
+		return
+	_dlg_text = text
+	_resolve_modal()
+
+func set_shrine_menu(open: bool, lines: Array) -> void:
+	var key := ("1|" + "|".join(lines)) if open else "0"
+	if key == _shrine_sig:
+		return
+	_shrine_sig = key
+	_shrine_open = open
+	_shrine_lines = lines.duplicate()
+	_resolve_modal()
+
+func set_paused(p: bool) -> void:
+	if p == _paused:
+		return
+	_paused = p
+	_resolve_modal()
+
+func show_victory(title: String) -> void:
+	if title == "" or title == _victory_title:
+		return
+	_victory_title = title
+	_resolve_modal()
+
+func hide_victory() -> void:
+	if _victory_title == "":
+		return
+	_victory_title = ""
+	_resolve_modal()
+
+func is_victory_visible() -> bool:
+	return _victory_title != ""
+
+## Transient notice → gold "◆ …" line at the bottom of the chat strip.
+func toast(text: String) -> void:
+	if _chat != null:
+		_chat.push_system(text)
+
+# ── modal routing: dialogue / shrine / pause / victory live in the chat strip ──
+
+func _esc(s: String) -> String:
+	return s.replace("[", "[lb]")
+
+func _resolve_modal() -> void:
+	var bb := ""
+	if _victory_title != "":
+		bb = "[center][color=#ffcf6b][font_size=13]★  QUEST COMPLETE  ★[/font_size][/color]\n[color=#ffe9b8]%s[/color]\n[color=#8a7767]Press E or Space to continue[/color][/center]" % _esc(_victory_title)
+	elif _dlg_text != "":
+		bb = "[color=#ffcf6b]DIALOGUE[/color]   [color=#8a7767]E / Space — continue[/color]\n[color=#f2e6cf]%s[/color]" % _esc(_dlg_text)
+	elif _shrine_open:
+		var parts: Array = []
+		for i in _shrine_lines.size():
+			var ln := _esc(str(_shrine_lines[i]))
+			if i == 0:
+				parts.append("[color=#ffcf6b]%s[/color]" % ln)
+			elif ln != "":
+				parts.append("[color=#f2e6cf]%s[/color]" % ln)
+		bb = "[color=#ffcf6b]★[/color] " + "\n".join(parts)
+	elif _paused:
+		bb = "[center][color=#ffcf6b][font_size=12]PAUSED[/font_size][/color]\n[color=#8a7767]Esc — resume[/color][/center]"
+	if bb == _modal_bb:
+		return
+	_modal_bb = bb
+	if _chat != null:
+		_chat.set_modal(bb)

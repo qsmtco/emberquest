@@ -176,7 +176,17 @@ func _map_kind_of(path: String) -> String:
 				return str(mv.get("kind", ""))
 	return ""
 
+## "overworld-clearing" → "Overworld Clearing"
+func _nice_place(id: String) -> String:
+	var words := id.replace("_", "-").split("-", false)
+	var out: Array = []
+	for w in words:
+		out.append(str(w).capitalize())
+	return " ".join(out)
+
 func _update_music() -> void:
+	if hud != null:
+		hud.set_place(_nice_place(_map_id_of(room_path)))
 	var a := get_node_or_null("/root/Audio")
 	if a == null:
 		return

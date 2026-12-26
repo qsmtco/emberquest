@@ -241,6 +241,24 @@
       "palette": false,
       "remove_bg": true,
       "prompt": "bright explosion burst with a white-yellow core, orange and red flame bloom and a small puff of dark smoke, expanding outward then fading away, cartoon fantasy game effect, transparent background"
+    },
+    {
+      "id": "hud_emblems",
+      "style": "rd_core__inventory_items",
+      "width": 256,
+      "height": 256,
+      "num_images": 2,
+      "seed": 441,
+      "refs": [
+        "overworld"
+      ],
+      "remove_bg": true,
+      "key_bg": true,
+      "atlas": true,
+      "autoslice": {
+        "min_px": 30
+      },
+      "prompt": "A set of small interface emblems for a fantasy adventure game, each emblem centred on its own cell: a rolled parchment quest scroll tied with a red ribbon and a wax seal, a round wooden shield with two crossed steel swords behind it, a small white skull with glowing orange eye sockets, a burning ember flame, a sturdy little treasure chest, a shining green gem"
     }
   ]
 }

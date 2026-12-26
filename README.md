@@ -19,7 +19,8 @@ divided among the party; quests are self-contained plugin folders.
 | M4 quest 01 content | done — 7-map quest `01-save-the-baby-dragon`: doors + room transitions, chests/keys/locked gates, crystal + hook latches, cracked walls (bombs), pits + bridges, dark gallery (lantern), NPC + dialogue, cage + dragon, cuttable bushes, bow/boomerang/bombs/hookshot tools, skeleton + pig enemies, walkthrough test (solo + 2p) |
 | M5 art + audio pass | done — procedural pixel-art pass + chiptune audio (26 SFX + 3 music loops, audio autoload, victory overlay, logo, screenshot review of every map); **AI art install pass** replaced the art with Retro Diffusion output: per-slot recoloured hero sheets, AI slime/skeleton/pig sheets, AI tileset (grass/dirt/stone/flagstone), 12 decor sprites (cottage, cliff entrance, pines, oaks, fences, signpost, flowers, bench, boulder, stump, bridge), AI Elder + dragon, icon HUD (slot-coloured hearts, gem points, 6 tool slots + key counter), `decor` map objects, hidden doors, `--room <map>` dev flag |
 | M6 online hardening | done — late join mid-quest (room command names the host's current room; newcomer spawns next to a living hero or nearest walkable tile; full state from the snapshot), reconnect/lobby resume (client returns to the lobby with the reason + remembered name/address, Join rejoins as a late join; prefs in `user://settings.cfg`), replica interpolation via `net.interp_rate` (default 14/s, snap > 64 px), key-gate bump radius fixed to 36 px (corner contact is ~31 px), tests `test_net_reconnect` (real ENet: walk clearing→dungeon→chest→gate→drop→rejoin) + `test_net_interp`, run book `docs/RUNBOOK.md`, playtest notes `docs/PLAYTEST-M6.md` |
-| M7+ chat strip | done — party chat box BELOW the game view: `GameShell` holds the game in a 640×360 `SubViewport` with a 104 px `ChatBox` strip under it; canvas 640×464, window 1280×928 (game keeps its full 640×360 view — nothing overlaps or shrinks it); Enter (or click) opens the input, Enter sends, Esc cancels, gameplay keys are ignored while typing (`Core.input_blocked()`); host-relayed reliable chat RPCs with roster names + slot colours, 50-line session log, 20-line history to late joiners, bbcode-escaped text; `test_chat` + chat steps in `test_net_reconnect` |
+| M7+ HUD frame | done — **all HUD moved out of the game view** into a themed frame around it: `GameShell` renders the 640×360 game in a `SubViewport` at (120, 28) and reparents the `Hud` beside it; canvas 928×484, window 1856×968 (game area 1280×720, untouched). Top bar: ember + EMBERQUEST, contextual prompt or room name, gem + points, heart + revive cost. Left: PARTY cards (slot-recoloured hero portrait, name, slot-coloured hearts, DOWN skull + revive bar) and YOUR KIT (4-column tool slot grid, gold active frame, key count, control hint). Right: QUEST scroll (emblem, title, checkbox checklist, ★ QUEST COMPLETE ★). Chat strip below = chat + gold ◆ toasts + modal panels for dialogue, shrine swap, pause and victory. Wood-panel tiles + RD emblems (scroll+quill, sword-shield, ember skull) + pixel checkboxes; `test_hud_layout` asserts no HUD rect touches the game rect |
+| M7+ chat strip | done — party chat box in the strip below the game view (part of the HUD frame, 640×96): Enter (or click) opens the input, Enter sends, Esc cancels, gameplay keys are ignored while typing (`Core.input_blocked()`); host-relayed reliable chat RPCs with roster names + slot colours, 50-line session log, 20-line history to late joiners, bbcode-escaped text; `test_chat` + chat steps in `test_net_reconnect` |
 | M7 exports | done — `export_presets.cfg` with three presets (Linux, Linux Server, Windows Desktop, x86_64, embedded PCK; quests JSON/TMJ included, tests/tools/docs/art_out excluded), builds in `build/` (Linux client 77 MB, dedicated server 77 MB, Windows exe 105 MB), verified: exported server + two exported clients over loopback (roster 1→2, players 1→2, slimes 4→5, 0 errors), exported client boots to the title screen and joins in-game (screenshots), clean-directory run with fresh `HOME`, `LICENSE` (MIT) + `CREDITS.md` (AI-art provenance + Retro Diffusion terms), export docs in `docs/RUNBOOK.md` §8 and `docs/TOOLCHAIN.md` |
 
 ## Play
@@ -62,9 +63,13 @@ Esc / P pause (solo only). Hold E next to a downed
 teammate to revive them; press E at a shrine for the tool swap menu. As a
 ghost: move around and press Space to ping.
 
-Chat: a chat strip sits **below the game view** (the window is taller: canvas
-640×464, window 1280×928; the game itself stays 640×360 / 1280×720 — the chat
-never overlays or shrinks it). Press **Enter** (or click the strip) to type,
+HUD & chat: the HUD is a themed frame **around** the game view, not an overlay —
+the 640×360 game sits in the middle of a 928×484 canvas (window 1856×968):
+top bar (logo, prompt/room name, gems, revive cost), left column (PARTY cards +
+YOUR KIT), right column (QUEST checklist scroll), and the chat strip below.
+Dialogue, the shrine swap menu, pause and quest-complete banners appear in the
+chat strip as modal panels, and toasts show up there as gold ◆ lines — nothing
+is drawn on top of the game. Chat: the strip below the game view. Press **Enter** (or click the strip) to type,
 **Enter** sends, **Esc** cancels; while typing, gameplay keys are ignored (so
 typing never swings, pauses or toggles sound). The host relays every line to
 all players reliably, keeps the last 50 lines for the session and replays the
@@ -152,6 +157,11 @@ only `stone_floor` is still procedural), AI bush sprite,
   (dismiss with E / Space).
 - Map review shots: `tools/shoot_maps.gd` renders any room to PNG under xvfb
   (`godot --path . -s res://tools/shoot_maps.gd -- <room.tmj> <out.png> 40`).
+- HUD art (revamp): `hud_scroll` (scroll + quill), `hud_party` (shield + crossed
+  swords) and `hud_skull` (ember-eyed) came from the `hud_emblems` Retro
+  Diffusion atlas (`rd_core__inventory_items`, autosliced); `check_off/on.png`
+  and the tileable wood `panel_tex.png` are hand-pixelled in the install pass;
+  party portraits reuse frame 0 of the per-slot hero sheets.
 - Decor props are map objects of type `decor` (`sprite` path, optional
   `sway`, optional `solid: "w,h,offset_y"` collision at the base); a `door`
   with `hidden: "1"` keeps the transition but draws nothing (the cliff

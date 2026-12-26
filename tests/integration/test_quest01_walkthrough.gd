@@ -262,7 +262,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	assert_bool(q.completed).is_true()
 	# M5: the victory overlay shows on completion and hides locally
 	assert_bool(world.hud.is_victory_visible()).is_true()
-	assert_str(world.hud._victory_title.text).is_equal("Save the Baby Dragon")
+	assert_str(world.hud._victory_title).is_equal("Save the Baby Dragon")
 	world.hud.hide_victory()
 	assert_bool(world.hud.is_victory_visible()).is_false()
 	# rewards: +150 quest points and +10 from the script's ctx.award_points

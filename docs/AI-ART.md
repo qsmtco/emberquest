@@ -145,3 +145,15 @@ sliced), tileset_overworld + tileset_dungeon (rd_tile__tileset), props_overworld
 tree_pine, tree_round, cottage, cliff_entrance, bridge, elder, dragon,
 hud_icons (atlas: hearts, bow, bomb, hookshot, boomerang, lantern, hammer, key,
 gem, coin, flame).
+
+## Round 4 — HUD emblems (2026-12, $0.20)
+
+- `hud_emblems` (rd_core__inventory_items, 256×256 ×2, remove_bg + key_bg +
+  autoslice, $0.20): asked for six UI emblems (quest scroll with wax seal,
+  shield with crossed swords, ember-eyed skull, flame, chest, gem) → 13 crops.
+  Installed: raw_1_s00 → `hud_scroll.png` (scroll + quill), raw_1_s01 →
+  `hud_party.png` (round shield + crossed swords), raw_1_s03 → `hud_skull.png`
+  (skull with glowing ember eyes). The existing icon_gem / icon_flame stayed.
+- Hand-pixelled (PIL, no AI): `check_off.png` / `check_on.png` (12×12 gold
+  checkboxes) and `panel_tex.png` (32×32 tileable dark wood-plank texture used
+  behind every HUD panel via TextureRect tiling).
