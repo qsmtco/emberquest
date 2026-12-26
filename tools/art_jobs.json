@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "defaults": {
+    "palette": true,
+    "refs": ["overworld"],
+    "remove_bg": false
+  },
+  "jobs": [
+    {
+      "id": "hero_sheet",
+      "style": "rd_core__spritesheet",
+      "width": 128,
+      "height": 128,
+      "num_images": 2,
+      "seed": 101,
+      "refs": ["overworld", "dungeon"],
+      "slice": { "cols": 4, "rows": 4 },
+      "prompt": "Four by four grid of animation frames for one small adventurer hero, each cell a separate frame: rows face down, left, right and up; columns show idle standing, walking step with the left boot forward, walking step with the right boot forward, and a sword swing with a short silver blade; 32x32 cells, plain light grey-white tunic and cap so the tunic can be tinted later, brown belt with a gold buckle, dark brown boots, small round shield on the left arm, crisp dark outline, chunky retro console role-playing game sprite, clean empty transparent grid background"
+    },
+    {
+      "id": "tileset_overworld",
+      "style": "rd_tile__tileset",
+      "width": 128,
+      "height": 128,
+      "num_images": 1,
+      "seed": 201,
+      "refs": ["overworld"],
+      "prompt": "Top-down overworld ground tiles for a fantasy adventure: lush green grass meadow with little tufts, packed dirt footpath, pond water with a soft shoreline, scattered wildflowers and small stones; warm 16-bit console palette, tiles that connect seamlessly"
+    },
+    {
+      "id": "tileset_dungeon",
+      "style": "rd_tile__tileset",
+      "width": 128,
+      "height": 128,
+      "num_images": 1,
+      "seed": 202,
+      "refs": ["dungeon"],
+      "prompt": "Top-down dungeon ground tiles for a fantasy adventure: dark slate flagstone floor, heavy grey stone block walls, cracked masonry, faint orange ember glow in the cracks, cool blue-grey palette, tiles that connect seamlessly"
+    },
+    {
+      "id": "props_overworld",
+      "style": "rd_core__inventory_items",
+      "width": 384,
+      "height": 256,
+      "num_images": 2,
+      "seed": 301,
+      "refs": ["overworld"],
+      "remove_bg": true,
+      "atlas": true,
+      "prompt": "A sprite atlas of separate top-down overworld props, each item centred on its own cell: a tall pine tree, a round leafy oak tree, a wooden fence section, a wooden signpost, a tree stump, a mossy grey boulder, a bed of red and yellow flowers, a little wooden bench"
+    },
+    {
+      "id": "tree_pine",
+      "style": "rd_core__default",
+      "width": 64,
+      "height": 96,
+      "num_images": 2,
+      "seed": 302,
+      "refs": ["overworld"],
+      "remove_bg": true,
+      "prompt": "A single tall pine tree for a top-down fantasy overworld, seen from above at a slight three-quarter angle, layered dark and mid green needles stacked in tiers, short brown trunk with roots, soft drop shadow under the canopy, centred and isolated"
+    },
+    {
+      "id": "tree_round",
+      "style": "rd_core__default",
+      "width": 64,
+      "height": 80,
+      "num_images": 2,
+      "seed": 303,
+      "refs": ["overworld"],
+      "remove_bg": true,
+      "prompt": "A single round leafy oak tree for a top-down fantasy overworld, seen from above at a slight three-quarter angle, full bushy canopy of bright and deep green leaf clusters with a few light highlights, sturdy brown trunk, centred and isolated"
+    },
+    {
+      "id": "cottage",
+      "style": "rd_core__default",
+      "width": 128,
+      "height": 112,
+      "num_images": 2,
+      "seed": 304,
+      "refs": ["overworld"],
+      "remove_bg": true,
+      "prompt": "A small storybook village cottage for a top-down fantasy overworld, seen from above at a slight three-quarter angle, warm red shingle roof, grey stone chimney with a tiny wisp of smoke, wooden door, two windows with flower boxes, stone foundation, centred and isolated"
+    },
+    {
+      "id": "cliff_entrance",
+      "style": "rd_core__default",
+      "width": 128,
+      "height": 96,
+      "num_images": 2,
+      "seed": 305,
+      "refs": ["overworld", "dungeon"],
+      "remove_bg": true,
+      "prompt": "A grey cliff face section for a top-down fantasy overworld with a carved dungeon doorway in the middle: blocky ancient stone frame, dark cave opening with a faint orange ember glow from inside, moss and small rocks around the edges, centred and isolated"
+    },
+    {
+      "id": "bridge",
+      "style": "rd_core__default",
+      "width": 96,
+      "height": 64,
+      "num_images": 2,
+      "seed": 306,
+      "refs": ["overworld"],
+      "remove_bg": true,
+      "prompt": "A short rustic wooden plank bridge section for a top-down fantasy overworld, seen from above, warm brown planks with visible grain, low rope rails on both sides, centred and isolated"
+    },
+    {
+      "id": "elder",
+      "style": "rd_core__default",
+      "width": 48,
+      "height": 48,
+      "num_images": 2,
+      "seed": 307,
+      "refs": ["overworld"],
+      "remove_bg": true,
+      "prompt": "A friendly elderly village elder character sprite for a top-down fantasy adventure, facing the camera at a slight angle, long purple robe, wide pointed purple hat, long white beard, gnarled wooden staff with a small glowing ember crystal at the tip, chunky retro console role-playing game character"
+    },
+    {
+      "id": "enemies_sheet",
+      "style": "rd_core__spritesheet",
+      "width": 96,
+      "height": 64,
+      "num_images": 2,
+      "seed": 308,
+      "refs": ["overworld", "dungeon"],
+      "slice": { "cols": 2, "rows": 3 },
+      "prompt": "A sprite sheet of three fantasy adventure enemies in two frames each, 32x32 cells, three rows and two columns: top row a round cheerful green slime with a squash-and-stretch hop, middle row a little walking skeleton with glowing orange eye sockets and clacking bones, bottom row a pink farm pig trotting; crisp dark outlines, chunky retro console role-playing game sprites, clean empty background"
+    },
+    {
+      "id": "hud_icons",
+      "style": "rd_core__inventory_items",
+      "width": 256,
+      "height": 256,
+      "num_images": 2,
+      "seed": 309,
+      "refs": ["overworld"],
+      "remove_bg": true,
+      "atlas": true,
+      "prompt": "A set of small user-interface icons for a fantasy adventure game, each icon centred on a transparent cell: a red heart, an empty heart outline, a bow with an arrow, a round black bomb with a burning fuse, a metal hookshot claw on a chain, a wooden boomerang, a brass lantern with a warm glow, a sturdy hammer, a golden key, a green gem, a gold coin, a small ember flame"
+    },
+    {
+      "id": "dragon",
+      "style": "rd_core__default",
+      "width": 48,
+      "height": 48,
+      "num_images": 2,
+      "seed": 310,
+      "refs": ["overworld"],
+      "remove_bg": true,
+      "prompt": "A cute baby orange dragon sitting and facing the camera, small wings folded, two little horns, big friendly eyes, cream belly, short tail, chunky retro console role-playing game pet sprite, isolated"
+    }
+  ]
+}

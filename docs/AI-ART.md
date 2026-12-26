@@ -1,0 +1,74 @@
+# AI art pipeline (Retro Diffusion v2)
+
+Concept-alignment art generation for EmberQuest. Tools:
+
+- `tools/ai_art.py` — stdlib(+Pillow) client: job catalogue runner, free price
+  checks, cost estimates, idempotent submissions, polling, base64/URL image
+  extraction, palette quantisation, grid slicing, contact sheets, offline
+  selftest (runs inside `tools/run_tests.sh`).
+- `tools/art_jobs.json` — the prompt catalogue (13 jobs for the overworld
+  concept-alignment pass, ~$2.40 at RD Core prices).
+- `art_src/` — `palette.png` (32-colour project palette sent as
+  `input_palette`) and `refs/{overworld,dungeon}.png` (the two concept mockups,
+  512px RGB PNGs sent as `reference_images`).
+- `art_out/` — git-ignored raw outputs (`<job>/raw_*.png`), quantised copies
+  (`*_q.png`), `cells/` from sliced sheets, `meta.json`.
+
+## Key
+
+Stored outside the repo in `~/.config/emberquest/rd_key` (chmod 600), or
+`RETRO_DIFFUSION_API_KEY` in the environment. Never commit it. Create keys at
+retrodiffusion.ai → Developer Tools (`rdpk-…`). Balance is prepaid: the API
+does **not** use the website's free daily generations — top up a balance (or a
+plan) before running jobs.
+
+## Commands
+
+```bash
+python3 tools/ai_art.py sources            # rebuild palette.png + refs/*.png
+python3 tools/ai_art.py list               # jobs, sizes, est. cost
+python3 tools/ai_art.py credits            # account balance
+python3 tools/ai_art.py check all          # free check_cost dry run
+python3 tools/ai_art.py run all --yes      # generate (prints estimate first)
+python3 tools/ai_art.py run hero_sheet dragon --yes
+python3 tools/ai_art.py sheet              # art_out/_contact_sheet.png for review
+python3 tools/ai_art.py selftest           # offline pipeline test
+```
+
+## Job fields
+
+`id, prompt, style, width, height, num_images, seed?, refs[] (art_src/refs
+names), palette? (default true → input_palette), remove_bg?, tile? ("x"|"y"|
+"xy" → tile_x/tile_y), input?+"strength?" (img2img, e.g. rd_pro__pixelate /
+rd_pro__edit), atlas? (include_downloadable_data), slice? {cols, rows},
+quantize? (default true when palette is on)`.
+
+Prompts describe the subject and composition only — never write "pixel art"
+(Retro Diffusion prompts are captions for its styles; the style does the
+pixel work).
+
+Styles used: `rd_core__default` ($0.10/img), `rd_core__spritesheet`,
+`rd_core__inventory_items` (item atlases), `rd_tile__tileset` ($0.10/run,
+seamless connected tiles). References: overworld + dungeon mockups; palette:
+`art_src/palette.png`.
+
+## Workflow after a run
+
+1. `python3 tools/ai_art.py sheet` → look at `art_out/_contact_sheet.png`.
+2. Pick the best raw/cell per slot; copy it into `assets/…` at the exact
+   sheet geometry the code expects (hero 4×4 32px cells, enemies 64×32 2-frame,
+   64×32 two-frame props, tileset 256×32 → edit `core.json` if the layout
+   changes, etc.).
+3. `tools/run_tests.sh` (test_art_assets enforces sizes) and
+   `tools/shoot_maps.gd` to re-shoot maps for comparison with the mockup.
+4. Iterate: tweak prompts/seeds in `tools/art_jobs.json`, or use
+   `rd_pro__edit` / `rd_pro__pixelate` jobs on a chosen image.
+
+## Concept-alignment jobs in the catalogue
+
+hero_sheet (4×4 spritesheet, sliced), enemies_sheet (2×3 slime/skeleton/pig,
+sliced), tileset_overworld + tileset_dungeon (rd_tile__tileset), props_overworld
+(inventory atlas: trees, fence, signpost, stump, boulder, flowers, bench),
+tree_pine, tree_round, cottage, cliff_entrance, bridge, elder, dragon,
+hud_icons (atlas: hearts, bow, bomb, hookshot, boomerang, lantern, hammer, key,
+gem, coin, flame).

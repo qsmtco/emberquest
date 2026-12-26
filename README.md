@@ -116,6 +116,9 @@ the game through `ctx` (`ctx.set_flag`, `ctx.complete_objective`,
   (dismiss with E / Space).
 - Map review shots: `tools/shoot_maps.gd` renders any room to PNG under xvfb
   (`godot --path . -s res://tools/shoot_maps.gd -- <room.tmj> <out.png> 40`).
+- Concept-alignment art pipeline: `python3 tools/ai_art.py` (Retro Diffusion
+  v2 client + `tools/art_jobs.json` prompt catalogue + palette/ref locks,
+  slicing, quantise, contact sheets). See `docs/AI-ART.md`.
 
 ## Tests
 

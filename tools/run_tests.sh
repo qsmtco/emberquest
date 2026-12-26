@@ -18,8 +18,13 @@ echo "== quest validator =="
 rc_v=$?
 echo "validator exit code: $rc_v"
 
-if [ "$rc_gd" -ne 0 ] || [ "$rc_v" -ne 0 ]; then
-	echo "FAIL (gdUnit4=$rc_gd validator=$rc_v)"
+echo "== ai art pipeline selftest =="
+python3 tools/ai_art.py selftest
+rc_a=$?
+echo "ai_art exit code: $rc_a"
+
+if [ "$rc_gd" -ne 0 ] || [ "$rc_v" -ne 0 ] || [ "$rc_a" -ne 0 ]; then
+	echo "FAIL (gdUnit4=$rc_gd validator=$rc_v ai_art=$rc_a)"
 	exit 1
 fi
-echo "ALL GREEN (gdUnit4 + validator)"
+echo "ALL GREEN (gdUnit4 + validator + ai_art)"
