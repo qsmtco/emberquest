@@ -358,11 +358,15 @@ func _rebuild_slots(me: Player, keys: int) -> void:
 		c.queue_free()
 	if me == null:
 		return
+	# same order as the Q cycle: the toolkit, then the party key while one is held
+	var list: Array = []
 	for t_v in me.tools:
-		var t := str(t_v)
-		_slots.add_child(_make_slot(_icons.get(t, null) as Texture2D, t == me.active_tool, 0))
+		list.append(str(t_v))
 	if keys > 0:
-		_slots.add_child(_make_slot(_icons.get("key", null) as Texture2D, false, keys))
+		list.append("key")
+	for t_v in list:
+		var t := str(t_v)
+		_slots.add_child(_make_slot(_icons.get(t, null) as Texture2D, t == me.active_tool, keys if t == "key" else 0))
 
 func _make_slot(tex: Texture2D, active: bool, count: int) -> Control:
 	var root := Control.new()

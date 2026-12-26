@@ -153,10 +153,26 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	var lgate: Gate = world.gates.get("d1-gate")
 	assert_object(lgate).is_not_null()
 	assert_bool(lgate.open).is_false()
-	actor.position = lgate.position + Vector2(0, 10)
-	await _wait_physics(4)
+	# the party key joins the Q cycle while it is held; standing one tile away
+	# (40 px: outside the 26 px bump radius) must not consume it by itself
+	actor.position = lgate.position + Vector2(0, 40)
+	actor.facing = 3
+	await _wait_physics(2)
+	var guard := 0
+	while actor.active_tool != "key" and guard < 12:
+		_intent(actor, {"c": true})
+		await _wait_physics(1)
+		guard += 1
+	assert_str(actor.active_tool).is_equal("key")
+	assert_bool(lgate.open).is_false()
+	# F with the key selected unlocks the gate and spends the key; the fighter
+	# falls back to a real tool (key leaves the cycle)
+	_intent(actor, {"u": true})
+	await _wait_physics(3)
 	assert_bool(lgate.open).is_true()
 	assert_int(world.keys).is_equal(0)
+	assert_bool(actor.active_tool != "key").is_true()
+	assert_bool(actor.active_tool in actor.tools).is_true()
 	await _enter_door("to-bow", "dungeon-bow.tmj")
 
 	# ── dungeon-bow: shoot the crystal across the pit ──

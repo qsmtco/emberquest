@@ -57,7 +57,10 @@ Tools: **bow** shoots arrows (crystal switches), **boomerang** flies out and
 back (also hits crystals), **bombs** explode after 1.5 s (cracked walls,
 enemies), **hookshot** fires a straight ray up to 170 px (hook rings),
 **lantern** lights dark rooms automatically while you hold it, hammer is not
-usable yet. Arrows, boomerangs and bombs are drawn for host and clients alike
+usable yet. **Keys**: when the party holds a key it joins everyone's Q cycle
+(key icon slot, with the count); select it and press F next to a locked gate
+to unlock it, or press E at the gate, or simply walk into the gate (bump
+unlock). The key is consumed on unlock and drops out of the cycle. Arrows, boomerangs and bombs are drawn for host and clients alike
 (the host renders its own projectiles; the snapshot carries each projectile's
 kind, position and direction so arrows rotate to their flight direction and
 boomerangs spin); bombs leave a 20 fps 8-frame fireball flipbook when the fuse

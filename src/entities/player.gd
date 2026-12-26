@@ -40,6 +40,8 @@ var intent_cycle: bool = false        # edge: cycle the active tool
 var intent_interact_edge: bool = false  # edge: tap interact (talk / open)
 var tools: Array[String] = []
 var active_tool: String = ""
+## Host-set: true while the party holds a key, so "key" joins the Q cycle.
+var key_available: bool = false
 var revive_progress: float = 0.0   # 0..1 while a teammate revives this ghost
 var ping_t: float = 0.0            # seconds left on this ghost's ping marker
 var spawn_point: Vector2 = Vector2.ZERO
@@ -133,20 +135,34 @@ func set_display_name(n: String) -> void:
 	if _label != null:
 		_label.text = n
 
-## Advance the active tool through this player's tools ("" = sword only).
+## Advance the active tool through this player's tools + the party key while
+## one is held ("" = sword only).
 func cycle_tool() -> void:
-	if tools.is_empty():
+	var list := _cycle_list()
+	if list.is_empty():
 		active_tool = ""
 		return
-	var i := tools.find(active_tool)
-	active_tool = tools[(i + 1) % tools.size()] if i >= 0 else tools[0]
+	var i := list.find(active_tool)
+	active_tool = str(list[(i + 1) % list.size()]) if i >= 0 else str(list[0])
 
-## Host: keep the active tool valid after a (re)assignment of the toolkit.
+## Tools the player can select: the assigned toolkit, then "key" when the
+## party holds one (keys are a party resource, everyone may select/use it).
+func _cycle_list() -> Array:
+	var list: Array = []
+	for t in tools:
+		list.append(t)
+	if key_available:
+		list.append("key")
+	return list
+
+## Host: keep the active tool valid after a (re)assignment of the toolkit or
+## after the party's last key is used.
 func fix_active_tool() -> void:
-	if active_tool != "" and not (active_tool in tools):
+	var list := _cycle_list()
+	if active_tool != "" and not (active_tool in list):
 		active_tool = ""
-	if active_tool == "" and not tools.is_empty():
-		active_tool = tools[0]
+	if active_tool == "" and not list.is_empty():
+		active_tool = str(list[0])
 
 ## Lantern light (dark rooms) — purely visual, both host and clients.
 func set_lantern_light(on: bool) -> void:

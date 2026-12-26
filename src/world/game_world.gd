@@ -63,6 +63,10 @@ var _prev_cg: Dictionary = {}
 var _prev_dead: Dictionary = {}
 var _prev_proj: Dictionary = {}
 # M5: projectile spin clock + tiny one-shot FX (explosion flashes)
+## Locked (key) gates: bump radius (touching the gate unlocks it) and the
+## reach of the explicit key action (E interact or Q-select + F use).
+const KEY_GATE_TOUCH := 26.0
+const KEY_GATE_USE := 44.0
 var _proj_time: float = 0.0
 var _fx_nodes: Array = []
 var _explosion_frames: Array = []
@@ -769,6 +773,9 @@ func _tu(name: String, key: String, fallback: float) -> float:
 func _use_tool(p: Player) -> void:
 	if p.dead or p.active_tool == "":
 		return
+	if p.active_tool == "key":
+		_use_key(p)
+		return
 	var dirv := Player.facing_to_vec(p.facing)
 	match p.active_tool:
 		"bow":
@@ -783,6 +790,46 @@ func _use_tool(p: Player) -> void:
 			hud.toast("The lantern is lit")
 		"hammer":
 			hud.toast("The hammer is too heavy for now")
+
+## F pressed with the key selected: unlock the locked gate you are standing at.
+func _use_key(p: Player) -> void:
+	var g := _nearest_key_gate(p.position, KEY_GATE_USE)
+	if g == null:
+		hud.toast("Stand next to a locked gate to use the key")
+		return
+	if keys <= 0:
+		hud.toast("Locked — the party has no key")
+		return
+	_unlock_gate(g)
+
+func _nearest_key_gate(pos: Vector2, max_d: float) -> Gate:
+	var best: Gate = null
+	var best_d := max_d
+	for gname in gates:
+		var g: Gate = gates[gname]
+		if g.mode != "key" or g.open:
+			continue
+		var d := pos.distance_to(g.position)
+		if d <= best_d:
+			best_d = d
+			best = g
+	return best
+
+func _unlock_gate(g: Gate) -> void:
+	keys = maxi(0, keys - 1)
+	g.set_open(true)
+	_play_sfx("unlock")
+	hud.toast("Unlocked the gate  (-1 key)")
+
+## Host: every player can cycle to the party key while one is held; once the
+## last key is spent a player still holding "key" falls back to their toolkit.
+func _sync_key_tools() -> void:
+	var have := keys > 0
+	for pid in players:
+		var p: Player = players[pid]
+		if p.key_available != have:
+			p.key_available = have
+			p.fix_active_tool()
 
 func _spawn_projectile(kind: String, pos: Vector2, dir: Vector2, owner_id: int) -> void:
 	var pj := {"id": _pj_next, "kind": kind, "pos": pos, "dir": dir, "owner": owner_id, "t": 0.0, "phase": 0}
@@ -949,11 +996,8 @@ func _update_switches_and_gates() -> void:
 					var p2: Player = players[pid]
 					if p2.dead:
 						continue
-					if p2.position.distance_to(g.position) <= 18.0:
-						keys -= 1
-						g.set_open(true)
-						_play_sfx("unlock")
-						hud.toast("Unlocked the gate  (-1 key)")
+					if p2.position.distance_to(g.position) <= KEY_GATE_TOUCH:
+						_unlock_gate(g)
 						break
 			continue
 		var was_open := g.open
@@ -1082,6 +1126,13 @@ func _try_interact(p: Player, radius: float) -> bool:
 				Events.item_collected.emit(ch.content)
 				hud.toast("Found: %s" % ch.content)
 			return true
+	var kg := _nearest_key_gate(p.position, KEY_GATE_USE)
+	if kg != null:
+		if keys > 0:
+			_unlock_gate(kg)
+		else:
+			hud.toast("Locked — the party needs a key")
+		return true
 	for gname in cages:
 		var cg: Cage = cages[gname]
 		if cg.is_open:
@@ -1275,6 +1326,7 @@ func _host_tick(delta: float) -> void:
 	_apply_projectiles(_projectile_snap_list())
 	_step_fx(delta)
 	_update_switches_and_gates()
+	_sync_key_tools()
 	_update_pickups()
 	_update_revives(delta, alive)
 	_maybe_sandbox_respawn(delta)
@@ -1846,6 +1898,11 @@ func _make_prompt(me: Player) -> String:
 			return "Need %d PTS to revive %s (party has %d)" % [cost, g.display_name, points]
 	if _near_shrine(me.position):
 		return "Press E at the shrine to swap tools"
+	var kg := _nearest_key_gate(me.position, KEY_GATE_USE)
+	if kg != null:
+		if keys > 0:
+			return "Press E — or select the Key (Q) and use it (F) — to unlock"
+		return "Locked gate — the party needs a key"
 	var ir := Config.num("touch", "interact_radius", 24.0)
 	for nname in npcs:
 		if me.position.distance_to(npcs[nname].pos as Vector2) <= ir:

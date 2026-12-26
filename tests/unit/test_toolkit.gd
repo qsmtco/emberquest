@@ -54,3 +54,30 @@ func test_sword_is_not_part_of_the_split() -> void:
 	for n in [1, 2, 3, 4]:
 		for g in Toolkit.split(n):
 			assert_bool("sword" in (g as Array)).is_false()
+
+
+func test_key_joins_the_cycle_only_while_held() -> void:
+	var p := Player.new()
+	p.tools = ["bow", "bombs"]
+	p.active_tool = "bombs"
+	p.key_available = false
+	p.cycle_tool()
+	assert_str(p.active_tool).is_equal("bow")
+	p.cycle_tool()
+	assert_str(p.active_tool).is_equal("bombs")
+	p.cycle_tool()
+	assert_str(p.active_tool).is_equal("bow")          # no key in the cycle
+	p.key_available = true
+	p.active_tool = "bow"
+	p.cycle_tool()
+	assert_str(p.active_tool).is_equal("bombs")
+	p.cycle_tool()
+	assert_str(p.active_tool).is_equal("key")
+	p.cycle_tool()
+	assert_str(p.active_tool).is_equal("bow")
+	# spending the last key drops "key" from the cycle and fixes the selection
+	p.active_tool = "key"
+	p.key_available = false
+	p.fix_active_tool()
+	assert_str(p.active_tool).is_equal("bow")
+	p.free()
