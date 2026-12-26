@@ -14,6 +14,9 @@ extends RefCounted
 
 const STATE_NAMES: Array[String] = ["idle", "walk", "attack", "ghost"]
 const PICKUP_KINDS: Array[String] = ["heart"]
+const ENEMY_KINDS: Array[String] = ["core:slime", "core:skeleton", "core:pig"]
+const TOOL_NAMES: Array[String] = ["", "bow", "bombs", "hookshot", "boomerang", "hammer", "lantern"]
+const PROJ_KINDS: Array[String] = ["arrow", "bomb", "boomerang"]
 
 static func state_id(s: String) -> int:
 	var i := STATE_NAMES.find(s)
@@ -33,6 +36,7 @@ static func encode_player(p: Player) -> Array:
 		p.peer_id, i10(p.position.x), i10(p.position.y), p.facing,
 		state_id(p.state), p.hp, p.max_hp, 1 if p.dead else 0,
 		p.tools.duplicate(), roundi(p.revive_progress * 100.0), roundi(p.ping_t * 10.0),
+		p.active_tool,
 	]
 
 static func decode_player(a: Array) -> Dictionary:
@@ -41,16 +45,33 @@ static func decode_player(a: Array) -> Dictionary:
 		"s": state_name(int(a[4])), "hp": int(a[5]), "mhp": int(a[6]),
 		"dead": bool(int(a[7])), "t": a[8],
 		"rv": float(int(a[9])) / 100.0, "pg": f10(int(a[10])),
+		"at": str(a[11]) if a.size() > 11 else "",
 	}
+
+static func kind_id(kind: String, table: Array) -> int:
+	var i := table.find(kind)
+	return i if i >= 0 else 0
 
 static func encode_slime(s: Slime) -> Array:
-	return [s.eid, i10(s.position.x), i10(s.position.y), s.hp, 1 if s.dead else 0]
+	return [s.eid, i10(s.position.x), i10(s.position.y), s.hp, 1 if s.dead else 0,
+		kind_id(s.kind, ENEMY_KINDS)]
 
 static func decode_slime(a: Array) -> Dictionary:
+	var kt := clampi(int(a[5]) if a.size() > 5 else 0, 0, ENEMY_KINDS.size() - 1)
 	return {
 		"e": int(a[0]), "x": f10(int(a[1])), "y": f10(int(a[2])),
-		"hp": int(a[3]), "dead": bool(int(a[4])), "k": "core:slime",
+		"hp": int(a[3]), "dead": bool(int(a[4])), "k": ENEMY_KINDS[kt],
 	}
+
+static func encode_projectile(p: Dictionary) -> Array:
+	var kind := str(p.get("kind", "arrow"))
+	var pos: Vector2 = p.get("pos", Vector2.ZERO)
+	return [int(p.get("id", 0)), i10(pos.x), i10(pos.y), kind_id(kind, PROJ_KINDS)]
+
+static func decode_projectile(a: Array) -> Dictionary:
+	var pos := Vector2(f10(int(a[1])), f10(int(a[2])))
+	var kt := clampi(int(a[3]) if a.size() > 3 else 0, 0, PROJ_KINDS.size() - 1)
+	return {"id": int(a[0]), "x": pos.x, "y": pos.y, "k": PROJ_KINDS[kt]}
 
 static func encode_pickup(pk: Pickup) -> Array:
 	var kind_id := maxi(0, PICKUP_KINDS.find(pk.kind))

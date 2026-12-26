@@ -8,6 +8,9 @@ const TEX := "res://assets/sprites/world/gate.png"
 var tag: String = ""
 var open: bool = false
 var is_simulated: bool = true
+## "plate" = driven by switches sharing `tag`; "key" = opened once by consuming
+## a party key (stays open).
+var mode: String = "plate"
 
 var _sprite: Sprite2D
 var _shape: CollisionShape2D

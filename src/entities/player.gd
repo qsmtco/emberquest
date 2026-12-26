@@ -16,6 +16,7 @@ const PING_FPS := 30.0
 
 const HERO_TEX := "res://assets/sprites/heroes/hero.png"
 const PING_TEX := "res://assets/sprites/world/ping.png"
+const LIGHT_TEX := "res://assets/sprites/fx/light.png"
 
 var peer_id: int = 0
 var slot: int = 0
@@ -33,7 +34,11 @@ var is_simulated: bool = true
 var intent_move: Vector2 = Vector2.ZERO
 var intent_attack: bool = false    # edge: consumed on the next physics frame
 var intent_interact: bool = false  # held state
+var intent_use: bool = false          # edge: use the active tool
+var intent_cycle: bool = false        # edge: cycle the active tool
+var intent_interact_edge: bool = false  # edge: tap interact (talk / open)
 var tools: Array[String] = []
+var active_tool: String = ""
 var revive_progress: float = 0.0   # 0..1 while a teammate revives this ghost
 var ping_t: float = 0.0            # seconds left on this ghost's ping marker
 var spawn_point: Vector2 = Vector2.ZERO
@@ -43,6 +48,7 @@ var net_target: Vector2 = Vector2.ZERO  # replica interpolation target
 var _sprite: Sprite2D
 var _label: Label
 var _ping: Sprite2D
+var _light: PointLight2D
 
 signal died(player: Player)
 signal swung(player: Player, facing: int)
@@ -61,6 +67,11 @@ static func facing_to_vec(f: int) -> Vector2:
 		_: return Vector2.DOWN
 
 func _init() -> void:
+	# Players live on their own layer (2) and only collide with world bodies
+	# (layer 1): heroes never block each other — two overlapping players would
+	# otherwise be push-launched by CharacterBody2D depenetration.
+	collision_layer = 2
+	collision_mask = 1
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(14, 8)
@@ -89,6 +100,14 @@ func _init() -> void:
 	_ping.visible = false
 	add_child(_ping)
 
+	_light = PointLight2D.new()
+	_light.texture = load(LIGHT_TEX) as Texture2D
+	_light.texture_scale = 2.4
+	_light.energy = 1.25
+	_light.position = Vector2(0, -14)
+	_light.visible = false
+	add_child(_light)
+
 func setup(p_peer_id: int, p_slot: int, p_name: String, p_color: Color) -> void:
 	peer_id = p_peer_id
 	slot = p_slot
@@ -100,6 +119,26 @@ func set_display_name(n: String) -> void:
 	display_name = n
 	if _label != null:
 		_label.text = n
+
+## Advance the active tool through this player's tools ("" = sword only).
+func cycle_tool() -> void:
+	if tools.is_empty():
+		active_tool = ""
+		return
+	var i := tools.find(active_tool)
+	active_tool = tools[(i + 1) % tools.size()] if i >= 0 else tools[0]
+
+## Host: keep the active tool valid after a (re)assignment of the toolkit.
+func fix_active_tool() -> void:
+	if active_tool != "" and not (active_tool in tools):
+		active_tool = ""
+	if active_tool == "" and not tools.is_empty():
+		active_tool = tools[0]
+
+## Lantern light (dark rooms) — purely visual, both host and clients.
+func set_lantern_light(on: bool) -> void:
+	if _light != null:
+		_light.visible = on
 
 func age_timers(delta: float) -> void:
 	if attack_cd > 0.0:
@@ -236,6 +275,7 @@ func net_apply(d: Dictionary) -> void:
 	dead = bool(d.get("dead", dead))
 	revive_progress = float(d.get("rv", revive_progress))
 	ping_t = float(d.get("pg", ping_t))
+	active_tool = str(d.get("at", active_tool))
 	var t_v: Variant = d.get("t", null)
 	if typeof(t_v) == TYPE_ARRAY:
 		tools.clear()

@@ -15,6 +15,10 @@ var _shrine_bg: ColorRect
 var _shrine_label: Label
 var _pause: ColorRect
 var _quest: Label
+var _tool: Label
+var _dialogue_bg: ColorRect
+var _dialogue_label: Label
+var _dialogue_sig: String = ""
 var _sig: String = ""
 var _shrine_sig: String = ""
 var _quest_sig: String = ""
@@ -67,6 +71,29 @@ func _ready() -> void:
 	_toast.add_theme_font_size_override("font_size", 9)
 	_toast.add_theme_color_override("font_color", Color("#ffe066"))
 	add_child(_toast)
+
+	_tool = Label.new()
+	_tool.name = "Tool"
+	_tool.position = Vector2(8, 314)
+	_tool.add_theme_font_size_override("font_size", 8)
+	_tool.add_theme_color_override("font_color", Color("#9fd8ff"))
+	add_child(_tool)
+
+	_dialogue_bg = ColorRect.new()
+	_dialogue_bg.name = "DialogueBox"
+	_dialogue_bg.color = Color(0.05, 0.04, 0.04, 0.92)
+	_dialogue_bg.position = Vector2(60, 236)
+	_dialogue_bg.size = Vector2(520, 58)
+	_dialogue_bg.visible = false
+	add_child(_dialogue_bg)
+	_dialogue_label = Label.new()
+	_dialogue_label.name = "DialogueLabel"
+	_dialogue_label.position = Vector2(10, 8)
+	_dialogue_label.size = Vector2(500, 42)
+	_dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dialogue_label.add_theme_font_size_override("font_size", 10)
+	_dialogue_label.add_theme_color_override("font_color", Color("#f6ecd8"))
+	_dialogue_bg.add_child(_dialogue_label)
 
 	_shrine_bg = ColorRect.new()
 	_shrine_bg.name = "ShrineMenu"
@@ -122,6 +149,17 @@ func set_quest(lines: Array[String]) -> void:
 	_quest_sig = key
 	_quest.visible = not lines.is_empty()
 	_quest.text = key
+
+func set_tool(text: String) -> void:
+	if _tool.text != text:
+		_tool.text = text
+
+func set_dialogue(text: String) -> void:
+	if text == _dialogue_sig:
+		return
+	_dialogue_sig = text
+	_dialogue_bg.visible = text != ""
+	_dialogue_label.text = text
 
 func set_paused(p: bool) -> void:
 	_pause.visible = p

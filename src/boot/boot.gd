@@ -5,6 +5,7 @@ extends Control
 ##   --server [--port N]            dedicated headless server (no local player)
 ##   --host [--port N] [--name X]   host a game with a local player
 ##   --join <ip[:port]> [--name X]  join a hosted game
+##   --quest <id>                   start that quest's first map instead of the first quest
 ## Unknown tokens are ignored (tools/screenshot.gd passes positional args).
 
 const DEFAULT_PORT := 7930
@@ -51,6 +52,10 @@ func _parse_args(argv: PackedStringArray) -> Dictionary:
 			"--join":
 				if i + 1 < argv.size():
 					out["join"] = argv[i + 1]
+					i += 1
+			"--quest":
+				if i + 1 < argv.size():
+					out["quest"] = argv[i + 1]
 					i += 1
 		i += 1
 	return out
@@ -155,7 +160,7 @@ func _build_ui() -> void:
 	box.add_child(hint)
 
 	var ver := Label.new()
-	ver.text = "v%s  ·  M1 slice" % Core.VERSION
+	ver.text = "v%s  ·  M4 slice" % Core.VERSION
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 8)
 	ver.add_theme_color_override("font_color", Color("#7a6a5c"))
@@ -193,6 +198,11 @@ func _on_join_pressed() -> void:
 
 ## First quest's start room, or the sandbox when no quest exists.
 func _room_to_start() -> String:
+	var qid := str(_args.get("quest", ""))
+	if qid != "":
+		var qr := Quests.room_for_quest(qid)
+		if qr != "":
+			return qr
 	var r := Quests.first_room()
 	return r if r != "" else Core.DEV_ROOM
 

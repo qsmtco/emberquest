@@ -16,17 +16,19 @@ divided among the party; quests are self-contained plugin folders.
 | M1 online foundation + solo slice | done — lobby, ENet host/join, dedicated `--server`, Tiled-JSON room, hero + sword, slimes, hearts, HUD, pause |
 | M2 party / toolkit / revival | done — divided toolkit + shrine swap, party points, ghost death + hold-interact revive + ping, pressure plate → gate, heart drops, enemy scaling, compact snapshots |
 | M3 quest system + validator | done — quest.schema.json, manifest parser, Quests/Events autoloads, QuestBase/QuestCtx/QuestDirector, objective triggers + HUD tracker, snapshot quest state, full validator, demo quest |
-| M4 quest 01 content | next |
-| M5 art + audio pass | not started |
+| M4 quest 01 content | done — 7-map quest `01-save-the-baby-dragon`: doors + room transitions, chests/keys/locked gates, crystal + hook latches, cracked walls (bombs), pits + bridges, dark gallery (lantern), NPC + dialogue, cage + dragon, cuttable bushes, bow/boomerang/bombs/hookshot tools, skeleton + pig enemies, walkthrough test (solo + 2p) |
+| M5 art + audio pass | next |
 | M6 online hardening | not started |
 | M7 exports | not started |
 
-## Play (M3 slice)
+## Play (M4 slice)
 
-`--host` / `--server` now boot the **first quest** under `quests/` (currently
-the M3 demo quest `quests/00-demo-quest/` — a copy of the clearing with three
-objectives on screen). With no quests installed the game falls back to the
-sandbox `src/world/dev-room.tmj`.
+`--host` / `--server` boot the **first quest** under `quests/` — currently
+**01 — Save the Baby Dragon** (`quests/01-save-the-baby-dragon/`): talk to the
+Elder in the clearing, then take the cliff door into a 6-room dungeon. Pick
+another quest's start map with `--quest <id>` (e.g. `--quest 00-demo-quest`
+for the small M3 demo, or `--quest sandbox`-free: with no quests installed the
+game falls back to `src/world/dev-room.tmj`).
 
 ```bash
 # lobby: pick a name, Host game or Join game (Host listens on UDP 7930)
@@ -42,10 +44,18 @@ godot --path . -- --host --port 7930 --name Hostie
 godot --path . -- --join 192.168.1.20:7930 --name Guest
 ```
 
-Controls: arrows / WASD move · Space / Z / J attack · **E / X interact**
-(hold near a downed teammate to revive them, press at the shrine for the tool
-swap menu) · Esc / P pause (solo only). As a ghost: move around and press
+Controls: arrows / WASD move · Space / Z / J attack · **E / X interact / talk
+/ open** · **Q / R cycle the active tool** · **F / C use the active tool** ·
+Esc / P pause (solo only). Hold E next to a downed teammate to revive them;
+press E at a shrine for the tool swap menu. As a ghost: move around and press
 Space to ping.
+
+Tools: **bow** shoots arrows (crystal switches), **boomerang** flies out and
+back (also hits crystals), **bombs** explode after 1.5 s (cracked walls,
+enemies), **hookshot** fires a straight ray up to 170 px (hook rings),
+**lantern** lights dark rooms automatically while you hold it, hammer is not
+usable yet. The tool line (bottom-left) shows what you hold; the current tool
+is also in snapshots so every client sees it.
 
 Rules in the sandbox room (`src/world/dev-room.tmj`):
 
@@ -64,11 +74,20 @@ Rules in the sandbox room (`src/world/dev-room.tmj`):
 - Slimes drop hearts (heal 1); enemy count and HP scale with party size; the
   sandbox respawns a wave a few seconds after it is cleared.
 
-**Demo quest** (`quests/00-demo-quest/quest.json`): defeat 3 slimes → stand
-on the plate to open the gate (the quest script then sets a flag) → **+25
-party points**. The quest tracker sits under the points counter; objectives
-tick `[x]` on every client. The sandbox respawns slime waves 5 s after a
-clear.
+**Quest 01 — Save the Baby Dragon** (`quests/01-save-the-baby-dragon/`):
+overworld clearing (Elder dialogue, shrine, slimes, pigs, bushes, cliff door)
+→ dungeon-entry (chest with a key → locked gate) → dungeon-bow (shoot the
+crystal across a pit) → dungeon-bombwall (bomb the cracked wall) →
+dungeon-pit (hook the ring to raise the bridge, shoot the exit crystal) →
+dungeon-dark (lantern light; skeletons; shoot the far crystal) →
+dungeon-cage (free the dragon; rescue sets the flag, +10 then **+150**
+party points). Six objectives tick `[x]` on every client; the tracker sits
+under the points counter. Every puzzle is solvable at any party size 1–4
+because every split contains bow, bombs, hookshot and lantern.
+
+**Demo quest** (`quests/00-demo-quest/`): tiny 3-objective quest (3 slimes,
+plate → gate, script flag, +25 PTS) — run it with `--quest 00-demo-quest`.
+The sandbox room respawns slime waves 5 s after a clear.
 
 Quests are plugin folders: `quests/<id>/quest.json` (see
 `quests/quest.schema.json`) + maps + optional `quest.gd` that only talks to
@@ -78,5 +97,5 @@ the game through `ctx` (`ctx.set_flag`, `ctx.complete_objective`,
 ## Tests
 
 ```bash
-tools/run_tests.sh      # headless gate: gdUnit4 suites (47 tests) + quest validator
+tools/run_tests.sh      # headless gate: gdUnit4 suites (49 tests) + quest validator
 ```

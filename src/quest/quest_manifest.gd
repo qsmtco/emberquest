@@ -8,7 +8,7 @@ const SCHEMA_PATH := "res://quests/quest.schema.json"
 const TRIGGER_EVENTS: Array[String] = [
 	"map_entered", "switch_activated", "object_destroyed", "enemy_defeated",
 	"item_collected", "npc_talked", "tool_used", "flag", "dialogue_finished",
-	"script",
+	"object_used", "script",
 ]
 
 static var _schema: Dictionary = {}

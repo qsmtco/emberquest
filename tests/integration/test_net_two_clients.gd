@@ -43,7 +43,8 @@ func test_two_clients_move_and_share_the_plate_gate() -> void:
 	if FileAccess.file_exists(_out_path):
 		DirAccess.remove_absolute(_out_path)
 
-	_srv_pid = OS.create_process(exe, ["--headless", "--path", proj, "--", "--server", "--port", str(PORT)])
+	_srv_pid = OS.create_process(exe, ["--headless", "--path", proj, "--", "--server", "--port", str(PORT),
+		"--quest", "00-demo-quest"])
 	assert_int(_srv_pid).is_greater(0)
 
 	var state := {"joined": false, "failed": "", "last": null}

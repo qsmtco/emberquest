@@ -67,6 +67,7 @@ func _connect_events() -> void:
 	Events.flag_set.connect(func(name: String) -> void: _handle("flag_set", {"name": name}))
 	Events.dialogue_finished.connect(func(id: String) -> void: _handle("dialogue_finished", {"id": id}))
 	Events.trigger_entered.connect(func(tag: String) -> void: _handle("trigger_entered", {"tag": tag}))
+	Events.object_used.connect(func(tag: String) -> void: _handle("object_used", {"tag": tag}))
 
 func _handle(ev: String, payload: Dictionary) -> void:
 	if manifest.is_empty() or completed:
@@ -132,6 +133,8 @@ func _matches(when: Dictionary, ev: String, payload: Dictionary) -> bool:
 			return ev == "flag_set" and str(payload.get("name", "")) == str(when.get("name", ""))
 		"dialogue_finished":
 			return ev == "dialogue_finished" and str(payload.get("id", "")) == str(when.get("id", ""))
+		"object_used":
+			return ev == "object_used" and str(payload.get("tag", "")) == str(when.get("tag", ""))
 		"script":
 			return false
 	return false

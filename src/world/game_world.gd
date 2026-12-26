@@ -1,11 +1,16 @@
 class_name GameWorld
 extends Node2D
-## One running session: a room + party + slimes + world props.
+## One running session: a room + party + enemies + world props.
 ## Host-authoritative: the host (or dedicated server) simulates everything and
-## streams snapshots at ~30 Hz; clients send input intents and render replicas.
+## streams compact snapshots at ~30 Hz; clients send input intents and render
+## replicas.
 ##
-## M2 systems: divided toolkit per party size + shrine swap, party points,
-## ghost death + hold-interact revival, pressure plates → gates, heart drops.
+## M2: divided toolkit + shrine swap, party points, ghost death + revive, plates → gates.
+## M3: quest runtime (QuestDirector + Events bus), HUD quest tracker.
+## M4: room transitions (doors), chests/keys/locked gates, crystal + hook latch
+##     switches, cracked walls (bombs), pits + bridges, darkness + lantern,
+##     NPC dialogue, cages, cuttable bushes, bow/boomerang/bomb/hookshot tools,
+##     skeleton + pig enemies.
 
 const SNAPSHOT_EVERY := 2      # physics frames between snapshots (~30 Hz)
 const CONTACT_DIST := 14.0
@@ -21,37 +26,64 @@ var camera: Camera2D
 var hud: Hud
 
 var players: Dictionary = {}       # peer_id -> Player (host: simulated; client: replicas)
-var slimes: Array = []             # host: simulated Slimes
+var slimes: Array = []             # host: simulated Slime/Skeleton/Pig nodes
 var slimes_by_id: Dictionary = {}  # host: eid -> Slime; client: replicas
-var gates: Dictionary = {}         # object name -> Gate
+var gates: Dictionary = {}         # object name -> Gate (plate gates + locked gates)
 var plates: Dictionary = {}        # object name -> PressurePlate
+var crystals: Dictionary = {}      # object name -> LatchSwitch (crystal / hook targets)
+var chests: Dictionary = {}        # object name -> Chest
+var cracked: Dictionary = {}       # object name -> CrackedWall
+var bushes: Dictionary = {}        # object name -> Bush
+var cages: Dictionary = {}         # object name -> Cage
+var npcs: Dictionary = {}          # object name -> {node, id, name, dialogue, pos}
+var doors: Array = []              # [{name, to_map, to_spawn, pos}]
+var pits: Array = []               # Array[Pit]
+var bridges: Dictionary = {}       # object name -> Bridge
 var shrines: Array = []            # Array[Vector2]
 var pickups: Dictionary = {}       # host: uid -> Pickup; client: replicas
 
 # party wallet (host authoritative; clients mirror from snapshots)
 var points: int = 0
 var revives_done: int = 0
+var keys: int = 0
 
 # M3: quest runtime (host) / last quest state seen in a snapshot (client)
 var director: QuestDirector = null
 var _client_quest_state: Array = []
 
+# M4: room state
+var _prop_nodes: Array = []
+var _room_dark := false
+var _darkness_node: CanvasModulate = null
+var _door_cd := 0
+var _enemy_spawns: Array = []      # [{pos: Vector2, kind: String}]
+var _base_enemy_count := 0
+var _last_party_size := 0
+var _sandbox_respawn_t := 0.0
+
+# M4: host projectiles (dicts) + client replicas
+var projectiles: Array = []
+var _proj_nodes: Dictionary = {}
+var _pj_next := 1
+
+# M4: host wall-collision grid for projectile rays
+var _blocked := PackedByteArray()
+var _bw := 0
+var _bh := 0
+
+# M4: dialogue
+var _dialogues: Dictionary = {}    # dialogue id -> {speaker, lines}
+var _dialogue: Dictionary = {}     # active {id, speaker, lines, i}
+
 var _frame := 0
 var _snap_tick := 0
 var _eid_next := 1
 var _uid_next := 1
-var _notified: Dictionary = {}     # host: peer ids already sent the start command
+var _notified: Dictionary = {}
 var _paused := false
 var _last_client_mv := Vector2.ZERO
 var _last_client_i := false
 var _client_first_snap := false
-
-# host: enemy scaling bookkeeping
-var _slime_spawns: Array = []      # base spawn points from the room
-var _base_enemy_count := 0
-var _slime_hp_base := 1
-var _last_party_size := 0
-var _sandbox_respawn_t := 0.0
 
 # local shrine menu (host-local or client)
 var _menu_open := false
@@ -63,62 +95,315 @@ var _menu_lines: Array[String] = []
 
 func _ready() -> void:
 	name = "GameWorld"
-	# GameWorld itself keeps processing while the tree is paused (so it can
-	# unpause); players/slimes stay pausable children.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_setup_world_nodes()
 	if client_mode:
 		_setup_client()
 	else:
 		_setup_host()
 
-# ── construction (both sides) ──────────────────────────────────────────────
+# ── world nodes (once) ─────────────────────────────────────────────────────
 
-func _build_room() -> void:
-	room = Room.from_map(room_path)
-	add_child(room)
+func _setup_world_nodes() -> void:
 	entities = Node2D.new()
 	entities.name = "Entities"
 	entities.y_sort_enabled = true
 	add_child(entities)
-	for o_v in room.objects_of("gate"):
-		var o: Dictionary = o_v
-		var g := Gate.new()
-		g.tag = str(o.props.get("tag", o.name))
-		g.is_simulated = not client_mode
-		g.position = Vector2(o.x, o.y)
-		entities.add_child(g)
-		gates[str(o.name)] = g
-	for o_v in room.objects_of("switch"):
-		var o2: Dictionary = o_v
-		var pl := PressurePlate.new()
-		pl.tag = str(o2.props.get("tag", o2.name))
-		pl.position = Vector2(o2.x, o2.y)
-		entities.add_child(pl)
-		plates[str(o2.name)] = pl
-	for o_v in room.objects_of("shrine"):
-		var o3: Dictionary = o_v
-		var sh := Shrine.new()
-		sh.shrine_id = str(o3.props.get("id", o3.name))
-		sh.position = Vector2(o3.x, o3.y)
-		entities.add_child(sh)
-		shrines.append(Vector2(o3.x, o3.y))
+	hud = Hud.new()
+	hud.name = "Hud"
+	add_child(hud)
 	camera = Camera2D.new()
 	camera.name = "Camera"
-	camera.limit_left = 0
-	camera.limit_top = 0
-	camera.limit_right = int(room.size_px.x)
-	camera.limit_bottom = int(room.size_px.y)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 8.0
 	add_child(camera)
 	camera.make_current()
-	hud = Hud.new()
-	hud.name = "Hud"
-	add_child(hud)
+
+# ── room loading ───────────────────────────────────────────────────────────
+
+func _load_room(path: String) -> void:
+	room_path = path
+	room = Room.from_map(path)
+	add_child(room)
+	move_child(room, 0)
+	if camera != null:
+		camera.limit_left = 0
+		camera.limit_top = 0
+		camera.limit_right = int(room.size_px.x)
+		camera.limit_bottom = int(room.size_px.y)
+	_build_props()
+	if client_mode:
+		_apply_lighting()
+	else:
+		_scan_blocked()
+
+func _clear_room() -> void:
+	if room != null and is_instance_valid(room):
+		room.queue_free()
+	room = null
+	for n in _prop_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_prop_nodes.clear()
+	gates.clear()
+	plates.clear()
+	crystals.clear()
+	chests.clear()
+	cracked.clear()
+	bushes.clear()
+	cages.clear()
+	npcs.clear()
+	doors.clear()
+	pits.clear()
+	bridges.clear()
+	shrines.clear()
+	for s_v in slimes:
+		if is_instance_valid(s_v):
+			(s_v as Node).queue_free()
+	slimes.clear()
+	for eid in slimes_by_id.keys():
+		var sn: Variant = slimes_by_id[eid]
+		if is_instance_valid(sn):
+			(sn as Node).queue_free()
+	slimes_by_id.clear()
+	for uid in pickups.keys():
+		var pkv: Variant = pickups[uid]
+		if is_instance_valid(pkv):
+			(pkv as Node).queue_free()
+	pickups.clear()
+	for uid in _proj_nodes.keys():
+		var pn: Variant = _proj_nodes[uid]
+		if is_instance_valid(pn):
+			(pn as Node).queue_free()
+	_proj_nodes.clear()
+	projectiles.clear()
+	_dialogue = {}
+	_room_dark = false
+	_enemy_spawns.clear()
+	_base_enemy_count = 0
+
+func _add_prop(node: Node, pos: Vector2) -> void:
+	node.position = pos
+	entities.add_child(node)
+	_prop_nodes.append(node)
+
+func _build_props() -> void:
+	for o_v in room.objects_of("gate"):
+		var o: Dictionary = o_v
+		var g := Gate.new()
+		g.tag = str(o.props.get("tag", o.name))
+		g.mode = "plate"
+		g.is_simulated = not client_mode
+		_add_prop(g, Vector2(o.x, o.y))
+		gates[str(o.name)] = g
+	for o_v in room.objects_of("locked_gate"):
+		var o: Dictionary = o_v
+		var g := Gate.new()
+		g.tag = str(o.props.get("tag", o.name))
+		g.mode = "key"
+		g.is_simulated = not client_mode
+		_add_prop(g, Vector2(o.x, o.y))
+		gates[str(o.name)] = g
+	for o_v in room.objects_of("switch"):
+		var o2: Dictionary = o_v
+		var kind := str(o2.props.get("kind", "floor"))
+		if kind == "floor":
+			var pl := PressurePlate.new()
+			pl.tag = str(o2.props.get("tag", o2.name))
+			_add_prop(pl, Vector2(o2.x, o2.y))
+			plates[str(o2.name)] = pl
+		elif kind == "crystal" or kind == "hook":
+			var c := LatchSwitch.new()
+			c.setup(kind, str(o2.props.get("tag", o2.name)))
+			_add_prop(c, Vector2(o2.x, o2.y))
+			crystals[str(o2.name)] = c
+	for o_v in room.objects_of("shrine"):
+		var o3: Dictionary = o_v
+		var sh := Shrine.new()
+		sh.shrine_id = str(o3.props.get("id", o3.name))
+		_add_prop(sh, Vector2(o3.x, o3.y))
+		shrines.append(Vector2(o3.x, o3.y))
+	for o_v in room.objects_of("chest"):
+		var o4: Dictionary = o_v
+		var ch := Chest.new()
+		ch.chest_name = str(o4.name)
+		ch.tag = str(o4.props.get("tag", o4.name))
+		ch.content = str(o4.props.get("content", ""))
+		_add_prop(ch, Vector2(o4.x, o4.y))
+		chests[ch.chest_name] = ch
+	for o_v in room.objects_of("cracked_wall"):
+		var o5: Dictionary = o_v
+		var cw := CrackedWall.new()
+		cw.wall_name = str(o5.name)
+		cw.tag = str(o5.props.get("tag", o5.name))
+		_add_prop(cw, Vector2(o5.x, o5.y))
+		cracked[cw.wall_name] = cw
+	for o_v in room.objects_of("bush"):
+		var o6: Dictionary = o_v
+		var b := Bush.new()
+		b.bush_name = str(o6.name)
+		_add_prop(b, Vector2(o6.x, o6.y))
+		bushes[b.bush_name] = b
+	for o_v in room.objects_of("cage"):
+		var o7: Dictionary = o_v
+		var cg := Cage.new()
+		cg.cage_id = str(o7.props.get("id", o7.name))
+		var tex := _quest_sprite("baby-dragon")
+		if tex != null:
+			cg.set_dragon_texture(tex)
+		_add_prop(cg, Vector2(o7.x, o7.y))
+		cages[str(o7.name)] = cg
+	for o_v in room.objects_of("npc"):
+		var o8: Dictionary = o_v
+		var npc := Npc.new()
+		var nid := str(o8.props.get("id", o8.name))
+		npc.setup(nid, str(o8.props.get("name", nid.capitalize())), str(o8.props.get("dialogue", "")))
+		_add_prop(npc, Vector2(o8.x, o8.y))
+		npcs[str(o8.name)] = {
+			"node": npc, "id": nid, "dialogue": npc.dialogue_id,
+			"pos": Vector2(o8.x, o8.y),
+		}
+	for o_v in room.objects_of("door"):
+		var o9: Dictionary = o_v
+		var dr := Door.new()
+		dr.door_name = str(o9.name)
+		dr.to_map = str(o9.props.get("to_map", ""))
+		dr.to_spawn = str(o9.props.get("to_spawn", "start"))
+		_add_prop(dr, Vector2(o9.x, o9.y))
+		doors.append({"name": dr.door_name, "to_map": dr.to_map, "to_spawn": dr.to_spawn, "pos": Vector2(o9.x, o9.y)})
+	for o_v in room.objects_of("pit"):
+		var o10: Dictionary = o_v
+		var w := float(o10.w)
+		var h := float(o10.h)
+		if w <= 0.0 or h <= 0.0:
+			continue
+		var pit := Pit.new()
+		pit.setup(Vector2(w, h), Vector2(float(o10.x) + w * 0.5, float(o10.y) + h * 0.5))
+		entities.add_child(pit)
+		_prop_nodes.append(pit)
+		pits.append(pit)
+	for o_v in room.objects_of("bridge"):
+		var o11: Dictionary = o_v
+		var w2 := float(o11.w)
+		var h2 := float(o11.h)
+		if w2 <= 0.0 or h2 <= 0.0:
+			continue
+		var br := Bridge.new()
+		br.bridge_name = str(o11.name)
+		br.switch_tag = str(o11.props.get("switch", o11.props.get("tag", o11.name)))
+		var cx := float(o11.x) + w2 * 0.5
+		var cy := float(o11.y) + h2 * 0.5
+		br.setup(Vector2(w2, h2), Vector2(cx, cy))
+		var cols := int(round(w2 / 32.0))
+		var rows := int(round(h2 / 32.0))
+		var tx0 := int(round((float(o11.x)) / 32.0))
+		var ty0 := int(round((float(o11.y)) / 32.0))
+		for ty in rows:
+			for tx in cols:
+				br.tiles.append(Vector2i(tx0 + tx, ty0 + ty))
+		_add_prop(br, Vector2(cx, cy))
+		bridges[br.bridge_name] = br
+	for o_v in room.objects_of("darkness"):
+		_room_dark = true
+
+func _quest_sprite(needle: String) -> Texture2D:
+	for qid in Quests.manifests:
+		var m: Dictionary = Quests.manifests[qid]
+		for sp_v in (m.get("sprites", []) as Array):
+			if str(sp_v).contains(needle):
+				var p := str(m.get("_dir", "")) + "/" + str(sp_v)
+				if ResourceLoader.exists(p):
+					return load(p) as Texture2D
+	return null
+
+func _apply_lighting() -> void:
+	if _darkness_node == null:
+		_darkness_node = CanvasModulate.new()
+		_darkness_node.name = "Darkness"
+		add_child(_darkness_node)
+	_darkness_node.visible = _room_dark
+	_darkness_node.color = Color(0.13, 0.15, 0.27) if _room_dark else Color(1, 1, 1)
+	for pid in players:
+		var p: Player = players[pid]
+		p.set_lantern_light(_room_dark and ("lantern" in p.tools))
+
+## Host: cached wall-collision grid for projectile rays / line checks.
+func _scan_blocked() -> void:
+	var meta := MapLoader.tileset_meta()
+	var cols := int(meta.get("columns", 8))
+	var collide: Array = []
+	for c in meta.get("collide", []):
+		collide.append(int(c))
+	_bw = int(room.map_data.get("width", 0))
+	_bh = int(room.map_data.get("height", 0))
+	_blocked = PackedByteArray()
+	_blocked.resize(_bw * _bh)
+	_blocked.fill(0)
+	var layers: Dictionary = room.layers
+	for lname in ["ground", "detail", "walls", "overhead"]:
+		if not layers.has(lname):
+			continue
+		var l: TileMapLayer = layers[lname]
+		for cell_v in l.get_used_cells():
+			var cell: Vector2i = cell_v
+			if cell.x < 0 or cell.y < 0 or cell.x >= _bw or cell.y >= _bh:
+				continue
+			var ac := l.get_cell_atlas_coords(cell)
+			var idx := ac.y * cols + ac.x
+			if idx in collide:
+				_blocked[cell.y * _bw + cell.x] = 1
+
+func _tile_blocked(pos: Vector2) -> bool:
+	var tx := int(floor(pos.x / 32.0))
+	var ty := int(floor(pos.y / 32.0))
+	if tx < 0 or ty < 0 or tx >= _bw or ty >= _bh:
+		return true
+	return _blocked[ty * _bw + tx] == 1
+
+func _ray_blocked(a: Vector2, b: Vector2) -> bool:
+	var d := b - a
+	var dist := d.length()
+	if dist < 1.0:
+		return false
+	var step := d / dist
+	var t := 8.0
+	while t < dist - 4.0:
+		if _tile_blocked(a + step * t):
+			return true
+		t += 8.0
+	return false
+
+func _resolve_map_path(to_map: String) -> String:
+	if to_map.begins_with("res://"):
+		return to_map
+	if director != null:
+		var files: Variant = director.manifest.get("_map_files", {})
+		if typeof(files) == TYPE_DICTIONARY and (files as Dictionary).has(to_map):
+			return str((files as Dictionary)[to_map])
+	for qid in Quests.manifests:
+		var files2: Variant = (Quests.manifests[qid] as Dictionary).get("_map_files", {})
+		if typeof(files2) == TYPE_DICTIONARY and (files2 as Dictionary).has(to_map):
+			return str((files2 as Dictionary)[to_map])
+	return ""
+
+func _map_id_of(path: String) -> String:
+	if director != null:
+		var mid := Quests.map_id_for_room(director.quest_id, path)
+		if mid != "":
+			return mid
+	for qid in Quests.manifests:
+		var mid2 := Quests.map_id_for_room(str(qid), path)
+		if mid2 != "":
+			return mid2
+	return path.get_file().get_basename()
+
+# ── HUD helpers ────────────────────────────────────────────────────────────
 
 func _refresh_hud() -> void:
 	if hud != null:
 		hud.refresh(Net.roster, players, Net.local_peer_id, points, Balance.revive_cost(revives_done))
+		if not client_mode:
+			hud.set_dialogue(dialogue_text())
 
 func _near_shrine(pos: Vector2) -> bool:
 	var radius := Config.num("player", "shrine_radius", 26.0)
@@ -131,34 +416,40 @@ func _near_shrine(pos: Vector2) -> bool:
 
 func _setup_host() -> void:
 	points = Balance.start_points()
-	_build_room()
-	_collect_spawns()
-	for i in _base_enemy_count:
-		_spawn_slime(Vector2(_slime_spawns[i]))
+	_load_room(room_path)
+	_collect_enemy_spawns()
+	_spawn_room_enemies()
 	_start_quest_for_room()
 	Net.roster_changed.connect(_sync_roster)
 	Net.peer_left.connect(_on_peer_left)
 	Net.intent_received.connect(_on_intent)
 	_sync_roster()
 
-func _collect_spawns() -> void:
-	_slime_spawns.clear()
+func _collect_enemy_spawns() -> void:
+	_enemy_spawns.clear()
 	for o_v in room.objects_of("enemy"):
 		var o: Dictionary = o_v
-		if str(o.props.get("kind", "core:slime")) == "core:slime":
-			_slime_spawns.append(Vector2(float(o.x), float(o.y)))
-	_base_enemy_count = _slime_spawns.size()
+		var kind := str(o.props.get("kind", "core:slime"))
+		if not (kind in SnapCodec.ENEMY_KINDS):
+			continue
+		_enemy_spawns.append({"pos": Vector2(float(o.x), float(o.y)), "kind": kind})
+	_base_enemy_count = _enemy_spawns.size()
+
+func _spawn_room_enemies() -> void:
+	for sp_v in _enemy_spawns:
+		var sp: Dictionary = sp_v
+		_spawn_enemy(sp.pos as Vector2, str(sp.kind))
 
 func _party_size() -> int:
 	return maxi(1, Net.roster.size())
 
-func _spawn_slime(pos: Vector2) -> Slime:
+func _spawn_enemy(pos: Vector2, kind: String) -> Slime:
 	var s := Slime.new()
 	s.eid = _eid_next
 	_eid_next += 1
-	s.kind = "core:slime"
+	s.setup_kind(kind)
 	s.is_simulated = true
-	s.max_hp = Balance.enemy_hp(_slime_hp_base, _party_size())
+	s.max_hp = Balance.enemy_hp(s.base_hp(), _party_size())
 	s.hp = s.max_hp
 	s.position = pos
 	entities.add_child(s)
@@ -167,16 +458,17 @@ func _spawn_slime(pos: Vector2) -> Slime:
 	return s
 
 ## Host: keep the enemy count in line with the party-size scaling.
-func _scale_slime_population() -> void:
-	if _slime_spawns.is_empty():
+func _scale_enemy_population() -> void:
+	if _enemy_spawns.is_empty():
 		return
 	var target := Balance.enemy_count(_base_enemy_count, _party_size())
 	while slimes.size() < target:
-		var base: Vector2 = _slime_spawns[slimes.size() % _slime_spawns.size()]
-		var offset := Vector2.ZERO
+		var idx := slimes.size() % _enemy_spawns.size()
+		var base: Dictionary = _enemy_spawns[idx]
+		var pos: Vector2 = base.pos
 		if slimes.size() >= _base_enemy_count:
-			offset = Vector2(randf_range(-14.0, 14.0), randf_range(-10.0, 10.0))
-		_spawn_slime(base + offset)
+			pos += Vector2(randf_range(-14.0, 14.0), randf_range(-10.0, 10.0))
+		_spawn_enemy(pos, str(base.kind))
 
 func _sync_roster() -> void:
 	for pid in players.keys():
@@ -204,12 +496,15 @@ func _sync_roster() -> void:
 		if pid != 1 and not _notified.has(pid) and multiplayer.get_peers().has(pid):
 			_notified[pid] = true
 			Net.send_command_to(pid, {"t": "start", "room": room_path})
-	# party size drives the toolkit split and enemy scaling
 	var party := _party_size()
-	if party != _last_party_size:
+	var party_changed := party != _last_party_size
+	if party_changed:
 		_last_party_size = party
-		_assign_toolkits(party)
-		_scale_slime_population()
+	# always re-assign: a new peer can join without changing the party size
+	# (dedicated host: 0 -> 1 players both map to party size 1)
+	_assign_toolkits(party)
+	if party_changed:
+		_scale_enemy_population()
 	_refresh_hud()
 
 func _assign_toolkits(party: int) -> void:
@@ -218,6 +513,8 @@ func _assign_toolkits(party: int) -> void:
 		var t := Toolkit.tools_for(party, p.slot)
 		Toolkit.sort_tools(t)
 		p.tools = t
+		p.fix_active_tool()
+	_apply_lighting()
 
 func _start_quest_for_room() -> void:
 	var qid := Quests.quest_starting_at(room_path)
@@ -230,10 +527,23 @@ func _start_quest_for_room() -> void:
 	if not director.start_quest(qid, self):
 		director = null
 		return
+	_load_dialogues()
 	Events.map_entered.emit(Quests.map_id_for_room(qid, room_path))
 	_refresh_quest_tracker()
 
-## QuestDirector callbacks (host).
+func _load_dialogues() -> void:
+	_dialogues.clear()
+	if director == null:
+		return
+	for dv_v in (director.manifest.get("dialogue", []) as Array):
+		var dv: Dictionary = dv_v
+		var did := str(dv.get("id", ""))
+		var path := str(director.manifest.get("_dir", "")) + "/" + str(dv.get("file", ""))
+		if FileAccess.file_exists(path):
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if typeof(parsed) == TYPE_DICTIONARY:
+				_dialogues[did] = parsed
+
 func quest_toast(text: String) -> void:
 	if hud != null:
 		hud.toast(text)
@@ -264,13 +574,17 @@ func _on_intent(peer_id: int, intent: Dictionary) -> void:
 	if bool(intent.get("a", false)):
 		p.intent_attack = true
 	p.intent_interact = bool(intent.get("i", false))
+	if bool(intent.get("u", false)):
+		p.intent_use = true
+	if bool(intent.get("c", false)):
+		p.intent_cycle = true
+	if bool(intent.get("e", false)):
+		p.intent_interact_edge = true
 	var sw: Variant = intent.get("swap", null)
 	if typeof(sw) == TYPE_DICTIONARY:
 		_try_swap(peer_id, sw)
 
 ## Host: validate + apply a shrine tool swap requested by `requester`.
-## Rules: both alive, requester standing at a shrine, both really hold the
-## tools they name.
 func _try_swap(requester: int, d: Dictionary) -> void:
 	var a: Player = players.get(requester)
 	var b: Player = players.get(int(d.get("to", 0)))
@@ -283,6 +597,8 @@ func _try_swap(requester: int, d: Dictionary) -> void:
 	if Toolkit.apply_swap(a.tools, b.tools, give, get):
 		Toolkit.sort_tools(a.tools)
 		Toolkit.sort_tools(b.tools)
+		a.fix_active_tool()
+		b.fix_active_tool()
 		hud.toast("%s and %s swapped tools" % [a.display_name, b.display_name])
 
 func _on_player_died(p: Player) -> void:
@@ -297,11 +613,31 @@ func _on_player_swung(p: Player, _facing: int) -> void:
 		if s.dead or not s.is_simulated:
 			continue
 		if p.swing_hits(s.position):
-			if s.take_hit(1):
-				var gain := Balance.earn("slime")
-				points += gain
-				hud.toast("Slime defeated  +%d PTS" % gain)
-				Events.enemy_defeated.emit("core:slime", "")
+			_damage_enemy(s, 1)
+	for bname in bushes:
+		var b: Bush = bushes[bname]
+		if b.is_cut:
+			continue
+		if p.swing_hits(b.position):
+			b.set_cut(true)
+			Events.object_destroyed.emit("bush", b.bush_name)
+
+static func _enemy_label(kind: String) -> String:
+	match kind:
+		"core:slime": return "Slime"
+		"core:skeleton": return "Skeleton"
+		"core:pig": return "Pig"
+	return "Enemy"
+
+func _damage_enemy(s: Slime, dmg: int) -> void:
+	if s.dead:
+		return
+	if s.take_hit(dmg):
+		var gain := Balance.earn(s.points_kind())
+		if gain > 0:
+			points += gain
+			hud.toast("%s defeated  +%d PTS" % [_enemy_label(s.kind), gain])
+		Events.enemy_defeated.emit(s.kind, "")
 
 func _spawn_pickup(kind: String, pos: Vector2) -> Pickup:
 	var pk := Pickup.new()
@@ -313,7 +649,162 @@ func _spawn_pickup(kind: String, pos: Vector2) -> Pickup:
 	pickups[pk.uid] = pk
 	return pk
 
-func _update_plates() -> void:
+# ── M4 tools + projectiles ─────────────────────────────────────────────────
+
+func _tu(name: String, key: String, fallback: float) -> float:
+	var sec := Config.section("tool_use")
+	var d: Variant = sec.get(name, null)
+	if typeof(d) == TYPE_DICTIONARY and (d as Dictionary).has(key):
+		return float((d as Dictionary)[key])
+	return fallback
+
+func _use_tool(p: Player) -> void:
+	if p.dead or p.active_tool == "":
+		return
+	var dirv := Player.facing_to_vec(p.facing)
+	match p.active_tool:
+		"bow":
+			_spawn_projectile("arrow", p.position + dirv * 10.0, dirv, p.peer_id)
+		"boomerang":
+			_spawn_projectile("boomerang", p.position + dirv * 10.0, dirv, p.peer_id)
+		"bombs":
+			_spawn_projectile("bomb", p.position + dirv * 8.0, Vector2.ZERO, p.peer_id)
+		"hookshot":
+			_fire_hookshot(p)
+		"lantern":
+			hud.toast("The lantern is lit")
+		"hammer":
+			hud.toast("The hammer is too heavy for now")
+
+func _spawn_projectile(kind: String, pos: Vector2, dir: Vector2, owner_id: int) -> void:
+	var pj := {"id": _pj_next, "kind": kind, "pos": pos, "dir": dir, "owner": owner_id, "t": 0.0, "phase": 0}
+	_pj_next += 1
+	match kind:
+		"arrow":
+			pj["t"] = _tu("arrow", "range", 250.0) / _tu("arrow", "speed", 210.0)
+		"boomerang":
+			pj["t"] = 4.0
+			pj["traveled"] = 0.0
+			pj["range"] = _tu("boomerang", "range", 110.0)
+			pj["speed"] = _tu("boomerang", "speed", 150.0)
+		"bomb":
+			pj["t"] = _tu("bomb", "fuse", 1.5)
+	projectiles.append(pj)
+
+func _step_projectiles(delta: float) -> void:
+	var arrow_speed := _tu("arrow", "speed", 210.0)
+	for pj_v in projectiles.duplicate():
+		var pj: Dictionary = pj_v
+		var kind := str(pj.kind)
+		var pos: Vector2 = pj.pos
+		var remove := false
+		match kind:
+			"arrow":
+				pj["t"] = float(pj.t) - delta
+				pj["pos"] = pos + (pj.dir as Vector2) * arrow_speed * delta
+				if float(pj.t) <= 0.0 or _tile_blocked(pj.pos):
+					remove = true
+				elif _projectile_hits(pj, 1):
+					remove = true
+			"boomerang":
+				var sp := float(pj.speed)
+				pj["pos"] = pos + (pj.dir as Vector2) * sp * delta
+				if int(pj.phase) == 0:
+					pj["traveled"] = float(pj.traveled) + sp * delta
+					if float(pj.traveled) >= float(pj.range):
+						pj["phase"] = 1
+						pj["dir"] = -(pj.dir as Vector2)
+				else:
+					var owner_p: Player = players.get(int(pj.owner))
+					if owner_p == null or pos.distance_to(owner_p.position) < 8.0:
+						remove = true
+				pj["t"] = float(pj.t) - delta
+				if float(pj.t) <= 0.0:
+					remove = true
+				else:
+					_projectile_hits(pj, 1)
+			"bomb":
+				pj["t"] = float(pj.t) - delta
+				if float(pj.t) <= 0.0:
+					_explode_bomb(pos)
+					remove = true
+		if remove:
+			projectiles.erase(pj)
+
+## Returns true when the projectile was consumed by a hit (enemy / crystal).
+func _projectile_hits(pj: Dictionary, dmg: int) -> bool:
+	var pos: Vector2 = pj.pos
+	var hit_r := Config.num("touch", "enemy_hit_radius", 12.0)
+	for s_v in slimes:
+		var s: Slime = s_v
+		if s.dead or not s.is_simulated:
+			continue
+		if s.position.distance_to(pos) <= hit_r:
+			_damage_enemy(s, dmg)
+			return true
+	var crystal_r := Config.num("touch", "crystal_radius", 18.0)
+	for cname in crystals:
+		var c: LatchSwitch = crystals[cname]
+		if c.kind == "crystal" and not c.active and c.position.distance_to(pos) <= crystal_r:
+			_activate_latch(cname)
+			return true
+	return false
+
+func _explode_bomb(at: Vector2) -> void:
+	var radius := _tu("bomb", "radius", 28.0)
+	for wname in cracked.keys():
+		var cw: CrackedWall = cracked[wname]
+		if cw.destroyed:
+			continue
+		if cw.position.distance_to(at) <= radius + 8.0:
+			cw.set_destroyed(true)
+			Events.object_destroyed.emit("cracked_wall", cw.tag)
+			hud.toast("The cracked wall crumbles!")
+	for s_v in slimes:
+		var s: Slime = s_v
+		if s.dead or not s.is_simulated:
+			continue
+		if s.position.distance_to(at) <= radius:
+			_damage_enemy(s, 2)
+
+func _fire_hookshot(p: Player) -> void:
+	var dirv := Player.facing_to_vec(p.facing)
+	var max_range := _tu("hookshot", "range", 170.0)
+	var tol := _tu("hookshot", "tolerance", 16.0)
+	var best_name := ""
+	var best_d := INF
+	for cname in crystals:
+		var c: LatchSwitch = crystals[cname]
+		if c.kind != "hook" or c.active:
+			continue
+		var to := c.position - p.position
+		var dist := to.length()
+		if dist > max_range or dirv.dot(to) <= 0.0:
+			continue
+		var lateral := absf(to.x * dirv.y - to.y * dirv.x)
+		if lateral > tol:
+			continue
+		if _ray_blocked(p.position, c.position):
+			continue
+		if dist < best_d:
+			best_d = dist
+			best_name = cname
+	if best_name != "":
+		_activate_latch(best_name)
+	else:
+		hud.toast("The hookshot hits nothing")
+
+func _activate_latch(cname: String) -> void:
+	var c: LatchSwitch = crystals.get(cname)
+	if c == null or c.active:
+		return
+	c.set_active(true)
+	Events.switch_activated.emit(c.tag)
+	hud.toast("The crystal lights up!" if c.kind == "crystal" else "The hook catches — something moves!")
+
+# ── switches, gates, bridges, doors ────────────────────────────────────────
+
+func _update_switches_and_gates() -> void:
 	var active_by_tag := {}
 	for pname in plates:
 		var plate: PressurePlate = plates[pname]
@@ -331,9 +822,152 @@ func _update_plates() -> void:
 			Events.switch_activated.emit(plate.tag)
 		if on:
 			active_by_tag[plate.tag] = true
+	for cname in crystals:
+		var c: LatchSwitch = crystals[cname]
+		if c.active:
+			active_by_tag[c.tag] = true
 	for gname in gates:
 		var g: Gate = gates[gname]
+		if g.mode == "key":
+			if not g.open and keys > 0:
+				for pid in players:
+					var p2: Player = players[pid]
+					if p2.dead:
+						continue
+					if p2.position.distance_to(g.position) <= 18.0:
+						keys -= 1
+						g.set_open(true)
+						hud.toast("Unlocked the gate  (-1 key)")
+						break
+			continue
 		g.set_open(bool(active_by_tag.get(g.tag, false)))
+	for bname in bridges:
+		var b: Bridge = bridges[bname]
+		if not b.is_open and bool(active_by_tag.get(b.switch_tag, false)):
+			b.set_open(true)
+			for t_v in b.tiles:
+				for pit_v in pits:
+					(pit_v as Pit).free_tile(t_v as Vector2i)
+
+func _update_doors() -> bool:
+	if _door_cd > 0:
+		_door_cd -= 1
+		return false
+	var radius := Config.num("touch", "door_radius", 14.0)
+	for dv in doors:
+		var d: Dictionary = dv
+		var dpos: Vector2 = d.pos
+		for pid in players:
+			var p: Player = players[pid]
+			if p.dead:
+				continue
+			if p.position.distance_to(dpos) <= radius:
+				_change_room(str(d.to_map), str(d.to_spawn))
+				return true
+	return false
+
+func _change_room(to_map: String, to_spawn: String) -> void:
+	var path := _resolve_map_path(to_map)
+	if path == "" or path == room_path:
+		return
+	_clear_room()
+	_load_room(path)
+	_collect_enemy_spawns()
+	_spawn_room_enemies()
+	for pid in players:
+		var p: Player = players[pid]
+		p.position = room.spawn_for_slot(p.slot, to_spawn)
+		p.spawn_point = p.position
+		p.net_target = p.position
+		p.velocity = Vector2.ZERO
+	_door_cd = 30
+	_apply_lighting()
+	Events.map_entered.emit(_map_id_of(path))
+
+# ── dialogue + interacts ───────────────────────────────────────────────────
+
+func _start_dialogue(did: String) -> void:
+	if not _dialogues.has(did):
+		return
+	var d: Dictionary = _dialogues[did]
+	var lines: Array = d.get("lines", [])
+	if lines.is_empty():
+		return
+	_dialogue = {"id": did, "speaker": str(d.get("speaker", "")), "lines": lines, "i": 0}
+
+func _advance_dialogue() -> void:
+	if _dialogue.is_empty():
+		return
+	_dialogue["i"] = int(_dialogue.i) + 1
+	if int(_dialogue.i) >= (_dialogue.lines as Array).size():
+		var did := str(_dialogue.id)
+		_dialogue = {}
+		Events.dialogue_finished.emit(did)
+
+func dialogue_text() -> String:
+	if _dialogue.is_empty():
+		return ""
+	var lines: Array = _dialogue.lines
+	var i := clampi(int(_dialogue.i), 0, lines.size() - 1)
+	var sp := str(_dialogue.get("speaker", ""))
+	return ("%s: %s" % [sp, str(lines[i])]) if sp != "" else str(lines[i])
+
+func _handle_interacts() -> void:
+	if not _dialogue.is_empty():
+		for pid in players:
+			var p: Player = players[pid]
+			if p.intent_interact_edge or p.intent_attack:
+				_advance_dialogue()
+				break
+		for pid in players:
+			var p2: Player = players[pid]
+			p2.intent_interact_edge = false
+			p2.intent_attack = false
+		return
+	var radius := Config.num("touch", "interact_radius", 24.0)
+	for pid in players:
+		var p3: Player = players[pid]
+		if not p3.intent_interact_edge:
+			continue
+		p3.intent_interact_edge = false
+		if p3.dead:
+			continue
+		if _try_interact(p3, radius):
+			break
+
+func _try_interact(p: Player, radius: float) -> bool:
+	for nname in npcs:
+		var npc: Dictionary = npcs[nname]
+		if p.position.distance_to(npc.pos as Vector2) <= radius:
+			Events.npc_talked.emit(str(npc.id))
+			_start_dialogue(str(npc.dialogue))
+			return true
+	for cname in chests:
+		var ch: Chest = chests[cname]
+		if ch.is_open:
+			continue
+		if p.position.distance_to(ch.position) <= radius:
+			ch.set_open(true)
+			if ch.content == "key":
+				keys += 1
+				Events.item_collected.emit("core:key")
+				hud.toast("Found a key!")
+			else:
+				Events.item_collected.emit(ch.content)
+				hud.toast("Found: %s" % ch.content)
+			return true
+	for gname in cages:
+		var cg: Cage = cages[gname]
+		if cg.is_open:
+			continue
+		if p.position.distance_to(cg.position) <= radius:
+			cg.set_open(true)
+			Events.object_used.emit(cg.cage_id)
+			hud.toast("The cage opens!")
+			return true
+	return false
+
+# ── pickups, revives, sandbox ──────────────────────────────────────────────
 
 func _update_pickups() -> void:
 	var heal := int(Config.num("drops", "heart_heal", 1))
@@ -380,7 +1014,6 @@ func _update_revives(delta: float, alive: Array) -> void:
 			g.revive()
 			hud.toast("%s revived!  -%d PTS" % [g.display_name, cost])
 
-## Dev sandbox: the dev room re-spawns a wave a few seconds after it is cleared.
 func _maybe_sandbox_respawn(delta: float) -> void:
 	if room_path != Core.DEV_ROOM:
 		return
@@ -391,8 +1024,10 @@ func _maybe_sandbox_respawn(delta: float) -> void:
 	if _sandbox_respawn_t >= Config.num("sandbox", "respawn_after_s", 5.0):
 		_sandbox_respawn_t = 0.0
 		for i in _base_enemy_count:
-			var base: Vector2 = _slime_spawns[i % _slime_spawns.size()]
-			_spawn_slime(base + Vector2(randf_range(-10.0, 10.0), randf_range(-8.0, 8.0)))
+			var base: Dictionary = _enemy_spawns[i % _enemy_spawns.size()]
+			_spawn_enemy((base.pos as Vector2) + Vector2(randf_range(-10.0, 10.0), randf_range(-8.0, 8.0)), str(base.kind))
+
+# ── host input + snapshot + tick ───────────────────────────────────────────
 
 func _host_local_input() -> void:
 	if Net.dedicated:
@@ -408,6 +1043,12 @@ func _host_local_input() -> void:
 	if Input.is_action_just_pressed("attack"):
 		p.intent_attack = true
 	p.intent_interact = Input.is_action_pressed("interact")
+	if Input.is_action_just_pressed("tool_use"):
+		p.intent_use = true
+	if Input.is_action_just_pressed("tool_cycle"):
+		p.intent_cycle = true
+	if Input.is_action_just_pressed("interact"):
+		p.intent_interact_edge = true
 
 func _host_snapshot() -> Dictionary:
 	var ps: Array = []
@@ -425,15 +1066,49 @@ func _host_snapshot() -> Dictionary:
 	var pu: Array = []
 	for uid in pickups:
 		pu.append(SnapCodec.encode_pickup(pickups[uid] as Pickup))
+	var lt := {}
+	for cname in crystals:
+		lt[cname] = 1 if (crystals[cname] as LatchSwitch).active else 0
+	var chm := {}
+	for cname2 in chests:
+		chm[cname2] = 1 if (chests[cname2] as Chest).is_open else 0
+	var cwm := {}
+	for wname in cracked:
+		cwm[wname] = 1 if (cracked[wname] as CrackedWall).destroyed else 0
+	var bum := {}
+	for bname in bushes:
+		if (bushes[bname] as Bush).is_cut:
+			bum[bname] = 1
+	var cgm := {}
+	for gname2 in cages:
+		cgm[gname2] = 1 if (cages[gname2] as Cage).is_open else 0
+	var pj: Array = []
+	for pj_v in projectiles:
+		pj.append(SnapCodec.encode_projectile(pj_v as Dictionary))
 	return {
 		"f": _frame, "room": room_path, "pl": ps, "sl": es,
 		"ga": gd, "pt": pd, "pk": pu,
+		"lt": lt, "ch": chm, "cw": cwm, "bu": bum, "cg": cgm,
+		"ky": keys, "pj": pj, "dlg": dialogue_text(),
 		"pts": points, "rv": revives_done,
 		"q": director.snapshot_state() if director != null else [],
 	}
 
 func _host_tick(delta: float) -> void:
 	_host_local_input()
+	for pid in players:
+		var pe: Player = players[pid]
+		if pe.dead:
+			pe.intent_use = false
+			pe.intent_cycle = false
+			continue
+		if pe.intent_cycle:
+			pe.intent_cycle = false
+			pe.cycle_tool()
+		if pe.intent_use:
+			pe.intent_use = false
+			_use_tool(pe)
+	_handle_interacts()
 	var alive: Array = []
 	for pid in players:
 		var p: Player = players[pid]
@@ -447,21 +1122,26 @@ func _host_tick(delta: float) -> void:
 		var s: Slime = s_v
 		if s.dead:
 			continue
+		var dmg := s.damage()
+		if dmg <= 0:
+			continue
 		for p_v in alive:
-			var p: Player = p_v
-			if p.dead or p.invuln > 0.0:
+			var p2: Player = p_v
+			if p2.dead or p2.invuln > 0.0:
 				continue
-			if p.position.distance_to(s.position) < CONTACT_DIST:
-				p.take_damage(1)
+			if p2.position.distance_to(s.position) < CONTACT_DIST:
+				p2.take_damage(dmg)
 	for s_v in slimes.duplicate():
 		var s: Slime = s_v
 		if s.dead:
 			slimes.erase(s)
 			slimes_by_id.erase(s.eid)
-			if str(Config.section("drops").get("slime", "")) != "":
-				_spawn_pickup("heart", s.position)
+			var dr := s.drop()
+			if dr != "":
+				_spawn_pickup(dr, s.position)
 			s.queue_free()
-	_update_plates()
+	_step_projectiles(delta)
+	_update_switches_and_gates()
 	_update_pickups()
 	_update_revives(delta, alive)
 	_maybe_sandbox_respawn(delta)
@@ -471,6 +1151,12 @@ func _host_tick(delta: float) -> void:
 		_snap_tick = 0
 		Net.send_snapshot(_host_snapshot())
 	_refresh_hud()
+	if _update_doors():
+		_frame += 1
+		_snap_tick = 0
+		if Net.has_clients():
+			Net.send_snapshot(_host_snapshot())
+		_refresh_hud()
 
 # ── client ─────────────────────────────────────────────────────────────────
 
@@ -479,7 +1165,7 @@ func _setup_client() -> void:
 	Net.roster_changed.connect(_on_client_roster)
 	Net.disconnected.connect(_on_disconnected)
 	if room_path != "":
-		_build_room()
+		_load_room(room_path)
 		_refresh_hud()
 		_refresh_quest_tracker()
 
@@ -504,13 +1190,22 @@ func _make_player_replica(pid: int) -> Player:
 	var info: Dictionary = Net.roster.get(pid, {"name": "Hero", "slot": 0})
 	var slot := int(info.get("slot", 0))
 	node.setup(pid, slot, str(info.get("name", "Hero")), Net.color_for_slot(slot))
-	node.position = room.spawns.get("start", room.size_px * 0.5)
+	var base: Vector2 = room.spawns.get("start", room.size_px * 0.5) if room != null else Vector2.ZERO
+	node.position = base
 	node.net_target = node.position
 	entities.add_child(node)
 	players[pid] = node
 	return node
 
+func _client_switch_room(path: String) -> void:
+	_clear_room()
+	_load_room(path)
+	_refresh_quest_tracker()
+
 func _on_snapshot(snap: Dictionary) -> void:
+	var snap_room := str(snap.get("room", ""))
+	if snap_room != "" and snap_room != room_path:
+		_client_switch_room(snap_room)
 	if room == null:
 		return
 	var seen_p := {}
@@ -535,8 +1230,8 @@ func _on_snapshot(snap: Dictionary) -> void:
 		if sn == null:
 			sn = Slime.new()
 			sn.eid = eid
-			sn.kind = str(sd.get("k", "core:slime"))
 			sn.is_simulated = false
+			sn.setup_kind(str(sd.get("k", "core:slime")))
 			sn.position = Vector2(float(sd.get("x", 0.0)), float(sd.get("y", 0.0)))
 			sn.net_target = sn.position
 			entities.add_child(sn)
@@ -548,23 +1243,87 @@ func _on_snapshot(snap: Dictionary) -> void:
 			slimes_by_id.erase(eid)
 	points = int(snap.get("pts", points))
 	revives_done = int(snap.get("rv", revives_done))
+	keys = int(snap.get("ky", keys))
 	var q_v: Variant = snap.get("q", [])
 	_client_quest_state = q_v if typeof(q_v) == TYPE_ARRAY else []
 	_refresh_quest_tracker()
-	var gd: Variant = snap.get("ga", {})
-	if typeof(gd) == TYPE_DICTIONARY:
-		for gname in (gd as Dictionary):
-			var g: Gate = gates.get(gname)
-			if g != null:
-				g.set_open(bool(int((gd as Dictionary)[gname])))
-	var pld: Variant = snap.get("pt", {})
-	if typeof(pld) == TYPE_DICTIONARY:
-		for pname in (pld as Dictionary):
-			var pl: PressurePlate = plates.get(pname)
-			if pl != null:
-				pl.set_active(bool(int((pld as Dictionary)[pname])))
+	_apply_dict_gates(snap.get("ga", {}))
+	_apply_dict_plates(snap.get("pt", {}))
+	_apply_dict_latches(snap.get("lt", {}))
+	_apply_dict_chests(snap.get("ch", {}))
+	_apply_dict_cracked(snap.get("cw", {}))
+	_apply_dict_bushes(snap.get("bu", {}))
+	_apply_dict_cages(snap.get("cg", {}))
+	_apply_pickups(snap.get("pk", []))
+	_apply_projectiles(snap.get("pj", []))
+	hud.set_dialogue(str(snap.get("dlg", "")))
+	_apply_lighting()
+	_refresh_hud()
+	if not _client_first_snap:
+		_client_first_snap = true
+		print("EMBER_CLIENT_SNAPSHOT players=%d slimes=%d" % [seen_p.size(), seen_s.size()])
+
+func _apply_dict_gates(gd: Variant) -> void:
+	if typeof(gd) != TYPE_DICTIONARY:
+		return
+	for gname in (gd as Dictionary):
+		var g: Gate = gates.get(gname)
+		if g != null:
+			g.set_open(bool(int((gd as Dictionary)[gname])))
+
+func _apply_dict_plates(pld: Variant) -> void:
+	if typeof(pld) != TYPE_DICTIONARY:
+		return
+	for pname in (pld as Dictionary):
+		var pl: PressurePlate = plates.get(pname)
+		if pl != null:
+			pl.set_active(bool(int((pld as Dictionary)[pname])))
+
+func _apply_dict_latches(lt: Variant) -> void:
+	if typeof(lt) != TYPE_DICTIONARY:
+		return
+	for cname in (lt as Dictionary):
+		var c: LatchSwitch = crystals.get(cname)
+		if c != null:
+			c.set_active(bool(int((lt as Dictionary)[cname])))
+
+func _apply_dict_chests(chm: Variant) -> void:
+	if typeof(chm) != TYPE_DICTIONARY:
+		return
+	for cname in (chm as Dictionary):
+		var c: Chest = chests.get(cname)
+		if c != null:
+			c.set_open(bool(int((chm as Dictionary)[cname])))
+
+func _apply_dict_cracked(cwm: Variant) -> void:
+	if typeof(cwm) != TYPE_DICTIONARY:
+		return
+	for wname in (cwm as Dictionary):
+		var cw: CrackedWall = cracked.get(wname)
+		if cw != null:
+			cw.set_destroyed(bool(int((cwm as Dictionary)[wname])))
+
+func _apply_dict_bushes(bum: Variant) -> void:
+	if typeof(bum) != TYPE_DICTIONARY:
+		return
+	for bname in (bum as Dictionary):
+		var b: Bush = bushes.get(bname)
+		if b != null:
+			b.set_cut(true)
+
+func _apply_dict_cages(cgm: Variant) -> void:
+	if typeof(cgm) != TYPE_DICTIONARY:
+		return
+	for gname in (cgm as Dictionary):
+		var c: Cage = cages.get(gname)
+		if c != null:
+			c.set_open(bool(int((cgm as Dictionary)[gname])))
+
+func _apply_pickups(pk_list: Variant) -> void:
+	if typeof(pk_list) != TYPE_ARRAY:
+		return
 	var seen_u := {}
-	for pk_v in snap.get("pk", []):
+	for pk_v in (pk_list as Array):
 		var pkd: Dictionary = SnapCodec.decode_pickup(pk_v as Array)
 		var uid := int(pkd.get("u", 0))
 		seen_u[uid] = true
@@ -580,10 +1339,32 @@ func _on_snapshot(snap: Dictionary) -> void:
 		if not seen_u.has(uid):
 			(pickups[uid] as Pickup).queue_free()
 			pickups.erase(uid)
-	_refresh_hud()
-	if not _client_first_snap:
-		_client_first_snap = true
-		print("EMBER_CLIENT_SNAPSHOT players=%d slimes=%d" % [seen_p.size(), seen_s.size()])
+
+const _PROJ_TEX := {
+	"arrow": "res://assets/sprites/world/arrow.png",
+	"bomb": "res://assets/sprites/world/bomb.png",
+	"boomerang": "res://assets/sprites/world/boomerang.png",
+}
+
+func _apply_projectiles(pj_list: Variant) -> void:
+	if typeof(pj_list) != TYPE_ARRAY:
+		return
+	var seen := {}
+	for pj_v in (pj_list as Array):
+		var pd: Dictionary = SnapCodec.decode_projectile(pj_v as Array)
+		var uid := int(pd.get("id", 0))
+		seen[uid] = true
+		var spr: Sprite2D = _proj_nodes.get(uid)
+		if spr == null:
+			spr = Sprite2D.new()
+			spr.texture = load(str(_PROJ_TEX.get(str(pd.get("k", "arrow")), _PROJ_TEX["arrow"]))) as Texture2D
+			entities.add_child(spr)
+			_proj_nodes[uid] = spr
+		spr.position = Vector2(float(pd.get("x", 0.0)), float(pd.get("y", 0.0)))
+	for uid in _proj_nodes.keys():
+		if not seen.has(uid):
+			(_proj_nodes[uid] as Sprite2D).queue_free()
+			_proj_nodes.erase(uid)
 
 func _client_input() -> void:
 	if _menu_open:
@@ -595,15 +1376,18 @@ func _client_input() -> void:
 	var mv := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var atk := Input.is_action_just_pressed("attack")
 	var itr := Input.is_action_pressed("interact")
+	var use_e := Input.is_action_just_pressed("tool_use")
+	var cyc_e := Input.is_action_just_pressed("tool_cycle")
+	var int_e := Input.is_action_just_pressed("interact")
 	var changed := mv.distance_to(_last_client_mv) > 0.05 \
 		or (mv.length() < 0.05 and _last_client_mv.length() >= 0.05) \
 		or itr != _last_client_i
-	if changed or atk:
-		Net.send_intent({"m": [mv.x, mv.y], "a": atk, "i": itr})
+	if changed or atk or use_e or cyc_e or int_e:
+		Net.send_intent({"m": [mv.x, mv.y], "a": atk, "i": itr, "u": use_e, "c": cyc_e, "e": int_e})
 		_last_client_mv = mv
 		_last_client_i = itr
 
-# ── local UI: shrine menu + prompt (host-local & client) ───────────────────
+# ── local UI: shrine menu + prompt + tool line (host-local & client) ──────
 
 func _local_player() -> Player:
 	if Net.dedicated and not client_mode:
@@ -628,6 +1412,7 @@ func _local_menu_and_prompt() -> void:
 		_menu_open = false
 		hud.set_shrine_menu(false, [])
 		hud.set_prompt("")
+		hud.set_tool("")
 		return
 	if not _menu_open and not me.dead and Input.is_action_just_pressed("interact") and _near_shrine(me.position):
 		_menu_open = true
@@ -643,6 +1428,10 @@ func _local_menu_and_prompt() -> void:
 	_rebuild_menu_lines(me)
 	hud.set_shrine_menu(_menu_open, _menu_lines)
 	hud.set_prompt(_make_prompt(me))
+	if me.dead:
+		hud.set_tool("")
+	else:
+		hud.set_tool("TOOL: %s   [Q] cycle   [F] use   [E] interact" % (me.active_tool if me.active_tool != "" else "sword"))
 
 func _menu_input(me: Player) -> void:
 	if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("pause"):
@@ -728,6 +1517,18 @@ func _make_prompt(me: Player) -> String:
 			return "Need %d PTS to revive %s (party has %d)" % [cost, g.display_name, points]
 	if _near_shrine(me.position):
 		return "Press E at the shrine to swap tools"
+	var ir := Config.num("touch", "interact_radius", 24.0)
+	for nname in npcs:
+		if me.position.distance_to(npcs[nname].pos as Vector2) <= ir:
+			return "Press E to talk to %s" % str(npcs[nname].name)
+	for cname in chests:
+		var ch: Chest = chests[cname]
+		if not ch.is_open and me.position.distance_to(ch.position) <= ir:
+			return "Press E to open the chest"
+	for gname in cages:
+		var cg: Cage = cages[gname]
+		if not cg.is_open and me.position.distance_to(cg.position) <= ir:
+			return "Press E to open the cage"
 	return ""
 
 # ── per-frame ──────────────────────────────────────────────────────────────

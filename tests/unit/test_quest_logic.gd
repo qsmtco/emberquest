@@ -15,7 +15,8 @@ func after_test() -> void:
 
 func test_registry_knows_the_demo_quest() -> void:
 	assert_bool(Quests.manifests.has("00-demo-quest")).is_true()
-	assert_str(Quests.first_room()).is_equal("res://quests/00-demo-quest/maps/clearing.tmj")
+	# quest 01 has order 1, the demo quest 100 → first_room is quest 01's clearing
+	assert_str(Quests.first_room()).is_equal("res://quests/01-save-the-baby-dragon/maps/overworld-clearing.tmj")
 	assert_str(Quests.quest_starting_at("res://quests/00-demo-quest/maps/clearing.tmj")).is_equal("00-demo-quest")
 	assert_str(Quests.map_id_for_room("00-demo-quest", "res://quests/00-demo-quest/maps/clearing.tmj")).is_equal("clearing")
 	assert_str(Quests.quest_starting_at("res://src/world/dev-room.tmj")).is_equal("")

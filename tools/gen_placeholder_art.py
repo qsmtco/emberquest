@@ -258,6 +258,175 @@ def _world_sprites(out_dir: Path) -> None:
     pm.save(out_dir / "ping.png")
 
 
+
+
+def _m4_sprites(world_dir: Path, fx_dir: Path, en_dir: Path) -> None:
+    """M4: doors, chests, cracked walls, switches, bushes, npc, cage, bridge,
+    projectiles, skeleton/pig enemy sheets, the lantern light texture and the
+    quest 01 baby-dragon sprite."""
+    fx_dir.mkdir(parents=True, exist_ok=True)
+    # door 32x32: stone arch with a dark opening
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((2, 2, 29, 31), fill=(112, 104, 96, 255), outline=(44, 38, 34, 255))
+    d.rectangle((7, 8, 24, 31), fill=(14, 12, 14, 255), outline=(60, 52, 46, 255))
+    d.rectangle((0, 30, 31, 31), fill=(44, 38, 34, 255))
+    im.save(world_dir / "door.png")
+
+    # chest 64x32: [0] closed, [1] open
+    im = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i in range(2):
+        ox = i * 32
+        d.rectangle((6, 14, 25, 27), fill=(140, 96, 52, 255), outline=(50, 34, 18, 255))
+        if i == 0:
+            d.rectangle((6, 8, 25, 15), fill=(164, 114, 62, 255), outline=(50, 34, 18, 255))
+            d.rectangle((14, 14, 17, 19), fill=(236, 200, 90, 255), outline=(90, 70, 20, 255))
+        else:
+            d.rectangle((6, 6, 25, 10), fill=(164, 114, 62, 255), outline=(50, 34, 18, 255))
+            d.rectangle((9, 12, 22, 16), fill=(255, 226, 120, 255))
+    im.save(world_dir / "chest.png")
+
+    # cracked_wall 32x32: cracked boulder/wall
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((1, 1, 30, 30), fill=(126, 112, 100, 255), outline=(48, 40, 34, 255))
+    crack = (48, 40, 34, 255)
+    d.line((9, 2, 14, 12), fill=crack, width=2)
+    d.line((14, 12, 8, 20), fill=crack, width=2)
+    d.line((14, 12, 22, 17), fill=crack, width=2)
+    d.line((22, 17, 20, 28), fill=crack, width=2)
+    d.line((8, 20, 16, 26), fill=crack, width=2)
+    im.save(world_dir / "cracked_wall.png")
+
+    # crystal switch 64x32: [0] dim, [1] lit
+    im = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i in range(2):
+        ox = i * 32
+        body = (86, 110, 140, 255) if i == 0 else (110, 220, 255, 255)
+        edge = (40, 52, 70, 255) if i == 0 else (200, 245, 255, 255)
+        d.polygon([(ox + 16, 3), (ox + 25, 15), (ox + 16, 29), (ox + 7, 15)], fill=body, outline=edge)
+        d.polygon([(ox + 16, 9), (ox + 20, 15), (ox + 16, 23), (ox + 12, 15)], fill=(255, 255, 255, 255) if i == 1 else (60, 76, 98, 255))
+    im.save(world_dir / "crystal.png")
+
+    # hook target 64x32: [0] ring, [1] hooked (lit)
+    im = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i in range(2):
+        ox = i * 32
+        col = (150, 132, 104, 255) if i == 0 else (255, 224, 102, 255)
+        d.ellipse((ox + 7, 6, ox + 25, 24), outline=col, width=3)
+        d.ellipse((ox + 13, 12, ox + 19, 18), fill=col)
+    im.save(world_dir / "hook_target.png")
+
+    # bush 32x32
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((3, 8, 28, 28), fill=(64, 128, 62, 255), outline=(24, 56, 26, 255))
+    d.ellipse((8, 5, 22, 19), fill=(80, 150, 72, 255), outline=(24, 56, 26, 255))
+    d.point((12, 12), fill=(120, 190, 104, 255)); d.point((18, 10), fill=(120, 190, 104, 255))
+    im.save(world_dir / "bush.png")
+
+    # npc 32x32: robed elder with a staff
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.polygon([(16, 4), (26, 29), (6, 29)], fill=(122, 104, 168, 255), outline=(48, 40, 72, 255))
+    d.ellipse((11, 6, 21, 16), fill=(255, 217, 179, 255), outline=(70, 54, 40, 255))
+    d.rectangle((23, 6, 25, 29), fill=(120, 88, 48, 255))
+    d.ellipse((21, 3, 27, 9), fill=(255, 200, 96, 255))
+    im.save(world_dir / "npc.png")
+
+    # cage 64x32: [0] closed (dragon inside), [1] open (bars gone)
+    im = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i in range(2):
+        ox = i * 32
+        d.rectangle((4, 26, 27, 29), fill=(90, 84, 78, 255), outline=(36, 32, 30, 255))
+        if i == 0:
+            for bx in (6, 11, 16, 21, 26):
+                d.line((ox + bx, 6, ox + bx, 27), fill=(168, 172, 182, 255), width=2)
+            d.line((ox + 4, 6, ox + 28, 6), fill=(168, 172, 182, 255), width=2)
+        # little dragon peeking behind the bars
+        d.ellipse((ox + 11, 13, ox + 21, 24), fill=(255, 138, 60, 255), outline=(120, 56, 20, 255))
+        d.point((ox + 14, 17), fill=(30, 20, 10, 255)); d.point((ox + 18, 17), fill=(30, 20, 10, 255))
+        d.polygon([(ox + 12, 13), (ox + 11, 9), (ox + 15, 12)], fill=(255, 170, 80, 255))
+        d.polygon([(ox + 20, 13), (ox + 21, 9), (ox + 17, 12)], fill=(255, 170, 80, 255))
+    im.save(world_dir / "cage.png")
+
+    # bridge plank tile 32x32
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 1, 31, 30), fill=(150, 108, 62, 255), outline=(64, 44, 24, 255))
+    for y in (8, 16, 24):
+        d.line((0, y, 31, y), fill=(96, 68, 38, 255))
+    im.save(world_dir / "bridge.png")
+
+    # projectiles (16x16)
+    for name, col, shape in (("arrow", (240, 240, 240, 255), "arrow"), ("bomb", (40, 40, 44, 255), "round"), ("boomerang", (210, 170, 90, 255), "boomerang")):
+        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        if shape == "arrow":
+            d.line((2, 8, 13, 8), fill=col, width=2)
+            d.polygon([(13, 4), (15, 8), (13, 12)], fill=col)
+        elif shape == "round":
+            d.ellipse((3, 3, 12, 12), fill=col, outline=(120, 120, 130, 255))
+            d.line((10, 2, 13, 4), fill=(255, 200, 80, 255))
+        else:
+            d.arc((2, 2, 13, 13), 20, 160, fill=col, width=3)
+            d.arc((5, 5, 10, 10), 20, 160, fill=col, width=2)
+        im.save(world_dir / f"{name}.png")
+
+    # skeleton + pig enemy sheets 64x32 (2 frames each)
+    im = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i in range(2):
+        ox = i * 32
+        bob = 0 if i == 0 else 1
+        d.ellipse((ox + 9, 8 + bob, ox + 22, 19 + bob), fill=(232, 228, 212, 255), outline=(60, 56, 48, 255))
+        d.point((ox + 13, 12 + bob), fill=(30, 24, 20, 255)); d.point((ox + 18, 12 + bob), fill=(30, 24, 20, 255))
+        d.line((ox + 15, 20 + bob, ox + 15, 27), fill=(232, 228, 212, 255), width=2)
+        d.line((ox + 11, 24 + bob, ox + 19, 24 + bob), fill=(232, 228, 212, 255), width=2)
+        d.line((ox + 6, 16 + bob, ox + 10, 20 + bob), fill=(210, 206, 190, 255), width=2)
+    im.save(en_dir / "skeleton.png")
+
+    im = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i in range(2):
+        ox = i * 32
+        d.ellipse((ox + 5, 12, ox + 26, 26), fill=(246, 178, 190, 255), outline=(110, 66, 76, 255))
+        d.ellipse((ox + 20, 10, ox + 29, 18), fill=(246, 178, 190, 255), outline=(110, 66, 76, 255))
+        d.point((ox + 25, 14), fill=(60, 40, 46, 255))
+        d.rectangle((ox + 8, 25, ox + 11, 28), fill=(120, 76, 84, 255))
+        d.rectangle((ox + 19, 25, ox + 22, 28), fill=(120, 76, 84, 255))
+    im.save(en_dir / "pig.png")
+
+    # lantern light texture 128x128 (radial alpha falloff)
+    light = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+    px = light.load()
+    for y in range(128):
+        for x in range(128):
+            dx, dy = x - 63.5, y - 63.5
+            dist = (dx * dx + dy * dy) ** 0.5 / 63.5
+            if dist < 1.0:
+                a = int(255 * ((1.0 - dist) ** 1.6))
+                px[x, y] = (255, 236, 190, a)
+    light.save(fx_dir / "light.png")
+
+    # quest 01 sprite: baby dragon 32x32
+    qdir = ROOT / "quests" / "01-save-the-baby-dragon" / "sprites"
+    qdir.mkdir(parents=True, exist_ok=True)
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((8, 12, 24, 26), fill=(255, 138, 60, 255), outline=(120, 56, 20, 255))
+    d.ellipse((11, 6, 23, 17), fill=(255, 160, 80, 255), outline=(120, 56, 20, 255))
+    d.polygon([(12, 8), (10, 3), (15, 7)], fill=(255, 190, 110, 255))
+    d.polygon([(22, 8), (24, 3), (19, 7)], fill=(255, 190, 110, 255))
+    d.point((14, 11), fill=(30, 20, 10, 255)); d.point((20, 11), fill=(30, 20, 10, 255))
+    d.ellipse((12, 20, 20, 25), fill=(255, 210, 130, 255))
+    im.save(qdir / "baby-dragon.png")
+
+
 def main() -> None:
     ts_dir = ROOT / "assets" / "tilesets"
     ts_dir.mkdir(parents=True, exist_ok=True)
@@ -297,6 +466,8 @@ def main() -> None:
     _heart(0.0).save(hud_dir / "heart_empty.png")
 
     _world_sprites(ROOT / "assets" / "sprites" / "world")
+    _m4_sprites(ROOT / "assets" / "sprites" / "world", ROOT / "assets" / "sprites" / "fx",
+                ROOT / "assets" / "sprites" / "enemies")
 
     print("placeholder art written:")
     world_dir = ROOT / "assets" / "sprites" / "world"

@@ -23,6 +23,8 @@ func _setup_input_map() -> void:
 	_add_action("attack", [KEY_SPACE, KEY_Z, KEY_J])
 	_add_action("pause", [KEY_ESCAPE, KEY_P])
 	_add_action("interact", [KEY_E, KEY_X])
+	_add_action("tool_use", [KEY_F, KEY_C])
+	_add_action("tool_cycle", [KEY_Q, KEY_R])
 
 func _add_action(action: StringName, keys: Array) -> void:
 	if InputMap.has_action(action):

@@ -66,17 +66,18 @@ func test_server_accepts_client_and_sends_snapshots() -> void:
 		await get_tree().process_frame
 	assert_object(state.me_snap).is_not_null()
 	var snap: Dictionary = state.me_snap
-	# the dedicated server boots the first quest (the M3 demo quest)
-	assert_str(str(snap.get("room", ""))).is_equal("res://quests/00-demo-quest/maps/clearing.tmj")
+	# the dedicated server boots the first quest (quest 01, order 1)
+	assert_str(str(snap.get("room", ""))).is_equal("res://quests/01-save-the-baby-dragon/maps/overworld-clearing.tmj")
 	assert_int((snap.get("pl", []) as Array).size()).is_equal(1)
-	assert_int((snap.get("sl", []) as Array).size()).is_equal(3)
+	# 2 slimes + 2 pigs in the overworld clearing
+	assert_int((snap.get("sl", []) as Array).size()).is_equal(4)
 	var me: Dictionary = SnapCodec.decode_player((snap.get("pl", []) as Array)[0] as Array)
 	assert_int(int(me.get("p", 0))).is_equal(my_pid)
 	# quest state is replicated: [id, [done...], completed, [flags]]
 	var q: Variant = snap.get("q", [])
 	assert_int((q as Array).size()).is_equal(4)
-	assert_str(str((q as Array)[0])).is_equal("00-demo-quest")
-	assert_int(((q as Array)[1] as Array).size()).is_equal(3)
+	assert_str(str((q as Array)[0])).is_equal("01-save-the-baby-dragon")
+	assert_int(((q as Array)[1] as Array).size()).is_equal(6)
 	assert_int(int((q as Array)[2])).is_equal(0)
 
 	# move right: the host must simulate us and report a larger x

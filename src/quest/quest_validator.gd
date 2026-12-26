@@ -4,13 +4,18 @@ extends RefCounted
 ## Shared by tools/validate_quests.gd and tests/quests/test_all_quests.gd.
 ##
 ## Per quest: schema + id/folder, map files + layers, start spawn, per-map
-## reachability (walls, water, tag-linked gates opened by reachable plates),
-## objective trigger vocabulary + referenced tags/kinds/flags/dialogue,
-## gate→switch links, reward ids, dialogue/sprites, quest.gd lint.
-## Cross quest: unique order, prerequisites exist + have lower order + acyclic.
+## reachability (walls/water; pits; bridges opened by reachable/latchable
+## switches; gates opened by reachable plates or activatable crystal/hook
+## latches — crystals/hooks can be hit along a clear line; locked gates opened
+## by keys from reachable key chests), door targets + arrival spawns, trigger
+## vocabulary + referenced tags/kinds/flags/dialogue/tools/objects, gate and
+## bridge switch links, reward ids, dialogue/sprites, quest.gd lint, and
+## toolkit coverage: bow / bombs / hookshot / lantern must exist in the party
+## for every party size 1–4 whenever the quest needs them.
+## Cross quest: unique order, prerequisites exist + lower order + acyclic.
 
 const QUESTS_DIR := "res://quests"
-const KNOWN_CORE_ENEMIES: Array[String] = ["core:slime"]
+const KNOWN_CORE_ENEMIES: Array[String] = ["core:slime", "core:skeleton", "core:pig"]
 const CORE_TOOLS: Array[String] = ["bow", "bombs", "hookshot", "boomerang", "hammer", "lantern"]
 const SCRIPT_FORBIDDEN: Array[String] = [
 	"get_node(", "get_tree(", "preload(", " load(", "multiplayer", "rpc(", "rpc_id(",
@@ -19,7 +24,7 @@ const SCRIPT_FORBIDDEN: Array[String] = [
 const TRIGGER_FIELDS := {
 	"map_entered": "map", "switch_activated": "tag", "enemy_defeated": "kind",
 	"item_collected": "id", "npc_talked": "id", "tool_used": "tool",
-	"flag": "name", "dialogue_finished": "id",
+	"flag": "name", "dialogue_finished": "id", "object_used": "tag",
 }
 
 static func validate_all() -> Dictionary:
@@ -48,7 +53,6 @@ static func validate_all() -> Dictionary:
 		if bool(res.ok):
 			parsed[qd] = res.manifest
 
-	# order uniqueness
 	var orders := {}
 	for qd in parsed:
 		var o := int((parsed[qd] as Dictionary).get("order", 0))
@@ -56,7 +60,6 @@ static func validate_all() -> Dictionary:
 			errors.append("%s: order %d is already used by %s" % [qd, o, str(orders[o])])
 		else:
 			orders[o] = qd
-	# prerequisites: exist, lower order; then cycle detection
 	for qd in parsed:
 		var m: Dictionary = parsed[qd]
 		for pre_v in m.get("prerequisites", []):
@@ -69,7 +72,6 @@ static func validate_all() -> Dictionary:
 	for qd in parsed:
 		_cycle_check(qd, parsed, state, errors)
 
-	# per-quest content
 	for qd in parsed:
 		_validate_content(qd, parsed[qd], errors, warnings)
 
@@ -92,6 +94,23 @@ static func _cycle_check(qd: String, parsed: Dictionary, state: Dictionary, erro
 				return true
 	state[qd] = 2
 	return false
+
+# ── toolkit coverage ──────────────────────────────────────────────────────
+
+static func party_has_tool(party: int, tool: String) -> bool:
+	for slot in party:
+		if tool in Toolkit.tools_for(party, slot):
+			return true
+	return false
+
+## True when `tool` is held by someone in the party at every size 1..4.
+static func tool_available_all_sizes(tool: String) -> bool:
+	for n in [1, 2, 3, 4]:
+		if not party_has_tool(n, tool):
+			return false
+	return true
+
+# ── per-quest content ─────────────────────────────────────────────────────
 
 static func _validate_content(qd: String, m: Dictionary, errors: Array, warnings: Array) -> void:
 	# ---- maps ----
@@ -125,15 +144,14 @@ static func _validate_content(qd: String, m: Dictionary, errors: Array, warnings
 			warnings.append("%s: map '%s' has no 'world' object layer" % [qd, mid])
 		info[mid] = sum
 
-	# ---- start + reachability ----
+	# ---- start + reachability (fixpoint per map) ----
 	var start_d: Dictionary = m.get("start", {})
 	var start_map := str(start_d.get("map", ""))
 	var start_spawn := str(start_d.get("spawn", ""))
 	if not map_ids.has(start_map):
 		errors.append("%s: start.map '%s' is not listed in maps[]" % [qd, start_map])
 	elif info.has(start_map):
-		var spawns: Dictionary = (info[start_map] as Dictionary).spawns
-		if not spawns.has(start_spawn):
+		if not ((info[start_map] as Dictionary).spawns as Dictionary).has(start_spawn):
 			errors.append("%s: start.spawn '%s' not found in map '%s'" % [qd, start_spawn, start_map])
 	for mid in info:
 		var sum2: Dictionary = info[mid]
@@ -142,14 +160,54 @@ static func _validate_content(qd: String, m: Dictionary, errors: Array, warnings
 			st = start_spawn
 		var reach := _map_reachability(sum2, st)
 		sum2["reach"] = reach.reach
+		sum2["open_tags"] = reach.open_tags
 		if (reach.reach as Dictionary).is_empty():
 			errors.append("%s: map '%s' has no reachable spawn point" % [qd, mid])
-	# gates need a linked switch
+
+	# ---- doors: target map + arrival spawn; bridges/gates: switch links ----
 	for mid in info:
 		var sum3: Dictionary = info[mid]
+		for dv in (sum3.doors as Array):
+			var d: Dictionary = dv
+			var tm := str(d.to_map)
+			var ts := str(d.to_spawn)
+			if not map_ids.has(tm):
+				errors.append("%s: map '%s': door '%s' goes to unknown map '%s'" % [qd, mid, str(d.name), tm])
+			elif info.has(tm) and not ((info[tm] as Dictionary).spawns as Dictionary).has(ts):
+				errors.append("%s: map '%s': door '%s' arrives at unknown spawn '%s' in '%s'" % [qd, mid, str(d.name), ts, tm])
+		for bv in (sum3.bridges as Array):
+			var b: Dictionary = bv
+			if not _any_map_has(info, "switch_tags", str(b.switch)):
+				errors.append("%s: map '%s': bridge '%s' switch tag '%s' has no switch" % [qd, mid, str(b.name), str(b.switch)])
 		for gtag_v in (sum3.gate_tags as Array):
 			if not _any_map_has(info, "switch_tags", str(gtag_v)):
 				errors.append("%s: map '%s': gate tag '%s' has no linked switch" % [qd, mid, str(gtag_v)])
+
+	# ---- toolkit coverage ----
+	var needs_crystal := false
+	var needs_hook := false
+	var needs_bomb := false
+	var needs_lantern := false
+	for mid in info:
+		var sm: Dictionary = info[mid]
+		for sv in (sm.switches as Array):
+			var sd: Dictionary = sv
+			if str(sd.kind) == "crystal":
+				needs_crystal = true
+			elif str(sd.kind) == "hook":
+				needs_hook = true
+		if not (sm.cracked as Array).is_empty():
+			needs_bomb = true
+		if bool(sm.dark):
+			needs_lantern = true
+	if needs_crystal and not tool_available_all_sizes("bow"):
+		errors.append("%s: crystal switch requires the bow for every party size 1-4" % qd)
+	if needs_hook and not tool_available_all_sizes("hookshot"):
+		errors.append("%s: hook target requires the hookshot for every party size 1-4" % qd)
+	if needs_bomb and not tool_available_all_sizes("bombs"):
+		errors.append("%s: cracked wall requires bombs for every party size 1-4" % qd)
+	if needs_lantern and not tool_available_all_sizes("lantern"):
+		errors.append("%s: dark room requires the lantern for every party size 1-4" % qd)
 
 	# ---- dialogue (ids needed by triggers) ----
 	var dialogue_ids := {}
@@ -162,6 +220,11 @@ static func _validate_content(qd: String, m: Dictionary, errors: Array, warnings
 			errors.append("%s: dialogue '%s' file missing: %s" % [qd, did, str(dv.get("file", ""))])
 		elif typeof(JSON.parse_string(FileAccess.get_file_as_string(dp))) != TYPE_DICTIONARY:
 			errors.append("%s: dialogue '%s' is not a JSON object" % [qd, did])
+	for mid in info:
+		for nv in ((info[mid] as Dictionary).npcs as Array):
+			var nd: Dictionary = nv
+			if str(nd.dialogue) != "" and not dialogue_ids.has(str(nd.dialogue)):
+				errors.append("%s: map '%s': npc '%s' uses unknown dialogue '%s'" % [qd, mid, str(nd.id), str(nd.dialogue)])
 
 	# ---- script (needed by flag triggers) ----
 	var script_text := _load_script_text(qd, m, errors)
@@ -230,15 +293,12 @@ static func _validate_trigger(qd: String, when: Dictionary, where: String, info:
 			if not _any_map_has(info, "switch_tags", tag):
 				errors.append("%s: %s: no switch with tag '%s' in the quest's maps" % [qd, where, tag])
 			else:
-				var reachable := false
+				var activate_ok := false
 				for mid2 in info:
-					var sum: Dictionary = info[mid2]
-					for pv in (sum.plates as Array):
-						var pd: Dictionary = pv
-						if str(pd.tag) == tag and (sum.reach as Dictionary).has(pd.tile):
-							reachable = true
-				if not reachable:
-					errors.append("%s: %s: switch '%s' is not reachable from the map spawn" % [qd, where, tag])
+					if ((info[mid2] as Dictionary).open_tags as Dictionary).has(tag):
+						activate_ok = true
+				if not activate_ok:
+					errors.append("%s: %s: switch '%s' can never be activated (unreachable plate, crystal or hook target)" % [qd, where, tag])
 		"enemy_defeated":
 			var k := str(when.get("kind", ""))
 			if not (KNOWN_CORE_ENEMIES.has(k) or _local_entity(m, "enemies", k)):
@@ -253,6 +313,21 @@ static func _validate_trigger(qd: String, when: Dictionary, where: String, info:
 							ok = true
 				if not ok:
 					errors.append("%s: %s: no reachable enemy of kind '%s' in the quest's maps" % [qd, where, k])
+		"object_destroyed":
+			var dk := str(when.get("kind", ""))
+			var dtag := str(when.get("tag", ""))
+			if dk == "cracked_wall":
+				if dtag == "":
+					errors.append("%s: %s: object_destroyed cracked_wall needs a tag" % [qd, where])
+				var found := false
+				for mid4 in info:
+					var sum4: Dictionary = info[mid4]
+					for cw_v in (sum4.cracked as Array):
+						var cw: Dictionary = cw_v
+						if str(cw.tag) == dtag and _near_reach(sum4, cw.tile):
+							found = true
+				if not found:
+					errors.append("%s: %s: no reachable cracked_wall with tag '%s' in the quest's maps" % [qd, where, dtag])
 		"item_collected":
 			var id := str(when.get("id", ""))
 			if not id.begins_with("core:") and not _local_entity(m, "items", id):
@@ -274,10 +349,31 @@ static func _validate_trigger(qd: String, when: Dictionary, where: String, info:
 			var did := str(when.get("id", ""))
 			if not dialogue_ids.has(did):
 				errors.append("%s: %s: dialogue_finished references unknown dialogue '%s'" % [qd, where, did])
-		"object_destroyed", "script":
+		"object_used":
+			var utag := str(when.get("tag", ""))
+			if not _cage_exists(info, utag):
+				errors.append("%s: %s: object_used references unknown object '%s'" % [qd, where, utag])
+		"script":
 			pass
 
 # ── map summaries + reachability ──────────────────────────────────────────
+
+static func _rect_tiles(o: Dictionary) -> Array:
+	var out: Array = []
+	var x := float(o.x)
+	var y := float(o.y)
+	var w := float(o.w)
+	var h := float(o.h)
+	if w <= 0.0 or h <= 0.0:
+		return out
+	var x0 := int(floor(x / 32.0))
+	var y0 := int(floor(y / 32.0))
+	var x1 := int(floor((x + w - 1.0) / 32.0))
+	var y1 := int(floor((y + h - 1.0) / 32.0))
+	for ty in range(y0, y1 + 1):
+		for tx in range(x0, x1 + 1):
+			out.append(Vector2i(tx, ty))
+	return out
 
 static func _map_summary(mp: Dictionary) -> Dictionary:
 	var w := int(mp.get("width", 0))
@@ -298,7 +394,7 @@ static func _map_summary(mp: Dictionary) -> Dictionary:
 		var l: TileMapLayer = layers[lname]
 		for cell_v in l.get_used_cells():
 			var cell: Vector2i = cell_v
-			if cell.x < 0 or cell.y < 0 or cell.x >= w or cell.y >= h:
+			if cell.x < 0 or cell.y < 0 or cell.y >= h or cell.x >= w:
 				continue
 			var ac := l.get_cell_atlas_coords(cell)
 			var idx := ac.y * cols + ac.x
@@ -307,10 +403,19 @@ static func _map_summary(mp: Dictionary) -> Dictionary:
 	var spawns := {}
 	var gate_tags: Array = []
 	var gates := {}
+	var locked_gates: Array = []
 	var plates: Array = []
+	var switches: Array = []
 	var switch_tags: Array = []
+	var chests: Array = []
+	var cracked: Array = []
+	var bridges: Array = []
+	var pit_raw: Array = []
+	var doors: Array = []
+	var npcs: Array = []
+	var cages: Array = []
 	var enemies: Array = []
-	var npc_ids: Array = []
+	var dark := false
 	for o_v in mp.get("objects", []):
 		var o: Dictionary = o_v
 		var props: Dictionary = o.props
@@ -323,27 +428,60 @@ static func _map_summary(mp: Dictionary) -> Dictionary:
 				gates[tile_pos] = gt
 				if not gate_tags.has(gt):
 					gate_tags.append(gt)
+			"locked_gate":
+				locked_gates.append({"name": str(o.name), "tile": tile_pos})
 			"switch":
+				var kind := str(props.get("kind", "floor"))
 				var st := str(props.get("tag", o.name))
-				plates.append({"tag": st, "tile": tile_pos})
+				if kind == "floor":
+					plates.append({"tag": st, "tile": tile_pos})
+				else:
+					switches.append({"name": str(o.name), "tag": st, "kind": kind, "tile": tile_pos})
 				if not switch_tags.has(st):
 					switch_tags.append(st)
+			"chest":
+				var content := str(props.get("content", ""))
+				chests.append({"name": str(o.name), "tile": tile_pos, "content": content, "key": content == "key"})
+			"cracked_wall":
+				cracked.append({"name": str(o.name), "tag": str(props.get("tag", o.name)), "tile": tile_pos})
+			"bridge":
+				var btiles := _rect_tiles(o)
+				bridges.append({"name": str(o.name), "switch": str(props.get("switch", props.get("tag", o.name))), "tiles": btiles})
+			"pit":
+				for t_v in _rect_tiles(o):
+					pit_raw.append(t_v)
+			"door":
+				doors.append({"name": str(o.name), "tile": tile_pos, "to_map": str(props.get("to_map", "")), "to_spawn": str(props.get("to_spawn", "start"))})
+			"npc":
+				npcs.append({"id": str(props.get("id", o.name)), "tile": tile_pos, "dialogue": str(props.get("dialogue", ""))})
+			"cage":
+				cages.append({"id": str(props.get("id", o.name)), "tile": tile_pos})
 			"enemy":
 				enemies.append({"kind": str(props.get("kind", "core:slime")), "tile": tile_pos})
-			"npc":
-				npc_ids.append(str(props.get("id", o.name)))
+			"darkness":
+				dark = true
+	var bridge_tiles := {}
+	for b_v in bridges:
+		for t_v2 in ((b_v as Dictionary).tiles as Array):
+			bridge_tiles[t_v2] = true
+	var pit_tiles := {}
+	for tp in pit_raw:
+		if not bridge_tiles.has(tp):
+			pit_tiles[tp] = true
 	return {
 		"w": w, "h": h, "tile": tile, "blocked": blocked,
 		"spawns": spawns, "gates": gates, "gate_tags": gate_tags,
-		"plates": plates, "switch_tags": switch_tags,
-		"enemies": enemies, "npc_ids": npc_ids,
+		"locked_gates": locked_gates, "plates": plates,
+		"switches": switches, "switch_tags": switch_tags,
+		"chests": chests, "cracked": cracked,
+		"bridges": bridges, "pit_tiles": pit_tiles,
+		"doors": doors, "npcs": npcs, "cages": cages, "enemies": enemies,
+		"dark": dark,
 	}
 
-## BFS reachable tiles from the spawn; gate tiles block unless a plate with
-## the same tag is reachable (iterated to a fixpoint).
+## Fixpoint: plates reachable → tags; crystal/hook latches activatable → tags;
+## keys from reachable key chests open locked gates; bridges/gates open by tag.
 static func _map_reachability(sum: Dictionary, start_tag: String = "") -> Dictionary:
-	var w := int(sum.w)
-	var h := int(sum.h)
 	var spawns: Dictionary = sum.spawns
 	var start_tile := Vector2i(-1, -1)
 	if start_tag != "" and spawns.has(start_tag):
@@ -352,29 +490,97 @@ static func _map_reachability(sum: Dictionary, start_tag: String = "") -> Dictio
 		start_tile = spawns["start"]
 	elif not spawns.is_empty():
 		start_tile = spawns.values()[0]
-	var out := {"start_tile": start_tile, "reach": {}, "open_tags": {}}
+	var out := {"start_tile": start_tile, "reach": {}, "open_tags": {}, "open_bridge": {}, "open_locked": {}}
 	if start_tile.x < 0:
 		return out
 	var open_tags := {}
-	var gates: Dictionary = sum.gates
-	var plates: Array = sum.plates
+	var open_bridge := {}
+	var open_locked := {}
 	var reach := {}
-	for pass_i in 8:
-		reach = _bfs(w, h, sum.blocked, gates, open_tags, start_tile)
+	for pass_i in 14:
+		reach = _bfs_m4(sum, open_tags, open_bridge, open_locked, start_tile)
 		var changed := false
-		for pv in plates:
+		for pv in (sum.plates as Array):
 			var pd: Dictionary = pv
-			var t: Vector2i = pd.tile
-			if reach.has(t) and not open_tags.has(str(pd.tag)):
+			if reach.has(pd.tile) and not open_tags.has(str(pd.tag)):
 				open_tags[str(pd.tag)] = true
+				changed = true
+		for sv in (sum.switches as Array):
+			var sd: Dictionary = sv
+			var stag := str(sd.tag)
+			if open_tags.has(stag):
+				continue
+			var tool := "bow" if str(sd.kind) == "crystal" else "hookshot"
+			if not tool_available_all_sizes(tool):
+				continue
+			if _latch_can_activate(sum, reach, sd.tile):
+				open_tags[stag] = true
+				changed = true
+		var keys_avail := 0
+		for cv in (sum.chests as Array):
+			var cd: Dictionary = cv
+			if bool(cd.key) and reach.has(cd.tile):
+				keys_avail += 1
+		if open_locked.size() < keys_avail:
+			for lg_v in (sum.locked_gates as Array):
+				var lg: Dictionary = lg_v
+				if not open_locked.has(str(lg.name)):
+					open_locked[str(lg.name)] = true
+					changed = true
+					break
+		for bv in (sum.bridges as Array):
+			var bd: Dictionary = bv
+			if not open_bridge.has(str(bd.name)) and open_tags.has(str(bd.switch)):
+				open_bridge[str(bd.name)] = true
 				changed = true
 		if not changed:
 			break
 	out.reach = reach
 	out.open_tags = open_tags
+	out.open_bridge = open_bridge
+	out.open_locked = open_locked
 	return out
 
-static func _bfs(w: int, h: int, blocked: PackedByteArray, gates: Dictionary, open_tags: Dictionary, start: Vector2i) -> Dictionary:
+## Crystal/hook target activatable: tile reachable, or a clear straight line
+## (same row/column, up to 6 tiles, no wall between) from a reachable tile.
+static func _latch_can_activate(sum: Dictionary, reach: Dictionary, t: Vector2i) -> bool:
+	var w := int(sum.w)
+	var h := int(sum.h)
+	if reach.has(t):
+		return true
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		for step in range(1, 7):
+			var c: Vector2i = t + d * step
+			if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h:
+				break
+			if (sum.blocked as PackedByteArray)[c.y * w + c.x] == 1:
+				break
+			if reach.has(c):
+				return true
+	return false
+
+static func _bfs_m4(sum: Dictionary, open_tags: Dictionary, open_bridge: Dictionary, open_locked: Dictionary, start: Vector2i) -> Dictionary:
+	var w := int(sum.w)
+	var h := int(sum.h)
+	var dyn: PackedByteArray = (sum.blocked as PackedByteArray).duplicate()
+	for pt_v in (sum.pit_tiles as Dictionary).keys():
+		var pt: Vector2i = pt_v
+		dyn[pt.y * w + pt.x] = 1
+	for bv in (sum.bridges as Array):
+		var bd: Dictionary = bv
+		if not open_bridge.has(str(bd.name)):
+			for t_v in (bd.tiles as Array):
+				var bt: Vector2i = t_v
+				dyn[bt.y * w + bt.x] = 1
+	for lg_v in (sum.locked_gates as Array):
+		var lg: Dictionary = lg_v
+		if not open_locked.has(str(lg.name)):
+			var lt: Vector2i = lg.tile
+			dyn[lt.y * w + lt.x] = 1
+	for gt_v in (sum.gates as Dictionary).keys():
+		var gt: Vector2i = gt_v
+		if not open_tags.has(str((sum.gates as Dictionary)[gt_v])):
+			dyn[gt.y * w + gt.x] = 1
 	var seen := {}
 	if start.x < 0 or start.y < 0 or start.x >= w or start.y >= h:
 		return seen
@@ -392,15 +598,22 @@ static func _bfs(w: int, h: int, blocked: PackedByteArray, gates: Dictionary, op
 			var n := Vector2i(nx, ny)
 			if seen.has(n):
 				continue
-			if blocked[ny * w + nx] == 1:
-				continue
-			if gates.has(n) and not open_tags.has(str(gates[n])):
+			if dyn[ny * w + nx] == 1:
 				continue
 			seen[n] = true
 			queue.append(n)
 	return seen
 
 # ── helpers ───────────────────────────────────────────────────────────────
+
+static func _near_reach(sum: Dictionary, tile: Vector2i) -> bool:
+	var reach: Dictionary = sum.reach
+	if reach.has(tile):
+		return true
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if reach.has(tile + d):
+			return true
+	return false
 
 static func _any_map_has(info: Dictionary, field: String, value: String) -> bool:
 	for mid in info:
@@ -417,8 +630,16 @@ static func _local_entity(m: Dictionary, list_key: String, id: String) -> bool:
 
 static func _npc_exists(info: Dictionary, id: String) -> bool:
 	for mid in info:
-		if ((info[mid] as Dictionary).npc_ids as Array).has(id):
-			return true
+		for nv in ((info[mid] as Dictionary).npcs as Array):
+			if str((nv as Dictionary).id) == id:
+				return true
+	return false
+
+static func _cage_exists(info: Dictionary, id: String) -> bool:
+	for mid in info:
+		for cv in ((info[mid] as Dictionary).cages as Array):
+			if str((cv as Dictionary).id) == id:
+				return true
 	return false
 
 static func _load_script_text(qd: String, m: Dictionary, errors: Array) -> String:

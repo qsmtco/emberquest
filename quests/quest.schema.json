@@ -55,7 +55,8 @@
         "event": {
           "type": "string",
           "enum": ["map_entered", "switch_activated", "object_destroyed", "enemy_defeated",
-                   "item_collected", "npc_talked", "tool_used", "flag", "dialogue_finished", "script"]
+                   "item_collected", "npc_talked", "tool_used", "flag", "dialogue_finished",
+                   "object_used", "script"]
         },
         "map": { "type": "string" },
         "tag": { "type": "string" },
@@ -64,6 +65,7 @@
         "id": { "type": "string" },
         "tool": { "type": "string" },
         "name": { "type": "string" },
+        "tag2": { "type": "string" },
         "all": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/when" } },
         "any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/when" } }
       }
