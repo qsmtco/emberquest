@@ -40,6 +40,18 @@ godot --headless --path . --script res://tools/validate_quests.gd
 # run the game (needs a display; headless only for logic/tests)
 godot --path .
 
+# dedicated server / host with local player / join
+godot --headless --path . -- --server --port 7930
+godot --path . -- --host --port 7930 --name Hostie
+godot --path . -- --join 127.0.0.1:7930 --name Guest
+
+# headless probe client: joins, walks right, prints what the server sent
+godot --headless --path . -s res://tools/net_probe.gd -- 127.0.0.1:7930 Probe 3.0
+
+# regenerate placeholder art / dev room
+python3 tools/gen_placeholder_art.py
+python3 tools/gen_dev_room.py
+
 # render the main scene off-screen and save a PNG (uses Xvfb + Mesa llvmpipe)
 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tools/screenshot.gd -- /tmp/shot.png 20
 ```

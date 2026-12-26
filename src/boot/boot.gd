@@ -1,12 +1,61 @@
 extends Control
-## EmberQuest boot screen (M0).
-## Proves the project boots (windowed and headless), the Core autoload is
-## alive and the scaling settings apply. The real title -> lobby -> game
-## flow arrives in M1+.
+## EmberQuest boot / lobby screen (M1).
+##
+## CLI flags (after `--`):
+##   --server [--port N]            dedicated headless server (no local player)
+##   --host [--port N] [--name X]   host a game with a local player
+##   --join <ip[:port]> [--name X]  join a hosted game
+## Unknown tokens are ignored (tools/screenshot.gd passes positional args).
+
+const DEFAULT_PORT := 7930
+
+var _args: Dictionary = {}
+var _status: Label
+var _name_edit: LineEdit
+var _addr_edit: LineEdit
+var _entering := false
+var _joined := false
 
 func _ready() -> void:
 	name = "Boot"
+	_args = _parse_args(OS.get_cmdline_user_args())
+	_build_ui()
+	Net.joined.connect(_on_joined)
+	Net.join_failed.connect(_on_join_failed)
+	Net.command_received.connect(_on_command)
+	if _args.has("server"):
+		_start_server(int(_args.get("port", DEFAULT_PORT)))
+	elif _args.has("host"):
+		_start_host(int(_args.get("port", DEFAULT_PORT)), str(_args.get("name", "Hero")))
+	elif _args.has("join"):
+		_start_join(str(_args["join"]), str(_args.get("name", "Hero")))
 
+func _parse_args(argv: PackedStringArray) -> Dictionary:
+	var out := {}
+	var i := 0
+	while i < argv.size():
+		var tok := argv[i]
+		match tok:
+			"--server":
+				out["server"] = true
+			"--host":
+				out["host"] = true
+			"--port":
+				if i + 1 < argv.size():
+					out["port"] = int(argv[i + 1])
+					i += 1
+			"--name":
+				if i + 1 < argv.size():
+					out["name"] = argv[i + 1]
+					i += 1
+			"--join":
+				if i + 1 < argv.size():
+					out["join"] = argv[i + 1]
+					i += 1
+		i += 1
+	return out
+
+func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color("#120c0a")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -16,6 +65,7 @@ func _ready() -> void:
 	box.name = "Box"
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 
 	var title := Label.new()
@@ -27,19 +77,162 @@ func _ready() -> void:
 	box.add_child(title)
 
 	var sub := Label.new()
-	sub.name = "Tagline"
 	sub.text = Core.TAGLINE
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 10)
 	sub.add_theme_color_override("font_color", Color("#c9b8a6"))
 	box.add_child(sub)
 
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 14)
+	box.add_child(spacer)
+
+	var form := VBoxContainer.new()
+	form.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	form.add_theme_constant_override("separation", 6)
+	box.add_child(form)
+
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 8)
+	form.add_child(name_row)
+	var nl := Label.new()
+	nl.text = "Name"
+	nl.custom_minimum_size = Vector2(64, 0)
+	nl.add_theme_font_size_override("font_size", 10)
+	name_row.add_child(nl)
+	_name_edit = LineEdit.new()
+	_name_edit.name = "NameEdit"
+	_name_edit.text = str(_args.get("name", "Hero"))
+	_name_edit.max_length = 16
+	_name_edit.custom_minimum_size = Vector2(190, 0)
+	_name_edit.add_theme_font_size_override("font_size", 16)
+	name_row.add_child(_name_edit)
+
+	var addr_row := HBoxContainer.new()
+	addr_row.add_theme_constant_override("separation", 8)
+	form.add_child(addr_row)
+	var al := Label.new()
+	al.text = "Address"
+	al.custom_minimum_size = Vector2(64, 0)
+	al.add_theme_font_size_override("font_size", 10)
+	addr_row.add_child(al)
+	_addr_edit = LineEdit.new()
+	_addr_edit.name = "AddrEdit"
+	_addr_edit.text = "127.0.0.1:%d" % DEFAULT_PORT
+	_addr_edit.custom_minimum_size = Vector2(190, 0)
+	_addr_edit.add_theme_font_size_override("font_size", 16)
+	addr_row.add_child(_addr_edit)
+
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 12)
+	form.add_child(buttons)
+	var host_btn := Button.new()
+	host_btn.name = "HostButton"
+	host_btn.text = "Host game"
+	host_btn.custom_minimum_size = Vector2(120, 34)
+	host_btn.pressed.connect(_on_host_pressed)
+	buttons.add_child(host_btn)
+	var join_btn := Button.new()
+	join_btn.name = "JoinButton"
+	join_btn.text = "Join game"
+	join_btn.custom_minimum_size = Vector2(120, 34)
+	join_btn.pressed.connect(_on_join_pressed)
+	buttons.add_child(join_btn)
+
+	_status = Label.new()
+	_status.name = "Status"
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.add_theme_font_size_override("font_size", 9)
+	_status.add_theme_color_override("font_color", Color("#ffe066"))
+	box.add_child(_status)
+
+	var hint := Label.new()
+	hint.text = "Online co-op for 1–4 heroes ·  Host listens on UDP %d and others Join with your IP" % DEFAULT_PORT
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 8)
+	hint.add_theme_color_override("font_color", Color("#7a6a5c"))
+	box.add_child(hint)
+
 	var ver := Label.new()
-	ver.name = "Version"
-	ver.text = "v%s  ·  M0 skeleton" % Core.VERSION
+	ver.text = "v%s  ·  M1 slice" % Core.VERSION
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 8)
 	ver.add_theme_color_override("font_color", Color("#7a6a5c"))
 	box.add_child(ver)
 
-	print("%s %s boot ok" % [Core.GAME_NAME, Core.VERSION])
+func _set_status(text: String) -> void:
+	if _status != null:
+		_status.text = text
+
+# ── button handlers ────────────────────────────────────────────────────────
+
+func _parse_addr(text: String) -> Dictionary:
+	var t := text.strip_edges()
+	if t.is_empty():
+		t = "127.0.0.1:%d" % DEFAULT_PORT
+	var ip := t
+	var port := DEFAULT_PORT
+	if t.contains(":"):
+		var parts := t.split(":")
+		ip = parts[0]
+		port = int(parts[1]) if parts.size() > 1 else DEFAULT_PORT
+	elif t.is_valid_int():
+		ip = "127.0.0.1"
+		port = int(t)
+	return {"ip": ip if ip != "" else "127.0.0.1", "port": port}
+
+func _on_host_pressed() -> void:
+	var addr := _parse_addr(_addr_edit.text)
+	_start_host(int(addr.port), _name_edit.text)
+
+func _on_join_pressed() -> void:
+	_start_join(_addr_edit.text, _name_edit.text)
+
+# ── flows ──────────────────────────────────────────────────────────────────
+
+func _start_server(port: int) -> void:
+	var err := Net.host_game(port, "", true)
+	if err != OK:
+		_set_status("could not listen on UDP %d (error %d)" % [port, err])
+		printerr("EMBER_SERVER_FAILED port=%d err=%d" % [port, err])
+		return
+	print("EMBER_SERVER_READY port=%d" % port)
+	_enter_game(false, Core.DEV_ROOM)
+
+func _start_host(port: int, pname: String) -> void:
+	var err := Net.host_game(port, pname, false)
+	if err != OK:
+		_set_status("could not listen on UDP %d (error %d)" % [port, err])
+		printerr("EMBER_HOST_FAILED port=%d err=%d" % [port, err])
+		return
+	print("EMBER_HOST_READY port=%d" % port)
+	_enter_game(false, Core.DEV_ROOM)
+
+func _start_join(addr_text: String, pname: String) -> void:
+	var addr := _parse_addr(addr_text)
+	_set_status("connecting to %s:%d …" % [addr.ip, addr.port])
+	print("EMBER_CLIENT_CONNECTING %s:%d" % [addr.ip, addr.port])
+	var err := Net.join_game(str(addr.ip), int(addr.port), pname)
+	if err != OK:
+		_set_status("could not connect to %s:%d" % [addr.ip, addr.port])
+
+func _on_joined() -> void:
+	_joined = true
+	_set_status("connected — waiting for the room…")
+	print("EMBER_CLIENT_JOINED roster=%d" % Net.roster.size())
+
+func _on_join_failed(reason: String) -> void:
+	_set_status("join failed: " + reason)
+	printerr("EMBER_CLIENT_FAILED %s" % reason)
+
+func _on_command(cmd: Dictionary) -> void:
+	if str(cmd.get("t", "")) == "start":
+		_enter_game(true, str(cmd.get("room", Core.DEV_ROOM)))
+
+func _enter_game(as_client: bool, room_path: String) -> void:
+	if _entering:
+		return
+	_entering = true
+	Core.enter_game(room_path, as_client)
+	queue_free()

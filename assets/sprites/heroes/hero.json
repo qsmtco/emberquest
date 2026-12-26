@@ -1,0 +1,18 @@
+{
+  "frame_size": 32,
+  "columns": 4,
+  "rows": 4,
+  "rows_by_facing": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "columns_by_anim": [
+    "idle",
+    "walk1",
+    "walk2",
+    "attack"
+  ],
+  "tint": true
+}

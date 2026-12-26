@@ -444,3 +444,39 @@ Headless notes: no window/audio (`--headless --audio-driver Dummy`), use
 - **Original IP**: every sprite/tile/name is original EmberQuest art; the
   mockups only define style.
 ```
+
+---
+
+## 12. Progress log
+
+- **M0 done** (commit `99397e1`): Godot **4.8-stable** at
+  `~/tools/godot-4.8` (symlink `~/.local/bin/godot`), gdUnit4 **6.2.3**
+  vendored, `project.godot` (640×360, `canvas_items`, integer scale,
+  gl_compatibility, nearest filter), `Core` autoload, boot screen,
+  `tools/run_tests.sh` (import → gdUnit4 → validator), validator skeleton,
+  off-screen screenshot helper, repo renamed to `~/projects/emberquest`,
+  package moved to `docs/concept/`.
+- **M1 done**: online foundation + solo slice.
+  - **Net** autoload (`src/autoload/net.gd`): ENet host/join (UDP 7930,
+    4 clients), hello → welcome roster handshake, reliable commands,
+    unreliable intents + snapshots (~30 Hz), host-authoritative simulation.
+    CLI: `--server` (dedicated), `--host`, `--join`. Lobby UI (name, address,
+    Host game / Join game) in `src/boot/boot.gd`.
+  - **World**: `MapLoader` (Tiled JSON `.tmj` → TileMapLayer + object dicts,
+    runtime TileSet with collision from `assets/tilesets/core.json`), `Room`
+    (`spawn_for_slot`), `src/world/dev-room.tmj` 20×12 sandbox
+    (`tools/gen_dev_room.py`), `Player` (8-dir move, sword swing, hearts,
+    invuln, death → respawn), `Slime` AI, `Hud` (heart rows per party member
+    in slot colours, toast line, pause overlay), pause (solo only).
+  - **Placeholder art** (`tools/gen_placeholder_art.py`): core tileset (8
+    tiles, collide 3/5/7), hero 4×4 sheet (down/left/right/up × idle/walk/walk/
+    attack, tinted per slot), slime 2 frames, hearts.
+  - **Tests (12)**: map loader, tileset collision, room spawns, player/slime
+    logic, net handshake integration (dedicated server subprocess + real ENet
+    client: roster, snapshot players=1/slimes=3, intent → movement).
+  - **Verified visually**: Xvfb host + headless probe client → roster 2,
+    snapshot players=2/slimes=3, Guest walked ~133 px right; screenshot
+    `ember-m1-host.png` (two heroes, name tags, two heart rows, three slimes).
+  - Known M1 simplifications: no ghost/points revival yet (M2), death =
+    1.5 s respawn; no interpolation beyond replica lerp; no prediction;
+    pause only when alone; tool pickups/toolkit not in yet (M2).

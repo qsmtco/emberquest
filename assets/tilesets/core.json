@@ -1,0 +1,21 @@
+{
+  "image": "core.png",
+  "tile_size": 32,
+  "columns": 8,
+  "tiles": 8,
+  "collide": [
+    3,
+    5,
+    7
+  ],
+  "names": [
+    "grass",
+    "grass_flowers",
+    "dirt",
+    "water",
+    "stone_floor",
+    "brick_wall",
+    "dungeon_floor",
+    "dungeon_wall"
+  ]
+}

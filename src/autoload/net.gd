@@ -1,0 +1,202 @@
+extends Node
+## Net autoload — ENet sessions for 1–4 online players (host-authoritative).
+##
+## M1 protocol (all RPCs live on this autoload, path /root/Net):
+##   client → host  _hello_rpc(name)            reliable   join request
+##   host → client  _welcome_rpc(roster)        reliable   join accepted + roster
+##   host → all     _roster_rpc(roster)         reliable   roster changes
+##   host → client  _kick_rpc(reason)           reliable   lobby full
+##   host → client  _cmd_rpc(cmd)               reliable   {"t":"start","room":...}
+##   client → host  _intent_rpc(intent)         unreliable {"m":[x,y],"a":bool}
+##   host → all     _snap_rpc(snap)             unreliable world state @ ~30 Hz
+
+const DEFAULT_PORT := 7930
+const MAX_CLIENTS := 4
+const COLORS: Array[Color] = [
+	Color("#5ce15c"), Color("#ff6a5c"), Color("#5c9cff"), Color("#c86bff"),
+]
+
+enum Mode { NONE, HOST, CLIENT }
+
+var mode: int = Mode.NONE
+var dedicated: bool = false
+var local_peer_id: int = 0
+var roster: Dictionary = {}  # peer_id -> {"name": String, "slot": int}
+var _pending_name := "Hero"
+
+signal hosted
+signal joined
+signal join_failed(reason: String)
+signal disconnected(reason: String)
+signal roster_changed
+signal peer_left(peer_id: int)
+signal intent_received(peer_id: int, intent: Dictionary)
+signal snapshot_received(snap: Dictionary)
+signal command_received(cmd: Dictionary)
+
+static func color_for_slot(slot: int) -> Color:
+	return COLORS[slot % COLORS.size()]
+
+func _ready() -> void:
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected_to_server)
+	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.server_disconnected.connect(_on_server_disconnected)
+
+# ── lifecycle ──────────────────────────────────────────────────────────────
+
+func host_game(port: int = DEFAULT_PORT, player_name: String = "Hero", p_dedicated: bool = false) -> int:
+	leave_game()
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(port, MAX_CLIENTS)
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = peer
+	mode = Mode.HOST
+	dedicated = p_dedicated
+	local_peer_id = 1
+	roster = {}
+	if not p_dedicated:
+		roster[1] = {"name": _clean_name(player_name), "slot": 0}
+	hosted.emit()
+	roster_changed.emit()
+	return OK
+
+func join_game(ip: String, port: int = DEFAULT_PORT, player_name: String = "Hero") -> int:
+	leave_game()
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(ip, port)
+	if err != OK:
+		join_failed.emit("could not reach %s:%d (error %d)" % [ip, port, err])
+		return err
+	multiplayer.multiplayer_peer = peer
+	mode = Mode.CLIENT
+	_pending_name = _clean_name(player_name)
+	local_peer_id = 0
+	return OK
+
+func leave_game() -> void:
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = null
+	mode = Mode.NONE
+	dedicated = false
+	local_peer_id = 0
+	roster = {}
+
+func has_clients() -> bool:
+	return mode == Mode.HOST and multiplayer.get_peers().size() > 0
+
+# ── multiplayer signal handlers ────────────────────────────────────────────
+
+func _on_peer_connected(_id: int) -> void:
+	# The client greets us with _hello_rpc right after connecting.
+	pass
+
+func _on_peer_disconnected(id: int) -> void:
+	if mode == Mode.HOST and roster.has(id):
+		roster.erase(id)
+		peer_left.emit(id)
+		roster_changed.emit()
+		_broadcast_roster()
+
+func _on_connected_to_server() -> void:
+	_hello_rpc.rpc_id(1, _pending_name)
+
+func _on_connection_failed() -> void:
+	if mode == Mode.CLIENT:
+		call_deferred("leave_game")
+		join_failed.emit("connection failed")
+
+func _on_server_disconnected() -> void:
+	if mode == Mode.CLIENT:
+		call_deferred("leave_game")
+		disconnected.emit("server closed the connection")
+
+# ── RPCs ───────────────────────────────────────────────────────────────────
+
+@rpc("any_peer", "call_remote", "reliable")
+func _hello_rpc(player_name: String) -> void:
+	if mode != Mode.HOST:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	var cap := MAX_CLIENTS + (0 if dedicated else 1)
+	if roster.size() >= cap:
+		_kick_rpc.rpc_id(id, "lobby full")
+		return
+	roster[id] = {"name": _clean_name(player_name), "slot": _free_slot()}
+	_welcome_rpc.rpc_id(id, roster)
+	_broadcast_roster()
+	roster_changed.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func _welcome_rpc(new_roster: Dictionary) -> void:
+	roster = new_roster
+	local_peer_id = multiplayer.get_unique_id()
+	joined.emit()
+	roster_changed.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func _roster_rpc(new_roster: Dictionary) -> void:
+	roster = new_roster
+	roster_changed.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func _kick_rpc(reason: String) -> void:
+	join_failed.emit(reason)
+	call_deferred("leave_game")
+
+@rpc("authority", "call_remote", "reliable")
+func _cmd_rpc(cmd: Dictionary) -> void:
+	command_received.emit(cmd)
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _intent_rpc(intent: Dictionary) -> void:
+	if mode != Mode.HOST:
+		return
+	intent_received.emit(multiplayer.get_remote_sender_id(), intent)
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _snap_rpc(snap: Dictionary) -> void:
+	snapshot_received.emit(snap)
+
+# ── send helpers ───────────────────────────────────────────────────────────
+
+func _broadcast_roster() -> void:
+	if has_clients():
+		_roster_rpc.rpc(roster)
+
+func send_command_to(peer_id: int, cmd: Dictionary) -> void:
+	if mode == Mode.HOST:
+		_cmd_rpc.rpc_id(peer_id, cmd)
+
+func send_intent(intent: Dictionary) -> void:
+	if mode == Mode.CLIENT:
+		_intent_rpc.rpc_id(1, intent)
+
+func send_snapshot(snap: Dictionary) -> void:
+	# Only peers that finished the hello handshake (they are in the roster);
+	# a peer that merely connected at the ENet level has no player yet.
+	if mode != Mode.HOST:
+		return
+	for pid in roster.keys():
+		if int(pid) != 1:
+			_snap_rpc.rpc_id(int(pid), snap)
+
+# ── helpers ────────────────────────────────────────────────────────────────
+
+static func _clean_name(n: String) -> String:
+	var s := n.strip_edges().replace("\n", " ").replace("\t", " ")
+	if s.is_empty():
+		s = "Hero"
+	return s.substr(0, 16)
+
+func _free_slot() -> int:
+	var used := {}
+	for pid in roster:
+		used[int(roster[pid].slot)] = true
+	for i in MAX_CLIENTS + 1:
+		if not used.has(i):
+			return i
+	return roster.size() % COLORS.size()

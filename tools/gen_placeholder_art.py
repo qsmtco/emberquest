@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""EmberQuest placeholder art generator (M1/M5).
+
+Writes flat-colour placeholder sprites + tileset PNGs into assets/.
+Sheets are laid out so they can be replaced 1:1 by Aseprite exports later
+(Aseprite-compatible frame grids + JSON metadata next to them).
+
+Run:  python3 tools/gen_placeholder_art.py
+"""
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parent.parent
+TILE = 32
+random.seed(7)
+
+# ── palette ────────────────────────────────────────────────────────────────
+OUTLINE = (36, 32, 30, 255)
+GRASS = (79, 158, 74, 255)
+GRASS_D = (68, 142, 64, 255)
+GRASS_L = (92, 173, 84, 255)
+DIRT = (176, 137, 104, 255)
+DIRT_D = (150, 113, 84, 255)
+WATER = (58, 123, 213, 255)
+WATER_L = (116, 166, 240, 255)
+STONE = (107, 114, 128, 255)
+STONE_D = (86, 92, 105, 255)
+BRICK = (138, 127, 116, 255)
+BRICK_D = (96, 88, 80, 255)
+BRICK_M = (58, 52, 46, 255)
+DFLOOR = (86, 94, 108, 255)
+DFLOOR_D = (70, 77, 90, 255)
+DWALL = (64, 72, 88, 255)
+DWALL_M = (40, 46, 58, 255)
+
+# tile indices (firstgid 1 → index+1 in TMJ)
+T_GRASS, T_GRASS_FLOWERS, T_DIRT, T_WATER, T_STONEFLOOR, T_BRICKWALL, T_DUNGEONFLOOR, T_DUNGEONWALL = range(8)
+TILESET_COLUMNS = 8
+COLLIDE = [T_WATER, T_BRICKWALL, T_DUNGEONWALL]
+
+
+def _px(sp: Image.Image, x: int, y: int, c: tuple[int, int, int, int]) -> None:
+    if 0 <= x < sp.width and 0 <= y < sp.height:
+        sp.putpixel((x, y), c)
+
+
+def _tileset() -> Image.Image:
+    img = Image.new("RGBA", (TILE * TILESET_COLUMNS, TILE), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    def cell(i: int) -> tuple[int, int, int, int]:
+        return (i * TILE, 0, i * TILE + TILE, TILE)
+
+    # 0 grass
+    d.rectangle(cell(T_GRASS), fill=GRASS)
+    for _ in range(26):
+        x, y = random.randrange(TILE), random.randrange(TILE)
+        d.point((T_GRASS * TILE + x, y), fill=random.choice([GRASS_D, GRASS_L]))
+    # 1 grass + flowers
+    d.rectangle(cell(T_GRASS_FLOWERS), fill=GRASS)
+    for _ in range(18):
+        x, y = random.randrange(TILE), random.randrange(TILE)
+        d.point((T_GRASS_FLOWERS * TILE + x, y), fill=random.choice([GRASS_D, GRASS_L]))
+    for fx, fy, col in [(7, 8, (255, 255, 255, 255)), (20, 12, (255, 170, 200, 255)),
+                        (12, 22, (255, 226, 110, 255)), (24, 24, (255, 255, 255, 255))]:
+        bx = T_GRASS_FLOWERS * TILE + fx
+        d.point((bx, fy - 1), fill=col)
+        d.point((bx - 1, fy), fill=col)
+        d.point((bx + 1, fy), fill=col)
+        d.point((bx, fy + 1), fill=col)
+        d.point((bx, fy), fill=(250, 240, 120, 255))
+    # 2 dirt path
+    d.rectangle(cell(T_DIRT), fill=DIRT)
+    for _ in range(24):
+        x, y = random.randrange(TILE), random.randrange(TILE)
+        d.point((T_DIRT * TILE + x, y), fill=DIRT_D)
+    # 3 water
+    d.rectangle(cell(T_WATER), fill=WATER)
+    for wy in (6, 14, 22):
+        for wx in range(3, TILE - 4, 3):
+            d.point((T_WATER * TILE + wx + (wy % 4), wy), fill=WATER_L)
+            d.point((T_WATER * TILE + wx + 1 + (wy % 4), wy), fill=WATER_L)
+    # 4 stone floor
+    d.rectangle(cell(T_STONEFLOOR), fill=STONE)
+    for gy in range(0, TILE, 16):
+        d.line((T_STONEFLOOR * TILE, gy, T_STONEFLOOR * TILE + TILE - 1, gy), fill=STONE_D)
+    for gx in range(0, TILE, 16):
+        d.line((T_STONEFLOOR * TILE + gx, 0, T_STONEFLOOR * TILE + gx, TILE - 1), fill=STONE_D)
+    # 5 brick wall (collides)
+    d.rectangle(cell(T_BRICKWALL), fill=BRICK_M)
+    for row in range(4):
+        y0 = row * 8
+        d.rectangle((T_BRICKWALL * TILE + 1, y0 + 1, T_BRICKWALL * TILE + TILE - 2, y0 + 7), fill=BRICK)
+        off = 0 if row % 2 == 0 else 8
+        for bx in range(off, TILE, 16):
+            d.line((T_BRICKWALL * TILE + bx, y0, T_BRICKWALL * TILE + bx, y0 + 8), fill=BRICK_M)
+        d.line((T_BRICKWALL * TILE, y0, T_BRICKWALL * TILE + TILE - 1, y0), fill=BRICK_M)
+    # 6 dungeon floor
+    d.rectangle(cell(T_DUNGEONFLOOR), fill=DFLOOR)
+    for gy in range(0, TILE, 16):
+        d.line((T_DUNGEONFLOOR * TILE, gy, T_DUNGEONFLOOR * TILE + TILE - 1, gy), fill=DFLOOR_D)
+    for gx in (0, 16):
+        d.line((T_DUNGEONFLOOR * TILE + gx, 0, T_DUNGEONFLOOR * TILE + gx, TILE - 1), fill=DFLOOR_D)
+    for _ in range(10):
+        x, y = random.randrange(TILE), random.randrange(TILE)
+        d.point((T_DUNGEONFLOOR * TILE + x, y), fill=DFLOOR_D)
+    # 7 dungeon wall (collides)
+    d.rectangle(cell(T_DUNGEONWALL), fill=DWALL)
+    for row in range(4):
+        y0 = row * 8
+        d.line((T_DUNGEONWALL * TILE, y0, T_DUNGEONWALL * TILE + TILE - 1, y0), fill=DWALL_M)
+        off = 0 if row % 2 == 0 else 8
+        for bx in range(off, TILE, 16):
+            d.line((T_DUNGEONWALL * TILE + bx, y0, T_DUNGEONWALL * TILE + bx, y0 + 8), fill=DWALL_M)
+    return img
+
+
+def _hero_sheet() -> Image.Image:
+    """4 columns (idle, walk1, walk2, attack) × 4 rows (down, left, right, up)."""
+    sh = Image.new("RGBA", (TILE * 4, TILE * 4), (0, 0, 0, 0))
+
+    body = (236, 236, 236, 255)
+    face = (255, 217, 179, 255)
+    dark = (60, 60, 60, 255)
+
+    for row, facing in enumerate(("down", "left", "right", "up")):
+        for col in range(4):
+            ox, oy = col * TILE, row * TILE
+            # feet (walk cycle shifts them)
+            f_shift = 0 if col != 1 else -1
+            f_shift2 = 0 if col != 2 else 1
+            d = ImageDraw.Draw(sh)
+            # body
+            d.rounded_rectangle((ox + 9, oy + 14, ox + 22, oy + 26), radius=4, fill=body, outline=dark)
+            # head
+            d.rounded_rectangle((ox + 10, oy + 5, ox + 21, oy + 15), radius=4, fill=face if facing != "up" else body, outline=dark)
+            # feet
+            d.rectangle((ox + 11, oy + 26 + f_shift, ox + 14, oy + 29 + f_shift), fill=dark)
+            d.rectangle((ox + 17, oy + 26 + f_shift2, ox + 20, oy + 29 + f_shift2), fill=dark)
+            # eyes
+            if facing == "down":
+                _px(sh, ox + 13, oy + 10, dark); _px(sh, ox + 18, oy + 10, dark)
+            elif facing == "left":
+                _px(sh, ox + 12, oy + 10, dark); _px(sh, ox + 15, oy + 10, dark)
+            elif facing == "right":
+                _px(sh, ox + 16, oy + 10, dark); _px(sh, ox + 19, oy + 10, dark)
+            # attack: sword slash in the facing direction
+            if col == 3:
+                if facing == "down":
+                    d.line((ox + 16, oy + 27, ox + 16, oy + 31), fill=(255, 255, 255, 255), width=3)
+                elif facing == "up":
+                    d.line((ox + 16, oy + 4, ox + 16, oy + 0), fill=(255, 255, 255, 255), width=3)
+                elif facing == "left":
+                    d.line((ox + 7, oy + 19, ox + 1, oy + 19), fill=(255, 255, 255, 255), width=3)
+                else:
+                    d.line((ox + 24, oy + 19, ox + 30, oy + 19), fill=(255, 255, 255, 255), width=3)
+    return sh
+
+
+def _slime_sheet() -> Image.Image:
+    """2 frames of 32×32 (squash & stretch)."""
+    sh = Image.new("RGBA", (TILE * 2, TILE), (0, 0, 0, 0))
+    d = ImageDraw.Draw(sh)
+    green = (106, 192, 74, 255)
+    for i in range(2):
+        ox = i * TILE
+        top = 12 if i == 0 else 14
+        d.ellipse((ox + 6, top, ox + 25, 26), fill=green, outline=(24, 60, 20, 255))
+        _px(sh, ox + 12, top + 7, (255, 255, 255, 255))
+        _px(sh, ox + 19, top + 7, (255, 255, 255, 255))
+        _px(sh, ox + 12, top + 8, OUTLINE)
+        _px(sh, ox + 19, top + 8, OUTLINE)
+    return sh
+
+
+def _heart(fill_ratio: float) -> Image.Image:
+    """16×16 heart; fill_ratio 1.0 full, 0.5 half, 0.0 empty."""
+    pattern = [
+        "..##...##..",
+        ".####.####.",
+        "###########",
+        "###########",
+        "###########",
+        ".#########.",
+        "..#######..",
+        "...#####...",
+        "....###....",
+        ".....#.....",
+    ]
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    full = (230, 80, 90, 255)
+    empty = (64, 52, 56, 255)
+    outline = (30, 20, 22, 255)
+    cols = len(pattern[0])
+    for y, row in enumerate(pattern):
+        for x, ch in enumerate(row):
+            if ch != "#":
+                continue
+            filled = (x + 0.5) / cols <= fill_ratio
+            col = full if filled else empty
+            img.putpixel((x + 2, y + 3), col)
+            if y == 0 or pattern[y - 1][x] != "#":
+                img.putpixel((x + 2, y + 2), outline)
+            if x == 0 or row[x - 1] != "#":
+                img.putpixel((x + 1, y + 3), outline)
+            if x == cols - 1 or row[x + 1] != "#":
+                img.putpixel((x + 3, y + 3), outline)
+    return img
+
+
+def main() -> None:
+    ts_dir = ROOT / "assets" / "tilesets"
+    ts_dir.mkdir(parents=True, exist_ok=True)
+    _tileset().save(ts_dir / "core.png")
+    (ts_dir / "core.json").write_text(json.dumps({
+        "image": "core.png",
+        "tile_size": TILE,
+        "columns": TILESET_COLUMNS,
+        "tiles": TILESET_COLUMNS,
+        "collide": COLLIDE,
+        "names": ["grass", "grass_flowers", "dirt", "water", "stone_floor",
+                  "brick_wall", "dungeon_floor", "dungeon_wall"],
+    }, indent=2) + "\n")
+
+    hero_dir = ROOT / "assets" / "sprites" / "heroes"
+    hero_dir.mkdir(parents=True, exist_ok=True)
+    _hero_sheet().save(hero_dir / "hero.png")
+    (hero_dir / "hero.json").write_text(json.dumps({
+        "frame_size": TILE,
+        "columns": 4, "rows": 4,
+        "rows_by_facing": ["down", "left", "right", "up"],
+        "columns_by_anim": ["idle", "walk1", "walk2", "attack"],
+        "tint": True,
+    }, indent=2) + "\n")
+
+    en_dir = ROOT / "assets" / "sprites" / "enemies"
+    en_dir.mkdir(parents=True, exist_ok=True)
+    _slime_sheet().save(en_dir / "slime.png")
+    (en_dir / "slime.json").write_text(json.dumps({
+        "frame_size": TILE, "columns": 2, "rows": 1, "frames": ["idle", "hop"],
+    }, indent=2) + "\n")
+
+    hud_dir = ROOT / "assets" / "sprites" / "hud"
+    hud_dir.mkdir(parents=True, exist_ok=True)
+    _heart(1.0).save(hud_dir / "heart_full.png")
+    _heart(0.5).save(hud_dir / "heart_half.png")
+    _heart(0.0).save(hud_dir / "heart_empty.png")
+
+    print("placeholder art written:")
+    for p in sorted(list(ts_dir.glob("*")) + list(hero_dir.glob("*")) + list(en_dir.glob("*")) + list(hud_dir.glob("*"))):
+        print("  ", p.relative_to(ROOT), Image.open(p).size if p.suffix == ".png" else "")
+
+
+if __name__ == "__main__":
+    main()
