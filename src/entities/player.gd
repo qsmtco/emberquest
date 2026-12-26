@@ -201,7 +201,7 @@ func _physics_process(delta: float) -> void:
 
 	# Replicas on clients: smooth toward the last snapshot position.
 	if not is_simulated:
-		position = position.lerp(net_target, minf(1.0, 14.0 * delta))
+		position = position.lerp(net_target, minf(1.0, Config.num("net", "interp_rate", 14.0) * delta))
 		update_visual()
 		return
 

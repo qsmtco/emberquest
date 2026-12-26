@@ -130,4 +130,4 @@ func net_apply(d: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	if not is_simulated:
-		position = position.lerp(net_target, minf(1.0, 14.0 * delta))
+		position = position.lerp(net_target, minf(1.0, Config.num("net", "interp_rate", 14.0) * delta))

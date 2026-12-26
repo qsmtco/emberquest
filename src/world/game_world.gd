@@ -65,11 +65,13 @@ var _prev_proj: Dictionary = {}
 # M5: projectile spin clock + tiny one-shot FX (explosion flashes)
 ## Locked (key) gates: bump radius (touching the gate unlocks it) and the
 ## reach of the explicit key action (E interact or Q-select + F use).
-const KEY_GATE_TOUCH := 26.0
+const KEY_GATE_TOUCH := 36.0
+## (worst-case corner contact is ~31 px: gate half-diagonal 22.6 + hero collider ~8)
 const KEY_GATE_USE := 44.0
 var _proj_time: float = 0.0
 var _fx_nodes: Array = []
 var _explosion_frames: Array = []
+var _returning_to_lobby: bool = false
 var _prev_keys := 0
 var _prev_own_hp := -1
 var _prev_own_dead := false
@@ -565,7 +567,7 @@ func _sync_roster() -> void:
 			p.setup(pid, slot, str(info.get("name", "Hero")), Net.color_for_slot(slot))
 			p.max_hp = int(Config.num("player", "max_hp", 3))
 			p.hp = p.max_hp
-			p.spawn_point = room.spawn_for_slot(slot)
+			p.spawn_point = _spawn_for_join(slot)
 			p.position = p.spawn_point
 			p.died.connect(_on_player_died)
 			p.swung.connect(_on_player_swung)
@@ -585,6 +587,55 @@ func _sync_roster() -> void:
 	if party_changed:
 		_scale_enemy_population()
 	_refresh_hud()
+
+## Host: where a joining player starts. Late joiners (room already running)
+## drop in next to a living hero — dungeon rooms have no "start" spawn and the
+## room centre can be a pit or a wall. Fresh rooms use the authored spawn,
+## falling back to the nearest walkable tile.
+func _spawn_for_join(slot: int) -> Vector2:
+	if _frame > 0 and players.size() > 0:
+		var lp := _late_join_spawn()
+		if lp != Vector2.INF:
+			return lp
+	var sp := room.spawn_for_slot(slot)
+	if _tile_blocked(sp):
+		return _nearest_open_tile(sp)
+	return sp
+
+func _late_join_spawn() -> Vector2:
+	var anchor: Player = null
+	for pid in players:
+		var p: Player = players[pid]
+		if not p.dead:
+			anchor = p
+			break
+	if anchor == null:
+		return Vector2.INF
+	for o_v in [Vector2(14, 8), Vector2(-14, 8), Vector2(0, 16), Vector2(14, -8), Vector2(-14, -8)]:
+		var cand: Vector2 = anchor.position + (o_v as Vector2)
+		if not _tile_blocked(cand):
+			return cand
+	return anchor.position
+
+## Spiral out from `pos` for the first walkable tile centre (host collision grid).
+func _nearest_open_tile(pos: Vector2) -> Vector2:
+	var cx := int(pos.x / 32.0)
+	var cy := int(pos.y / 32.0)
+	var max_x := int(room.size_px.x / 32.0) - 1
+	var max_y := int(room.size_px.y / 32.0) - 1
+	for r in range(0, 12):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var tx := cx + dx
+				var ty := cy + dy
+				if tx < 1 or ty < 1 or tx >= max_x or ty >= max_y:
+					continue
+				var c := Vector2(tx * 32 + 16, ty * 32 + 16)
+				if not _tile_blocked(c):
+					return c
+	return pos
 
 func _assign_toolkits(party: int) -> void:
 	for pid in players:
@@ -1366,9 +1417,17 @@ func _on_client_roster() -> void:
 			node.apply_hero_sheet()
 	_refresh_hud()
 
+## Client lost the host: back to the lobby with the reason + name/address
+## prefilled so pressing Join reconnects (late join restores party state).
 func _on_disconnected(reason: String) -> void:
 	if hud != null:
 		hud.toast("Disconnected: " + reason)
+	if _returning_to_lobby:
+		return
+	_returning_to_lobby = true
+	await get_tree().create_timer(0.9).timeout
+	if is_inside_tree():
+		Core.return_to_boot("Disconnected: %s — press Join to reconnect" % reason)
 
 func _make_player_replica(pid: int) -> Player:
 	var node := Player.new()

@@ -18,7 +18,7 @@ divided among the party; quests are self-contained plugin folders.
 | M3 quest system + validator | done — quest.schema.json, manifest parser, Quests/Events autoloads, QuestBase/QuestCtx/QuestDirector, objective triggers + HUD tracker, snapshot quest state, full validator, demo quest |
 | M4 quest 01 content | done — 7-map quest `01-save-the-baby-dragon`: doors + room transitions, chests/keys/locked gates, crystal + hook latches, cracked walls (bombs), pits + bridges, dark gallery (lantern), NPC + dialogue, cage + dragon, cuttable bushes, bow/boomerang/bombs/hookshot tools, skeleton + pig enemies, walkthrough test (solo + 2p) |
 | M5 art + audio pass | done — procedural pixel-art pass + chiptune audio (26 SFX + 3 music loops, audio autoload, victory overlay, logo, screenshot review of every map); **AI art install pass** replaced the art with Retro Diffusion output: per-slot recoloured hero sheets, AI slime/skeleton/pig sheets, AI tileset (grass/dirt/stone/flagstone), 12 decor sprites (cottage, cliff entrance, pines, oaks, fences, signpost, flowers, bench, boulder, stump, bridge), AI Elder + dragon, icon HUD (slot-coloured hearts, gem points, 6 tool slots + key counter), `decor` map objects, hidden doors, `--room <map>` dev flag |
-| M6 online hardening | next |
+| M6 online hardening | done — late join mid-quest (room command names the host's current room; newcomer spawns next to a living hero or nearest walkable tile; full state from the snapshot), reconnect/lobby resume (client returns to the lobby with the reason + remembered name/address, Join rejoins as a late join; prefs in `user://settings.cfg`), replica interpolation via `net.interp_rate` (default 14/s, snap > 64 px), key-gate bump radius fixed to 36 px (corner contact is ~31 px), tests `test_net_reconnect` (real ENet: walk clearing→dungeon→chest→gate→drop→rejoin) + `test_net_interp`, run book `docs/RUNBOOK.md`, playtest notes `docs/PLAYTEST-M6.md` |
 | M7 exports | not started |
 
 ## Play (M4 slice)
@@ -31,6 +31,13 @@ for the small M3 demo, or `--quest sandbox`-free: with no quests installed the
 game falls back to `src/world/dev-room.tmj`). Dev/screenshot helper:
 `--quest <id> --room <map-id>` boots straight into a specific map of that quest
 (e.g. `--room dungeon-entry`).
+
+Online play: LAN, internet (Tailscale or UDP 7930 port-forward), the dedicated
+server, systemd unit, late-join / reconnect semantics and log markers are in
+**`docs/RUNBOOK.md`**; the M6 one-box playtest results and a two-machine
+checklist are in `docs/PLAYTEST-M6.md`. If the connection drops, a client is
+sent back to the lobby with its name/address prefilled — press **Join game** to
+reconnect (a late join: party progress is kept).
 
 ```bash
 # lobby: pick a name, Host game or Join game (Host listens on UDP 7930)

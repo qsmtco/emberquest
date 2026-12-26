@@ -144,6 +144,9 @@
       "range": 110
     }
   },
+  "net": {
+    "interp_rate": 14.0
+  },
   "touch": {
     "door_radius": 14.0,
     "interact_radius": 24.0,

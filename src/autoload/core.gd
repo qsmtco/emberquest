@@ -11,6 +11,10 @@ const QUESTS_DIR := "res://quests"
 const DEV_ROOM := "res://src/world/dev-room.tmj"
 
 var world: Node = null
+## M6: lobby/resume state — set before returning to the boot scene.
+var boot_message: String = ""
+var last_name: String = "Hero"
+var last_addr: String = ""
 
 func _ready() -> void:
 	_setup_input_map()
@@ -53,3 +57,23 @@ func _enter_game_now(room_path: String, as_client: bool) -> void:
 	var tree := get_tree()
 	tree.root.add_child(w)
 	tree.current_scene = w
+
+## Leave the world and go back to the lobby (client disconnected / host gone).
+## `message` is shown as the lobby status; the name + address are prefilled so
+## the player can press Join again to reconnect.
+func return_to_boot(message: String = "") -> void:
+	call_deferred("_return_to_boot_now", message)
+
+func _return_to_boot_now(message: String) -> void:
+	boot_message = message
+	if world != null and is_instance_valid(world):
+		world.queue_free()
+	world = null
+	var main_path: String = str(ProjectSettings.get_setting("application/run/main_scene"))
+	var packed: PackedScene = load(main_path) as PackedScene
+	if packed == null:
+		return
+	var tree := get_tree()
+	var b := packed.instantiate()
+	tree.root.add_child(b)
+	tree.current_scene = b

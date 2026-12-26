@@ -23,6 +23,7 @@ func _ready() -> void:
 	name = "Boot"
 	_args = _parse_args(OS.get_cmdline_user_args())
 	_build_ui()
+	_apply_resume_state()
 	Audio.play_music("menu")
 	Net.joined.connect(_on_joined)
 	Net.join_failed.connect(_on_join_failed)
@@ -193,6 +194,37 @@ func _build_ui() -> void:
 	ver.add_theme_color_override("font_color", Color("#7a6a5c"))
 	box.add_child(ver)
 
+const SETTINGS_PATH := "user://settings.cfg"
+
+## Prefill name/address: CLI args win, then the last session, then the saved
+## lobby prefs, then defaults. If Core carries a boot message (kicked back from
+## a dropped game) show it in the status line.
+func _apply_resume_state() -> void:
+	var cf := ConfigFile.new()
+	var have_cf := cf.load(SETTINGS_PATH) == OK
+	if not _args.has("name"):
+		var nm := Core.last_name if Core.last_name != "" else str(cf.get_value("lobby", "name", "")) if have_cf else ""
+		if nm != "":
+			_name_edit.text = nm
+	if not _args.has("join"):
+		var ad := Core.last_addr if Core.last_addr != "" else str(cf.get_value("lobby", "addr", "")) if have_cf else ""
+		if ad != "":
+			_addr_edit.text = ad
+	if Core.boot_message != "":
+		_set_status(Core.boot_message)
+		Core.boot_message = ""
+		print("EMBER_LOBBY_RETURN %s" % _status.text)
+
+func _remember_lobby(pname: String, addr: String) -> void:
+	Core.last_name = pname
+	if addr != "":
+		Core.last_addr = addr
+	var cf := ConfigFile.new()
+	cf.load(SETTINGS_PATH)
+	cf.set_value("lobby", "name", Core.last_name)
+	cf.set_value("lobby", "addr", Core.last_addr)
+	cf.save(SETTINGS_PATH)
+
 func _set_status(text: String) -> void:
 	if _status != null:
 		_status.text = text
@@ -262,6 +294,7 @@ func _start_server(port: int) -> void:
 	_enter_game(false, _room_to_start())
 
 func _start_host(port: int, pname: String) -> void:
+	_remember_lobby(str(_name_edit.text).strip_edges() if _name_edit != null else pname, "")
 	var err := Net.host_game(port, pname, false)
 	if err != OK:
 		_set_status("could not listen on UDP %d (error %d)" % [port, err])
@@ -271,6 +304,7 @@ func _start_host(port: int, pname: String) -> void:
 	_enter_game(false, _room_to_start())
 
 func _start_join(addr_text: String, pname: String) -> void:
+	_remember_lobby(pname, addr_text.strip_edges())
 	var addr := _parse_addr(addr_text)
 	_set_status("connecting to %s:%d …" % [addr.ip, addr.port])
 	print("EMBER_CLIENT_CONNECTING %s:%d" % [addr.ip, addr.port])
