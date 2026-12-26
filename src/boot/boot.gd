@@ -15,6 +15,7 @@ var _args: Dictionary = {}
 var _status: Label
 var _name_edit: LineEdit
 var _addr_edit: LineEdit
+var _mute_btn: Button
 var _entering := false
 var _joined := false
 
@@ -164,6 +165,12 @@ func _build_ui() -> void:
 	join_btn.custom_minimum_size = Vector2(120, 34)
 	join_btn.pressed.connect(_on_join_pressed)
 	buttons.add_child(join_btn)
+	_mute_btn = Button.new()
+	_mute_btn.name = "MuteButton"
+	_mute_btn.custom_minimum_size = Vector2(96, 34)
+	_mute_btn.pressed.connect(_on_mute_pressed)
+	buttons.add_child(_mute_btn)
+	_refresh_mute_btn()
 
 	_status = Label.new()
 	_status.name = "Status"
@@ -173,7 +180,7 @@ func _build_ui() -> void:
 	box.add_child(_status)
 
 	var hint := Label.new()
-	hint.text = "Online co-op for 1–4 heroes ·  Host listens on UDP %d and others Join with your IP" % DEFAULT_PORT
+	hint.text = "Online co-op for 1–4 heroes ·  Host listens on UDP %d and others Join with your IP ·  M: sound on/off" % DEFAULT_PORT
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 8)
 	hint.add_theme_color_override("font_color", Color("#7a6a5c"))
@@ -189,6 +196,20 @@ func _build_ui() -> void:
 func _set_status(text: String) -> void:
 	if _status != null:
 		_status.text = text
+
+func _process(_delta: float) -> void:
+	# M toggles sound on the lobby too (the game world handles it in-game)
+	if Input.is_action_just_pressed("toggle_mute"):
+		Audio.toggle_mute()
+		_refresh_mute_btn()
+
+func _on_mute_pressed() -> void:
+	Audio.toggle_mute()
+	_refresh_mute_btn()
+
+func _refresh_mute_btn() -> void:
+	if _mute_btn != null:
+		_mute_btn.text = "Sound: off" if Audio.is_muted() else "Sound: on"
 
 # ── button handlers ────────────────────────────────────────────────────────
 

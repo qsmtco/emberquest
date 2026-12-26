@@ -167,7 +167,11 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	await _wait_physics(1)
 	assert_bool((world.crystals["d2-crystal"] as LatchSwitch).active).is_false()
 	_intent(bowman, {"u": true})
-	await _wait_physics(45)
+	await _wait_physics(2)
+	# host/solo must render its own projectiles (regression: it simulated them
+	# but only clients created sprites, so weapons looked like they never fired)
+	assert_int(world._proj_nodes.size()).is_greater(0)
+	await _wait_physics(43)
 	assert_bool((world.crystals["d2-crystal"] as LatchSwitch).active).is_true()
 	assert_bool((world.gates["d2-gate"] as Gate).open).is_true()
 	assert_bool(q.obj_done[1]).is_true()          # bow-room

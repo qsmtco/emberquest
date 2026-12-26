@@ -132,6 +132,8 @@ def est_cost(job: dict) -> float:
         return 0.05 * n
     if fam == "rd_core":
         return 0.10 * n
+    if fam == "rd_animation":
+        return 0.07 * n
     if fam == "rd_pro":
         big = max(job["width"], job["height"]) > 256
         return (0.26 if big else 0.18) * n
@@ -167,6 +169,8 @@ def build_payload(job: dict) -> dict:
             p["tile_y"] = True
     if job.get("atlas"):
         p["include_downloadable_data"] = True
+    if job.get("frames_duration"):
+        p["frames_duration"] = int(job["frames_duration"])
     if job.get("palette", True):
         pp = SRC / "palette.png"
         if pp.exists():
@@ -642,6 +646,7 @@ def cmd_selftest(_a) -> None:
     assert abs(est_cost({"style": "rd_lite__default", "width": 64, "height": 64, "num_images": 1}) - 0.05) < 1e-6
     assert abs(est_cost({"style": "rd_tile__tileset", "width": 128, "height": 128, "num_images": 1}) - 0.10) < 1e-6
     assert abs(est_cost({"style": "rd_pro__default", "width": 512, "height": 512, "num_images": 1}) - 0.26) < 1e-6
+    assert abs(est_cost({"style": "rd_animation__vfx", "width": 48, "height": 48, "num_images": 1}) - 0.07) < 1e-6
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         # synthetic 4x2 sheet → 8 cells of 16x16

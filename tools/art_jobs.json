@@ -228,6 +228,19 @@
         "overworld"
       ],
       "prompt": "Top-down pond tiles for a fantasy adventure: calm deep teal-blue pond water with gentle light ripple highlights, surrounded by lush green grass shoreline with muddy bank edges; water and grass tiles that connect seamlessly"
+    },
+    {
+      "id": "explosion_vfx",
+      "style": "rd_animation__vfx",
+      "width": 48,
+      "height": 48,
+      "num_images": 1,
+      "seed": 431,
+      "frames_duration": 8,
+      "refs": [],
+      "palette": false,
+      "remove_bg": true,
+      "prompt": "bright explosion burst with a white-yellow core, orange and red flame bloom and a small puff of dark smoke, expanding outward then fading away, cartoon fantasy game effect, transparent background"
     }
   ]
 }

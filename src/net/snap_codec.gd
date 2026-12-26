@@ -66,12 +66,16 @@ static func decode_slime(a: Array) -> Dictionary:
 static func encode_projectile(p: Dictionary) -> Array:
 	var kind := str(p.get("kind", "arrow"))
 	var pos: Vector2 = p.get("pos", Vector2.ZERO)
-	return [int(p.get("id", 0)), i10(pos.x), i10(pos.y), kind_id(kind, PROJ_KINDS)]
+	var dir: Vector2 = p.get("dir", Vector2.ZERO)
+	return [int(p.get("id", 0)), i10(pos.x), i10(pos.y), kind_id(kind, PROJ_KINDS), i10(dir.x), i10(dir.y)]
 
 static func decode_projectile(a: Array) -> Dictionary:
 	var pos := Vector2(f10(int(a[1])), f10(int(a[2])))
 	var kt := clampi(int(a[3]) if a.size() > 3 else 0, 0, PROJ_KINDS.size() - 1)
-	return {"id": int(a[0]), "x": pos.x, "y": pos.y, "k": PROJ_KINDS[kt]}
+	var dir := Vector2.ZERO
+	if a.size() > 5:
+		dir = Vector2(f10(int(a[4])), f10(int(a[5])))
+	return {"id": int(a[0]), "x": pos.x, "y": pos.y, "k": PROJ_KINDS[kt], "dx": dir.x, "dy": dir.y}
 
 static func encode_pickup(pk: Pickup) -> Array:
 	var kind_id := maxi(0, PICKUP_KINDS.find(pk.kind))

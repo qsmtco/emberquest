@@ -48,16 +48,23 @@ godot --path . -- --join 192.168.1.20:7930 --name Guest
 
 Controls: arrows / WASD move · Space / Z / J attack · **E / X interact / talk
 / open** · **Q / R cycle the active tool** · **F / C use the active tool** ·
-Esc / P pause (solo only). Hold E next to a downed teammate to revive them;
-press E at a shrine for the tool swap menu. As a ghost: move around and press
-Space to ping.
+**M toggle sound on/off** (also the lobby's Sound button; persisted in
+`user://settings.cfg`) · Esc / P pause (solo only). Hold E next to a downed
+teammate to revive them; press E at a shrine for the tool swap menu. As a
+ghost: move around and press Space to ping.
 
 Tools: **bow** shoots arrows (crystal switches), **boomerang** flies out and
 back (also hits crystals), **bombs** explode after 1.5 s (cracked walls,
 enemies), **hookshot** fires a straight ray up to 170 px (hook rings),
 **lantern** lights dark rooms automatically while you hold it, hammer is not
-usable yet. The tool line (bottom-left) shows what you hold; the current tool
-is also in snapshots so every client sees it.
+usable yet. Arrows, boomerangs and bombs are drawn for host and clients alike
+(the host renders its own projectiles; the snapshot carries each projectile's
+kind, position and direction so arrows rotate to their flight direction and
+boomerangs spin); bombs leave a 20 fps 8-frame fireball flipbook when the fuse
+runs out (also on clients, triggered when the bomb disappears from the
+snapshot). The tool slot bar (bottom-left) shows what you hold — the active
+slot is gold-framed; the current tool is also in snapshots so every client
+sees it.
 
 Rules in the sandbox room (`src/world/dev-room.tmj`):
 

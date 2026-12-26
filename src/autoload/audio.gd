@@ -7,9 +7,12 @@ const MUSIC_DIR := "res://assets/audio/music/"
 const MANIFEST_PATH := "res://assets/audio/manifest.json"
 const POOL := 10
 
+const SETTINGS_PATH := "user://settings.cfg"
+
 var current_music: String = ""
 var music_volume_db: float = -9.0
 var sfx_volume_db: float = -4.0
+var muted: bool = false
 
 var _sfx: Dictionary = {}
 var _music: Dictionary = {}
@@ -19,6 +22,7 @@ var _music_player: AudioStreamPlayer
 
 func _ready() -> void:
 	_ensure_buses()
+	_load_settings()
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
@@ -70,6 +74,32 @@ func _looped(st: AudioStream) -> AudioStream:
 		w.loop_begin = 0
 		w.loop_end = int(round(w.get_length() * float(w.mix_rate)))
 	return st
+
+## Sound on/off (M key anywhere, or the lobby button). Mutes the Master bus and
+## persists the choice in user://settings.cfg so it survives restarts.
+func is_muted() -> bool:
+	return muted
+
+func set_muted(on: bool) -> void:
+	muted = on
+	AudioServer.set_bus_mute(0, muted)
+	_save_settings()
+
+func toggle_mute() -> bool:
+	set_muted(not muted)
+	return muted
+
+func _load_settings() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS_PATH) == OK:
+		muted = bool(cf.get_value("audio", "muted", false))
+	AudioServer.set_bus_mute(0, muted)
+
+func _save_settings() -> void:
+	var cf := ConfigFile.new()
+	cf.load(SETTINGS_PATH)
+	cf.set_value("audio", "muted", muted)
+	cf.save(SETTINGS_PATH)
 
 func has_sfx(sfx_name: String) -> bool:
 	return _sfx.has(sfx_name)

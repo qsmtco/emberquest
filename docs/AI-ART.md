@@ -124,6 +124,19 @@ Everything in the shipped set is now AI except `stone_floor` (unused) and
 the small world items the atlases didn't cover (gate, plates, crystals,
 projectiles).
 
+## Round 3 — explosion VFX (2026-12-25, $0.07)
+
+- `explosion_vfx` (rd_animation__vfx, 48×48, frames_duration 8, remove_bg,
+  $0.07): the API returns a 16-frame GIF fireball loop (200 ms/frame, RGBA).
+  Frames 0–7 read as flash → fireball, so those eight became
+  `assets/sprites/fx/explosion_0..7.png`; the engine plays them at 20 fps with
+  a slight grow and a fade on the last three frames (20 fps on purpose — the
+  GIF's 200 ms/frame looks like slow motion in game).
+- `rd_animation__vfx` is 24–96 px, batch 1; `rd_animation__*` costs $0.07/img
+  (ai_art.py est_cost fixed to match; it previously fell back to $0.10).
+- The GIF is the easiest output to slice: `PIL.ImageSequence.Iterator` gives
+  each frame as RGBA; `return_spritesheet` would have needed layout guessing.
+
 ## Concept-alignment jobs in the catalogue
 
 hero_sheet (4×4 spritesheet, sliced), enemies_sheet (2×3 slime/skeleton/pig,

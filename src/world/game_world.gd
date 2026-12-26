@@ -62,6 +62,10 @@ var _prev_cw: Dictionary = {}
 var _prev_cg: Dictionary = {}
 var _prev_dead: Dictionary = {}
 var _prev_proj: Dictionary = {}
+# M5: projectile spin clock + tiny one-shot FX (explosion flashes)
+var _proj_time: float = 0.0
+var _fx_nodes: Array = []
+var _explosion_frames: Array = []
 var _prev_keys := 0
 var _prev_own_hp := -1
 var _prev_own_dead := false
@@ -221,6 +225,7 @@ func _clear_room() -> void:
 			(pn as Node).queue_free()
 	_proj_nodes.clear()
 	projectiles.clear()
+	_fx_nodes.clear()
 	_dialogue = {}
 	_room_dark = false
 	_enemy_spawns.clear()
@@ -771,7 +776,7 @@ func _use_tool(p: Player) -> void:
 		"boomerang":
 			_spawn_projectile("boomerang", p.position + dirv * 10.0, dirv, p.peer_id)
 		"bombs":
-			_spawn_projectile("bomb", p.position + dirv * 8.0, Vector2.ZERO, p.peer_id)
+			_spawn_projectile("bomb", p.position + dirv * 12.0, Vector2.ZERO, p.peer_id)
 		"hookshot":
 			_fire_hookshot(p)
 		"lantern":
@@ -859,6 +864,7 @@ func _projectile_hits(pj: Dictionary, dmg: int) -> bool:
 func _explode_bomb(at: Vector2) -> void:
 	_play_sfx("explosion")
 	var radius := _tu("bomb", "radius", 28.0)
+	_spawn_explosion(at)
 	for wname in cracked.keys():
 		var cw: CrackedWall = cracked[wname]
 		if cw.destroyed:
@@ -1264,6 +1270,10 @@ func _host_tick(delta: float) -> void:
 				_spawn_pickup(dr, s.position)
 			s.queue_free()
 	_step_projectiles(delta)
+	# host renders its own projectiles (clients get them from the snapshot);
+	# without this the host/solo player never sees arrows, boomerangs or bombs
+	_apply_projectiles(_projectile_snap_list())
+	_step_fx(delta)
 	_update_switches_and_gates()
 	_update_pickups()
 	_update_revives(delta, alive)
@@ -1471,6 +1481,12 @@ const _PROJ_TEX := {
 	"boomerang": "res://assets/sprites/world/boomerang.png",
 }
 
+func _projectile_snap_list() -> Array:
+	var out: Array = []
+	for pj_v in projectiles:
+		out.append(SnapCodec.encode_projectile(pj_v as Dictionary))
+	return out
+
 func _apply_projectiles(pj_list: Variant) -> void:
 	if typeof(pj_list) != TYPE_ARRAY:
 		return
@@ -1479,17 +1495,89 @@ func _apply_projectiles(pj_list: Variant) -> void:
 		var pd: Dictionary = SnapCodec.decode_projectile(pj_v as Array)
 		var uid := int(pd.get("id", 0))
 		seen[uid] = true
+		var kind := str(pd.get("k", "arrow"))
 		var spr: Sprite2D = _proj_nodes.get(uid)
 		if spr == null:
 			spr = Sprite2D.new()
-			spr.texture = load(str(_PROJ_TEX.get(str(pd.get("k", "arrow")), _PROJ_TEX["arrow"]))) as Texture2D
+			spr.texture = load(str(_PROJ_TEX.get(kind, _PROJ_TEX["arrow"]))) as Texture2D
+			spr.set_meta("k", kind)
 			entities.add_child(spr)
 			_proj_nodes[uid] = spr
 		spr.position = Vector2(float(pd.get("x", 0.0)), float(pd.get("y", 0.0)))
+		var dir := Vector2(float(pd.get("dx", 0.0)), float(pd.get("dy", 0.0)))
+		if kind == "arrow" and dir.length() > 0.01:
+			spr.rotation = dir.angle()
+		elif kind == "boomerang":
+			spr.rotation = fmod(_proj_time * TAU * 2.5 + float(uid), TAU)
 	for uid in _proj_nodes.keys():
 		if not seen.has(uid):
-			(_proj_nodes[uid] as Sprite2D).queue_free()
+			var old: Sprite2D = _proj_nodes[uid]
+			if str(old.get_meta("k", "")) == "bomb":
+				_spawn_explosion(old.position)
+			old.queue_free()
 			_proj_nodes.erase(uid)
+
+## Explosion flipbook (frames 0..7 of the rd_animation__vfx fireball, 48×48):
+## plays at 20 fps with a slight grow and a fade on the last three frames.
+func _spawn_explosion(pos: Vector2) -> void:
+	if _explosion_frames.is_empty():
+		for i in 8:
+			var p := "res://assets/sprites/fx/explosion_%d.png" % i
+			if ResourceLoader.exists(p):
+				_explosion_frames.append(load(p) as Texture2D)
+	if _explosion_frames.is_empty():
+		_spawn_fx(pos, Color(1.0, 0.72, 0.35, 1.0), 40.0)
+		return
+	var spr := Sprite2D.new()
+	spr.texture = _explosion_frames[0]
+	spr.position = pos
+	entities.add_child(spr)
+	_fx_nodes.append({"spr": spr, "t": 0.0, "life": -1.0, "frames": _explosion_frames, "fps": 20.0})
+
+## One-shot flash fallback: expanding, fading copy of the light sprite.
+func _spawn_fx(pos: Vector2, color: Color, radius: float) -> void:
+	var path := "res://assets/sprites/fx/light.png"
+	if not ResourceLoader.exists(path):
+		return
+	var spr := Sprite2D.new()
+	spr.texture = load(path) as Texture2D
+	spr.position = pos
+	spr.modulate = Color(color.r, color.g, color.b, 0.9)
+	spr.scale = Vector2(0.15, 0.15)
+	entities.add_child(spr)
+	_fx_nodes.append({"spr": spr, "t": 0.0, "life": 0.28, "r": radius})
+
+func _step_fx(delta: float) -> void:
+	for fx_v in _fx_nodes.duplicate():
+		var fx: Dictionary = fx_v
+		fx["t"] = float(fx.t) + delta
+		var k: float = clampf(float(fx.t) / float(fx.life), 0.0, 1.0)
+		var spr: Sprite2D = fx.spr
+		if not is_instance_valid(spr):
+			_fx_nodes.erase(fx)
+			continue
+		if fx.has("frames"):
+			var frames: Array = fx.frames
+			var idx := int(float(fx.t) * float(fx.fps))
+			if idx >= frames.size():
+				_fx_nodes.erase(fx)
+				spr.queue_free()
+				continue
+			spr.texture = frames[idx]
+			var fs := 0.85 + 0.055 * float(idx)
+			spr.scale = Vector2(fs, fs)
+			var n := frames.size()
+			spr.modulate.a = 1.0 if idx <= n - 4 else (0.72 if idx == n - 3 else (0.45 if idx == n - 2 else 0.25))
+			continue
+		var target_scale := 0.5
+		if spr.texture != null and spr.texture.get_width() > 0:
+			target_scale = float(fx.r) / float(spr.texture.get_width())
+		var sc := lerpf(target_scale * 0.3, target_scale, k)
+		spr.scale = Vector2(sc, sc)
+		spr.modulate.a = 0.9 * (1.0 - k)
+		if k >= 1.0:
+			_fx_nodes.erase(fx)
+			spr.queue_free()
 
 ## Client-side audio cues derived from snapshot edges (the host plays its own
 ## sounds directly from the simulation).
@@ -1783,7 +1871,14 @@ func _physics_process(delta: float) -> void:
 		return
 	_host_tick(delta)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_proj_time += delta
+	if client_mode:
+		_step_fx(delta)
+	if Input.is_action_just_pressed("toggle_mute"):
+		var now_muted := Audio.toggle_mute()
+		if hud != null:
+			hud.toast("Sound off (press M to unmute)" if now_muted else "Sound on")
 	if not get_tree().paused:
 		_local_menu_and_prompt()
 		if hud != null and hud.is_victory_visible():

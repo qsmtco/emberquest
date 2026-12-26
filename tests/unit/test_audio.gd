@@ -29,6 +29,19 @@ func test_music_tracks_loop() -> void:
 		assert_int(w.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
 		assert_int(w.loop_end).is_equal(int(round(w.get_length() * float(w.mix_rate))))
 
+func test_mute_toggle_persists() -> void:
+	Audio.set_muted(false)
+	assert_bool(Audio.is_muted()).is_false()
+	assert_bool(AudioServer.is_bus_mute(0)).is_false()
+	assert_bool(Audio.toggle_mute()).is_true()
+	assert_bool(Audio.is_muted()).is_true()
+	assert_bool(AudioServer.is_bus_mute(0)).is_true()
+	var cf := ConfigFile.new()
+	assert_int(cf.load("user://settings.cfg")).is_equal(OK)
+	assert_bool(bool(cf.get_value("audio", "muted", false))).is_true()
+	assert_bool(Audio.toggle_mute()).is_false()
+	assert_bool(AudioServer.is_bus_mute(0)).is_false()
+
 func test_play_music_and_sfx_switch() -> void:
 	Audio.stop_music()
 	assert_str(Audio.current_music).is_equal("")
