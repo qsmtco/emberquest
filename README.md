@@ -14,14 +14,14 @@ divided among the party; quests are self-contained plugin folders.
 |---|---|
 | M0 toolchain + skeleton | done |
 | M1 online foundation + solo slice | done — lobby, ENet host/join, dedicated `--server`, Tiled-JSON room, hero + sword, slimes, hearts, HUD, pause |
-| M2 party / toolkit / revival | next |
-| M3 quest system + validator | not started |
+| M2 party / toolkit / revival | done — divided toolkit + shrine swap, party points, ghost death + hold-interact revive + ping, pressure plate → gate, heart drops, enemy scaling, compact snapshots |
+| M3 quest system + validator | next |
 | M4 quest 01 content | not started |
 | M5 art + audio pass | not started |
 | M6 online hardening | not started |
 | M7 exports | not started |
 
-## Play the M1 slice
+## Play (M2 slice)
 
 ```bash
 # lobby: pick a name, Host game or Join game (Host listens on UDP 7930)
@@ -37,12 +37,30 @@ godot --path . -- --host --port 7930 --name Hostie
 godot --path . -- --join 192.168.1.20:7930 --name Guest
 ```
 
-Controls: arrows / WASD move · Space / Z / J attack · Esc / P pause (solo only).
-Up to 4 clients; party colours are green / red / blue / purple (slots 0–3).
-M1 room: the sandbox clearing in `src/world/dev-room.tmj` with 3 slimes.
+Controls: arrows / WASD move · Space / Z / J attack · **E / X interact**
+(hold near a downed teammate to revive them, press at the shrine for the tool
+swap menu) · Esc / P pause (solo only). As a ghost: move around and press
+Space to ping.
+
+Rules in the sandbox room (`src/world/dev-room.tmj`):
+
+- Party of 1–4 (green / red / blue / purple, slots 0–3). The toolkit splits by
+  party size (`src/core/config.json → toolkit`): 1 = all six tools · 2 = 3
+  each · 3 = 2 each · 4 = [bow, boomerang] [bombs, hammer] [hookshot]
+  [lantern]. Everyone keeps the sword. Change it when the party changes.
+- The **shrine** (flame pedestal, right side) lets two players swap tools:
+  stand at it, press E, pick partner / your tool / their tool with the
+  arrows, Attack to swap.
+- Party **points** (start 30, +5 per slime) pay for revives: base 40, +10 per
+  revive done. Downed players become ghosts; a living teammate holds E next
+  to the ghost for 1 s to revive them (needs enough points).
+- The **pressure plate** north of the spawn opens the **gate** on the path
+  while someone stands on it — one player holds it, another walks through.
+- Slimes drop hearts (heal 1); enemy count and HP scale with party size; the
+  sandbox respawns a wave a few seconds after it is cleared.
 
 ## Tests
 
 ```bash
-tools/run_tests.sh      # headless gate: gdUnit4 suites (12) + quest validator
+tools/run_tests.sh      # headless gate: gdUnit4 suites (34 tests) + quest validator
 ```

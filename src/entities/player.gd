@@ -1,18 +1,21 @@
 class_name Player
 extends CharacterBody2D
-## One hero. On the host it is simulated (reads intent_move / intent_attack and
-## runs the rules); on clients it is a replica fed by snapshots.
+## One hero. On the host it is simulated (reads intent_move / intent_attack /
+## intent_interact and runs the rules); on clients it is a replica fed by
+## snapshots. Dead players become ghosts: they drift around, can ping, take no
+## damage, and are revived in place when a living teammate holds interact
+## next to them (the host charges the party's shared points).
 
 const SPEED := 92.0
 const ATTACK_TIME := 0.18
 const ATTACK_COOLDOWN := 0.34
-const INVULN_TIME := 1.0
-const RESPAWN_TIME := 1.5
 const ATTACK_REACH := 22.0
 const ATTACK_HIT_RADIUS := 22.0
 const SWORD_ROW := 3  # attack column in the hero sheet
+const PING_FPS := 30.0
 
 const HERO_TEX := "res://assets/sprites/heroes/hero.png"
+const PING_TEX := "res://assets/sprites/world/ping.png"
 
 var peer_id: int = 0
 var slot: int = 0
@@ -21,24 +24,29 @@ var color: Color = Color.WHITE
 var max_hp: int = 3
 var hp: int = 3
 var facing: int = 0            # 0 down, 1 left, 2 right, 3 up
-var state: String = "idle"     # idle | walk | attack
+var state: String = "idle"     # idle | walk | attack  (dead players: "ghost")
 var attack_t: float = 0.0
 var attack_cd: float = 0.0
 var invuln: float = 0.0
 var dead: bool = false
-var respawn_t: float = 0.0
 var is_simulated: bool = true
 var intent_move: Vector2 = Vector2.ZERO
-var intent_attack: bool = false  # edge: consumed on the next physics frame
+var intent_attack: bool = false    # edge: consumed on the next physics frame
+var intent_interact: bool = false  # held state
+var tools: Array[String] = []
+var revive_progress: float = 0.0   # 0..1 while a teammate revives this ghost
+var ping_t: float = 0.0            # seconds left on this ghost's ping marker
 var spawn_point: Vector2 = Vector2.ZERO
 var walk_t: float = 0.0
 var net_target: Vector2 = Vector2.ZERO  # replica interpolation target
 
 var _sprite: Sprite2D
 var _label: Label
+var _ping: Sprite2D
 
 signal died(player: Player)
 signal swung(player: Player, facing: int)
+signal pinged(player: Player)
 
 static func facing_from_move(mv: Vector2) -> int:
 	if absf(mv.x) > absf(mv.y):
@@ -75,6 +83,12 @@ func _init() -> void:
 	_label.add_theme_font_size_override("font_size", 8)
 	add_child(_label)
 
+	_ping = Sprite2D.new()
+	_ping.texture = load(PING_TEX) as Texture2D
+	_ping.position = Vector2(0, -52)
+	_ping.visible = false
+	add_child(_ping)
+
 func setup(p_peer_id: int, p_slot: int, p_name: String, p_color: Color) -> void:
 	peer_id = p_peer_id
 	slot = p_slot
@@ -87,18 +101,19 @@ func set_display_name(n: String) -> void:
 	if _label != null:
 		_label.text = n
 
-func _physics_process(delta: float) -> void:
+func age_timers(delta: float) -> void:
 	if attack_cd > 0.0:
 		attack_cd = maxf(0.0, attack_cd - delta)
 	if invuln > 0.0:
 		invuln = maxf(0.0, invuln - delta)
+	if ping_t > 0.0:
+		ping_t = maxf(0.0, ping_t - delta)
+
+func _physics_process(delta: float) -> void:
+	age_timers(delta)
+
 	if dead:
-		respawn_t -= delta
-		if respawn_t <= 0.0:
-			revive()
-		else:
-			velocity = Vector2.ZERO
-		update_visual()
+		_process_ghost(delta)
 		return
 
 	if attack_t > 0.0:
@@ -112,20 +127,36 @@ func _physics_process(delta: float) -> void:
 		update_visual()
 		return
 
+	if intent_attack:
+		intent_attack = false
+		if attack_cd <= 0.0 and attack_t <= 0.0:
+			_start_attack()
+	var mv := intent_move
+	var in_attack := attack_t > 0.0
+	velocity = mv * (SPEED * (0.4 if in_attack else 1.0))
+	if mv.length() > 0.05:
+		facing = facing_from_move(mv)
+	move_and_slide()
+	walk_t += delta
+	if state != "attack":
+		state = "walk" if mv.length() > 0.05 else "idle"
+	update_visual()
+
+func _process_ghost(_delta: float) -> void:
+	state = "ghost"
 	if is_simulated:
+		var gmv := intent_move
+		var speed := SPEED * Config.num("player", "ghost_speed_mult", 0.7)
+		velocity = gmv * speed
+		if gmv.length() > 0.05:
+			facing = facing_from_move(gmv)
+		move_and_slide()
 		if intent_attack:
 			intent_attack = false
-			if attack_cd <= 0.0 and attack_t <= 0.0:
-				_start_attack()
-		var mv := intent_move
-		var in_attack := attack_t > 0.0
-		velocity = mv * (SPEED * (0.4 if in_attack else 1.0))
-		if mv.length() > 0.05:
-			facing = facing_from_move(mv)
-		move_and_slide()
-		walk_t += delta
-		if state != "attack":
-			state = "walk" if mv.length() > 0.05 else "idle"
+			ping_t = Config.num("player", "ping_frames", 90.0) / PING_FPS
+			pinged.emit(self)
+	else:
+		position = position.lerp(net_target, minf(1.0, 14.0 * _delta))
 	update_visual()
 
 func _start_attack() -> void:
@@ -144,25 +175,26 @@ func take_damage(amount: int) -> bool:
 	if dead or invuln > 0.0 or not is_simulated:
 		return false
 	hp = maxi(0, hp - amount)
-	invuln = INVULN_TIME
+	invuln = Config.num("player", "invuln_time", 1.0)
 	if hp == 0:
 		dead = true
-		state = "idle"
+		state = "ghost"
 		attack_t = 0.0
+		revive_progress = 0.0
 		velocity = Vector2.ZERO
-		respawn_t = RESPAWN_TIME
 		died.emit(self)
 	return true
 
+## Host: bring the ghost back in place (paid for by GameWorld).
 func revive() -> void:
 	dead = false
 	hp = max_hp
-	invuln = 1.0
+	invuln = Config.num("player", "revive_invuln", 2.0)
 	state = "idle"
 	attack_t = 0.0
 	attack_cd = 0.0
+	revive_progress = 0.0
 	velocity = Vector2.ZERO
-	position = spawn_point
 
 func update_visual() -> void:
 	if _sprite == null:
@@ -173,28 +205,39 @@ func update_visual() -> void:
 	elif state == "walk" and not dead:
 		col = 1 if int(walk_t * 7.0) % 2 == 0 else 2
 	_sprite.frame = facing * 4 + col
-	_sprite.flip_h = false
 	var mod := color
 	if dead:
-		mod.a = 0.35
+		mod.a = 0.4
 	elif invuln > 0.0 and int(invuln * 14.0) % 2 == 0:
 		mod = Color(1, 1, 1, 0.9)
 	_sprite.modulate = mod
+	_ping.visible = dead and ping_t > 0.0
+	if _label != null:
+		_label.modulate = Color(1, 1, 1, 0.45 if dead else 1.0)
 
-## Host → client state packet.
+## Host -> client state packet.
 func snapshot() -> Dictionary:
 	return {
 		"p": peer_id, "x": position.x, "y": position.y, "d": facing,
 		"s": state, "hp": hp, "mhp": max_hp, "dead": dead,
+		"t": tools.duplicate(), "rv": snappedf(revive_progress, 0.01),
+		"pg": snappedf(ping_t, 0.1),
 	}
 
 ## Client replica: apply an authoritative packet.
 func net_apply(d: Dictionary) -> void:
 	net_target = Vector2(float(d.get("x", position.x)), float(d.get("y", position.y)))
 	if position.distance_to(net_target) > 64.0:
-		position = net_target  # hard snap after a teleport/respawn
+		position = net_target  # hard snap after a revive/teleport
 	facing = int(d.get("d", facing))
 	state = str(d.get("s", state))
 	hp = int(d.get("hp", hp))
 	max_hp = int(d.get("mhp", max_hp))
 	dead = bool(d.get("dead", dead))
+	revive_progress = float(d.get("rv", revive_progress))
+	ping_t = float(d.get("pg", ping_t))
+	var t_v: Variant = d.get("t", null)
+	if typeof(t_v) == TYPE_ARRAY:
+		tools.clear()
+		for x in (t_v as Array):
+			tools.append(str(x))

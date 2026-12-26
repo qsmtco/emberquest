@@ -1,0 +1,44 @@
+{
+  "player": {
+    "max_hp": 3,
+    "invuln_time": 1.0,
+    "revive_invuln": 2.0,
+    "ghost_speed_mult": 0.7,
+    "revive_hold_time": 1.0,
+    "revive_radius": 28.0,
+    "ping_frames": 90,
+    "shrine_radius": 26.0
+  },
+  "points": {
+    "start": 30,
+    "revive_base": 40,
+    "revive_step": 10,
+    "earn": {
+      "slime": 5,
+      "skeleton": 10,
+      "secret": 25,
+      "room_clear": 10,
+      "objective": 20
+    }
+  },
+  "enemy_scaling": {
+    "count_per_extra_player": 0.35,
+    "hp_per_extra_player": 0.25
+  },
+  "drops": {
+    "slime": "heart",
+    "heart_heal": 1
+  },
+  "sandbox": {
+    "respawn_after_s": 5.0
+  },
+  "toolkit": {
+    "tools": ["bow", "bombs", "hookshot", "boomerang", "hammer", "lantern"],
+    "by_party_size": {
+      "1": [["bow", "bombs", "hookshot", "boomerang", "hammer", "lantern"]],
+      "2": [["bow", "lantern", "boomerang"], ["bombs", "hookshot", "hammer"]],
+      "3": [["bow", "bombs"], ["hookshot", "lantern"], ["boomerang", "hammer"]],
+      "4": [["bow", "boomerang"], ["bombs", "hammer"], ["hookshot"], ["lantern"]]
+    }
+  }
+}

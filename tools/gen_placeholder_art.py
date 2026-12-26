@@ -213,6 +213,51 @@ def _heart(fill_ratio: float) -> Image.Image:
     return img
 
 
+def _world_sprites(out_dir: Path) -> None:
+    """gate, pressure plate (2 frames), shrine, ping marker."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # gate 32x32: barred wooden gate (drawn closed; hidden while open)
+    g = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(g)
+    wood = (138, 92, 48, 255)
+    dark = (58, 40, 24, 255)
+    iron = (150, 156, 168, 255)
+    d.rectangle((0, 0, 31, 31), fill=dark)
+    for x in (3, 9, 15, 21, 27):
+        d.rectangle((x, 2, x + 3, 29), fill=wood)
+    d.rectangle((0, 12, 31, 15), fill=iron)
+    d.rectangle((0, 24, 31, 27), fill=iron)
+    g.save(out_dir / "gate.png")
+
+    # pressure plate 64x32: [0] up, [1] pressed
+    pl = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(pl)
+    for i in range(2):
+        ox = i * 32
+        d.ellipse((ox + 4, 8, ox + 27, 27), fill=(96, 90, 84, 255), outline=(40, 36, 32, 255))
+        if i == 0:
+            d.ellipse((ox + 8, 11, ox + 23, 23), fill=(158, 150, 138, 255), outline=(70, 64, 58, 255))
+        else:
+            d.ellipse((ox + 8, 13, ox + 23, 24), fill=(104, 176, 96, 255), outline=(50, 90, 46, 255))
+    pl.save(out_dir / "plate.png")
+
+    # shrine 32x32: pedestal + ember flame
+    s = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(s)
+    d.rectangle((8, 20, 23, 28), fill=(120, 112, 104, 255), outline=(48, 42, 38, 255))
+    d.rectangle((11, 15, 20, 20), fill=(140, 132, 122, 255), outline=(48, 42, 38, 255))
+    d.polygon([(16, 2), (21, 11), (16, 15), (11, 11)], fill=(255, 138, 60, 255))
+    d.polygon([(16, 7), (18.5, 12), (16, 14), (13.5, 12)], fill=(255, 224, 102, 255))
+    s.save(out_dir / "shrine.png")
+
+    # ping marker 16x16: "!"
+    pm = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(pm)
+    d.rectangle((6, 1, 9, 9), fill=(255, 224, 102, 255), outline=(60, 44, 12, 255))
+    d.rectangle((6, 12, 9, 15), fill=(255, 224, 102, 255), outline=(60, 44, 12, 255))
+    pm.save(out_dir / "ping.png")
+
+
 def main() -> None:
     ts_dir = ROOT / "assets" / "tilesets"
     ts_dir.mkdir(parents=True, exist_ok=True)
@@ -251,8 +296,11 @@ def main() -> None:
     _heart(0.5).save(hud_dir / "heart_half.png")
     _heart(0.0).save(hud_dir / "heart_empty.png")
 
+    _world_sprites(ROOT / "assets" / "sprites" / "world")
+
     print("placeholder art written:")
-    for p in sorted(list(ts_dir.glob("*")) + list(hero_dir.glob("*")) + list(en_dir.glob("*")) + list(hud_dir.glob("*"))):
+    world_dir = ROOT / "assets" / "sprites" / "world"
+    for p in sorted(list(ts_dir.glob("*")) + list(hero_dir.glob("*")) + list(en_dir.glob("*")) + list(hud_dir.glob("*")) + list(world_dir.glob("*"))):
         print("  ", p.relative_to(ROOT), Image.open(p).size if p.suffix == ".png" else "")
 
 

@@ -11,7 +11,8 @@ extends Node
 ##   host → all     _snap_rpc(snap)             unreliable world state @ ~30 Hz
 
 const DEFAULT_PORT := 7930
-const MAX_CLIENTS := 4
+const MAX_CLIENTS := 4   # ENet peers the server accepts
+const MAX_PARTY := 4     # total players incl. a non-dedicated host
 const COLORS: Array[Color] = [
 	Color("#5ce15c"), Color("#ff6a5c"), Color("#5c9cff"), Color("#c86bff"),
 ]
@@ -121,8 +122,7 @@ func _hello_rpc(player_name: String) -> void:
 	if mode != Mode.HOST:
 		return
 	var id := multiplayer.get_remote_sender_id()
-	var cap := MAX_CLIENTS + (0 if dedicated else 1)
-	if roster.size() >= cap:
+	if roster.size() >= MAX_PARTY:
 		_kick_rpc.rpc_id(id, "lobby full")
 		return
 	roster[id] = {"name": _clean_name(player_name), "slot": _free_slot()}
@@ -192,11 +192,15 @@ static func _clean_name(n: String) -> String:
 		s = "Hero"
 	return s.substr(0, 16)
 
-func _free_slot() -> int:
+## Lowest unused slot in 0..MAX_CLIENTS (pure — unit tested).
+static func free_slot(p_roster: Dictionary) -> int:
 	var used := {}
-	for pid in roster:
-		used[int(roster[pid].slot)] = true
-	for i in MAX_CLIENTS + 1:
+	for pid in p_roster:
+		used[int(p_roster[pid].slot)] = true
+	for i in MAX_PARTY:
 		if not used.has(i):
 			return i
-	return roster.size() % COLORS.size()
+	return p_roster.size() % COLORS.size()
+
+func _free_slot() -> int:
+	return free_slot(roster)

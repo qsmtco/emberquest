@@ -27,7 +27,8 @@ func test_server_accepts_client_and_sends_snapshots() -> void:
 		state.snaps += 1
 		state.last = snap
 		if state.me_snap == null:
-			for pd in (snap.get("players", []) as Array):
+			for raw in (snap.get("pl", []) as Array):
+				var pd: Dictionary = SnapCodec.decode_player(raw as Array)
 				if int(pd.get("p", 0)) == Net.local_peer_id:
 					state.me_snap = snap
 	var on_disc := func(_reason): state.failed = "disconnected"
@@ -66,9 +67,9 @@ func test_server_accepts_client_and_sends_snapshots() -> void:
 	assert_object(state.me_snap).is_not_null()
 	var snap: Dictionary = state.me_snap
 	assert_str(str(snap.get("room", ""))).is_equal("res://src/world/dev-room.tmj")
-	assert_int((snap.get("players", []) as Array).size()).is_equal(1)
-	assert_int((snap.get("slimes", []) as Array).size()).is_equal(3)
-	var me: Dictionary = (snap.get("players", []) as Array)[0]
+	assert_int((snap.get("pl", []) as Array).size()).is_equal(1)
+	assert_int((snap.get("sl", []) as Array).size()).is_equal(3)
+	var me: Dictionary = SnapCodec.decode_player((snap.get("pl", []) as Array)[0] as Array)
 	assert_int(int(me.get("p", 0))).is_equal(my_pid)
 
 	# move right: the host must simulate us and report a larger x
@@ -79,7 +80,8 @@ func test_server_accepts_client_and_sends_snapshots() -> void:
 	while Time.get_ticks_msec() < sd and x1 <= x0 + 8.0:
 		await get_tree().process_frame
 		if state.last != null:
-			for pd in (state.last.get("players", []) as Array):
+			for raw in (state.last.get("pl", []) as Array):
+				var pd: Dictionary = SnapCodec.decode_player(raw as Array)
 				if int(pd.get("p", 0)) == my_pid:
 					x1 = float(pd.get("x", x1))
 	assert_float(x1).is_greater(x0 + 8.0)

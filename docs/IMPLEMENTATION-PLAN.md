@@ -133,7 +133,7 @@ self-contained; delete it and the game boots, validates and plays without it.
 | 1 | yes | full kit (bow, bombs, hookshot, boomerang, hammer, lantern) |
 | 2 | yes | player 0: bow + lantern · player 1: bombs + hookshot (+ boomerang/hammer split later) |
 | 3 | yes | 2 tools each (bow+bombs · hookshot+lantern · boomerang+hammer) |
-| 4 | yes | bow · bombs · hookshot · lantern (hammer/boomerang granted by quest 01 treasure) |
+| 4 | yes | [bow, boomerang] · [bombs, hammer] · [hookshot] · [lantern] — all six tools stay in play (every quest solvable at any party size) |
 
 Swapping happens at `save_shrine` nodes (village shrine + dungeon save
 points): open a small UI listing this player's tools in the party pool.
@@ -480,3 +480,40 @@ Headless notes: no window/audio (`--headless --audio-driver Dummy`), use
   - Known M1 simplifications: no ghost/points revival yet (M2), death =
     1.5 s respawn; no interpolation beyond replica lerp; no prediction;
     pause only when alone; tool pickups/toolkit not in yet (M2).
+
+- **M2 done**: party / toolkit / revival.
+  - **Rules modules**: `src/core/config.json` + `Config`; `Toolkit` (split,
+    tools_for, apply_swap, valid_distribution, sort_tools); `Balance` (earn
+    table, start points 30, revive cost 40 + 10·n, enemy count/hp scaling).
+    The 4-player split is [bow, boomerang] [bombs, hammer] [hookshot]
+    [lantern] so all six tools are always in the party (the M3 reachability
+    validator requires every quest solvable at any party size). `Net.MAX_PARTY`
+    = 4 including a non-dedicated host.
+  - **Player**: ghost state (drifts at 70 % speed, pings with a marker,
+    takes no damage), `tools` list, revive in place with 2 s invulnerability,
+    `intent_interact` held state.
+  - **World**: `Gate` + `PressurePlate` (tag-linked; a plate opens its gate
+    while a living player stands on it), `Pickup` (slime → heart, +1 hp),
+    `Shrine` + swap menu (rows: partner / you give / you get; Attack swaps;
+    host validates both alive + requester at a shrine + real tool holders),
+    party points (start 30, +5/slime, revives cost 40 + 10 each), revive =
+    hold interact 1.0 s within 28 px, enemy count scaling (3→4/5/6 for
+    1/2/3/4 players) and hp scaling, dev-room sandbox wave respawn after 5 s.
+  - **Wire**: snapshots re-encoded compact — `SnapCodec` arrays of 32-bit
+    ints (x10 fixed-point positions) — a 2-player snapshot dropped from
+    1423 B (over the ENet MTU → fragmentation warning) to a few hundred B.
+    New snapshot fields: per-player tools / revive progress / ping, gates,
+    plates, pickups, pts, revives.
+  - **Tests (34 total, +22)**: unit `test_toolkit`, `test_balance`,
+    `test_party`; integration `test_host_sim` (in-process host + fake peers
+    via `Net.roster` + `roster_changed` + `intent_received.emit`: toolkit
+    rebalance, enemy scaling, plate→gate open/close, ghost revive costing
+    points, revive refused when broke, ghost ping marker, shrine swap
+    accept/refuse, heart drop heal) and `test_net_two_clients` (dedicated
+    server + probe subprocess + in-test client: both move, 3/3 toolkit split
+    in snapshots, plate→gate observed by both clients via the probe's JSON
+    summary). `test_net_handshake` and the map-loader test updated for the
+    compact snapshot + new dev-room objects.
+  - **Verified visually**: `ember-m2-host.png` (tool text in HUD rows,
+    `PTS 30 revive 40` top-right, 4 slimes at 2 players, Guest blocked at the
+    closed gate, shrine flame, plate by the spawn).

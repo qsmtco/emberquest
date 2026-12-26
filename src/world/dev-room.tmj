@@ -844,6 +844,68 @@
        "value": "core:slime"
       }
      ]
+    },
+    {
+     "id": 5,
+     "name": "plate-a",
+     "type": "switch",
+     "x": 336,
+     "y": 176,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "floor"
+      },
+      {
+       "name": "tag",
+       "type": "string",
+       "value": "gate-a"
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "gate-a",
+     "type": "gate",
+     "x": 432,
+     "y": 208,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "tag",
+       "type": "string",
+       "value": "gate-a"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "shrine-a",
+     "type": "shrine",
+     "x": 560,
+     "y": 176,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "id",
+       "type": "string",
+       "value": "shrine-a"
+      }
+     ]
     }
    ],
    "x": 0,
@@ -853,7 +915,7 @@
   }
  ],
  "nextlayerid": 5,
- "nextobjectid": 5,
+ "nextobjectid": 8,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.0",

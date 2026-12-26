@@ -25,6 +25,7 @@ func test_loads_dev_room_layers_and_objects() -> void:
 
 	var spawns: Array = []
 	var enemies: Array = []
+	var others := {}
 	for o_v in map.objects:
 		var o: Dictionary = o_v
 		match str(o.type):
@@ -32,11 +33,21 @@ func test_loads_dev_room_layers_and_objects() -> void:
 				spawns.append(o)
 			"enemy":
 				enemies.append(o)
+			_:
+				others[str(o.type)] = o
 	assert_int(spawns.size()).is_equal(1)
 	assert_str(str(spawns[0].props.get("tag", ""))).is_equal("start")
 	assert_vector(Vector2(spawns[0].x, spawns[0].y)).is_equal(Vector2(336, 208))
 	assert_int(enemies.size()).is_equal(3)
 	assert_str(str(enemies[0].props.get("kind", ""))).is_equal("core:slime")
+	# M2 props: a plate linked to a gate by tag, plus a shrine
+	assert_bool(others.has("switch")).is_true()
+	assert_bool(others.has("gate")).is_true()
+	assert_bool(others.has("shrine")).is_true()
+	assert_str(str(others["switch"].props.get("tag", ""))).is_equal("gate-a")
+	assert_str(str(others["gate"].props.get("tag", ""))).is_equal("gate-a")
+	assert_vector(Vector2(others["switch"].x, others["switch"].y)).is_equal(Vector2(336, 176))
+	assert_vector(Vector2(others["shrine"].x, others["shrine"].y)).is_equal(Vector2(560, 176))
 	for l in layers.values():
 		(l as Node).free()
 

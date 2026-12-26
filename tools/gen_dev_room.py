@@ -37,6 +37,9 @@ OBJECTS = [
     ("enemy", "slime-1", 4, 3, [("kind", "core:slime")]),
     ("enemy", "slime-2", 15, 4, [("kind", "core:slime")]),
     ("enemy", "slime-3", 14, 9, [("kind", "core:slime")]),
+    ("switch", "plate-a", 10, 5, [("kind", "floor"), ("tag", "gate-a")]),
+    ("gate", "gate-a", 13, 6, [("tag", "gate-a")]),
+    ("shrine", "shrine-a", 17, 5, [("id", "shrine-a")]),
 ]
 
 
