@@ -118,6 +118,25 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	assert_int(world.points).is_equal(Balance.start_points())
 	var points0 := world.points
 
+	# ── clearing: prompt near the Elder, talk (E), advance his dialogue, met-elder flag ──
+	var elder: Dictionary = world.npcs.get("elder", {})
+	assert_bool(elder.has("name")).is_true()
+	assert_str(str(elder.get("name", ""))).is_equal("Elder")
+	var npc_talker: Player = _players[0]
+	npc_talker.position = (elder.pos as Vector2) + Vector2(0, 8)
+	await _wait_physics(1)
+	assert_str(world._make_prompt(npc_talker)).is_equal("Press E to talk to Elder")
+	_intent(npc_talker, {"e": true})
+	await _wait_physics(3)
+	assert_bool(world.dialogue_text().begins_with("Elder: ")).is_true()
+	assert_bool(q.get_flag("met-elder")).is_true()
+	var dlg_lines := 4
+	for i in dlg_lines:
+		_intent(npc_talker, {"a": true})
+		await _wait_physics(2)
+	assert_str(world.dialogue_text()).is_equal("")   # closed after the last line
+	assert_bool(world.keys == 0 and world.dialogue_text() == "").is_true()
+
 	# ── overworld → dungeon-entry through the cliff door ──
 	await _enter_door("to-dungeon", "dungeon-entry.tmj")
 	assert_bool(q.obj_done[0]).is_true()          # enter-dungeon

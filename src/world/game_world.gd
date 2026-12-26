@@ -260,7 +260,7 @@ func _build_props() -> void:
 		npc.setup(nid, str(o8.props.get("name", nid.capitalize())), str(o8.props.get("dialogue", "")))
 		_add_prop(npc, Vector2(o8.x, o8.y))
 		npcs[str(o8.name)] = {
-			"node": npc, "id": nid, "dialogue": npc.dialogue_id,
+			"node": npc, "id": nid, "name": npc.npc_name, "dialogue": npc.dialogue_id,
 			"pos": Vector2(o8.x, o8.y),
 		}
 	for o_v in room.objects_of("door"):
