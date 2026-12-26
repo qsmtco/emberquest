@@ -15,9 +15,12 @@ var _shrine_bg: ColorRect
 var _shrine_label: Label
 var _pause: ColorRect
 var _quest: Label
+var _quest_bg: ColorRect
 var _tool: Label
 var _dialogue_bg: ColorRect
 var _dialogue_label: Label
+var _victory: ColorRect
+var _victory_title: Label
 var _dialogue_sig: String = ""
 var _sig: String = ""
 var _shrine_sig: String = ""
@@ -37,6 +40,13 @@ func _ready() -> void:
 	_rows.add_theme_constant_override("separation", 2)
 	add_child(_rows)
 
+	var pts_bg := ColorRect.new()
+	pts_bg.name = "PointsBg"
+	pts_bg.color = Color(0, 0, 0, 0.38)
+	pts_bg.position = Vector2(420, 5)
+	pts_bg.size = Vector2(216, 16)
+	add_child(pts_bg)
+
 	_points = Label.new()
 	_points.name = "Points"
 	_points.position = Vector2(432, 8)
@@ -45,6 +55,14 @@ func _ready() -> void:
 	_points.add_theme_font_size_override("font_size", 10)
 	_points.add_theme_color_override("font_color", Color("#ffe066"))
 	add_child(_points)
+
+	_quest_bg = ColorRect.new()
+	_quest_bg.name = "QuestBg"
+	_quest_bg.color = Color(0, 0, 0, 0.42)
+	_quest_bg.position = Vector2(344, 21)
+	_quest_bg.size = Vector2(292, 78)
+	_quest_bg.visible = false
+	add_child(_quest_bg)
 
 	_quest = Label.new()
 	_quest.name = "Quest"
@@ -125,6 +143,66 @@ func _ready() -> void:
 	pl.add_theme_color_override("font_color", Color("#ffb347"))
 	_pause.add_child(pl)
 
+	# end-of-quest overlay (drawn above everything else)
+	_victory = ColorRect.new()
+	_victory.name = "VictoryOverlay"
+	_victory.color = Color(0.03, 0.02, 0.02, 0.66)
+	_victory.position = Vector2.ZERO
+	_victory.size = Vector2(640, 360)
+	_victory.visible = false
+	add_child(_victory)
+	var v_border := ColorRect.new()
+	v_border.color = Color(0.62, 0.44, 0.16, 1.0)
+	v_border.position = Vector2(104, 92)
+	v_border.size = Vector2(432, 172)
+	_victory.add_child(v_border)
+	var v_panel := ColorRect.new()
+	v_panel.color = Color(0.085, 0.066, 0.06, 0.98)
+	v_panel.position = Vector2(107, 95)
+	v_panel.size = Vector2(426, 166)
+	_victory.add_child(v_panel)
+	var v_big := Label.new()
+	v_big.name = "VictoryBig"
+	v_big.text = "QUEST COMPLETE"
+	v_big.position = Vector2(107, 108)
+	v_big.size = Vector2(426, 32)
+	v_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v_big.add_theme_font_size_override("font_size", 22)
+	v_big.add_theme_color_override("font_color", Color("#ffd24a"))
+	_victory.add_child(v_big)
+	var v_flame := ColorRect.new()
+	v_flame.color = Color(0.62, 0.44, 0.16, 1.0)
+	v_flame.position = Vector2(269, 146)
+	v_flame.size = Vector2(102, 2)
+	_victory.add_child(v_flame)
+	_victory_title = Label.new()
+	_victory_title.name = "VictoryTitle"
+	_victory_title.position = Vector2(107, 156)
+	_victory_title.size = Vector2(426, 24)
+	_victory_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_title.add_theme_font_size_override("font_size", 14)
+	_victory_title.add_theme_color_override("font_color", Color("#f6ecd8"))
+	_victory.add_child(_victory_title)
+	var v_sub := Label.new()
+	v_sub.name = "VictorySub"
+	v_sub.text = "Thanks for playing!   Press E or Space to continue"
+	v_sub.position = Vector2(107, 224)
+	v_sub.size = Vector2(426, 16)
+	v_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v_sub.add_theme_font_size_override("font_size", 8)
+	v_sub.add_theme_color_override("font_color", Color("#c9b8a6"))
+	_victory.add_child(v_sub)
+
+func show_victory(title: String) -> void:
+	_victory_title.text = title
+	_victory.visible = true
+
+func hide_victory() -> void:
+	_victory.visible = false
+
+func is_victory_visible() -> bool:
+	return _victory.visible
+
 func toast(text: String) -> void:
 	_toast.text = text
 
@@ -148,6 +226,7 @@ func set_quest(lines: Array[String]) -> void:
 		return
 	_quest_sig = key
 	_quest.visible = not lines.is_empty()
+	_quest_bg.visible = _quest.visible
 	_quest.text = key
 
 func set_tool(text: String) -> void:

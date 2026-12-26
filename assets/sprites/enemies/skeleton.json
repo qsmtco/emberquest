@@ -1,0 +1,9 @@
+{
+  "frame_size": 32,
+  "columns": 2,
+  "rows": 1,
+  "frames": [
+    "idle",
+    "rattle"
+  ]
+}

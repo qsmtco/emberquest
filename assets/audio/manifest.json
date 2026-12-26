@@ -1,0 +1,33 @@
+{
+  "sfx": [
+    "arrow",
+    "bomb_drop",
+    "chest",
+    "crystal",
+    "death",
+    "dialogue",
+    "door",
+    "enemy_die",
+    "explosion",
+    "gate",
+    "hit",
+    "hookshot",
+    "hurt",
+    "key",
+    "objective",
+    "pickup",
+    "ping",
+    "point",
+    "quest_complete",
+    "revive",
+    "swing",
+    "tool_cycle",
+    "unlock"
+  ],
+  "music": [
+    "dungeon",
+    "menu",
+    "overworld"
+  ],
+  "sample_rate": 22050
+}

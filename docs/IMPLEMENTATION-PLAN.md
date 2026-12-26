@@ -622,3 +622,54 @@ Headless notes: no window/audio (`--headless --audio-driver Dummy`), use
     01 boot (clearing map, 4 enemies incl. pigs, 6 objectives) and the demo
     quest run via `--quest 00-demo-quest`.
   - Verified visually: `ember-m4-quest01.png`.
+
+- **M5 done**: art + audio pass.
+  - **Art** (`tools/gen_placeholder_art.py`, same output layout as before):
+    richer 8-tile tileset (textured grass/tufts, flowers, pebbles, ripples,
+    slab paving, beveled bricks, cracked dungeon flagstones, heavy dungeon
+    blocks), new 4×4 hero sheet (bob/step walk frames, shield, boots, hair,
+    sword + slash arcs on attack, back view for "up"), slime (gloss, eyes,
+    squash), skeleton (skull, ribs, ember eye sockets, rattle), pig (snout,
+    ears, tail, trot), all world props (iron-banded gate, ember pressure
+    plate, layered shrine flame, runed door, chest closed/open with shine,
+    mossy cracked rock, 3-facet crystal dim/lit, riveted hook ring + claw,
+    leafy bush, Elder with hat/beard/glowing staff, cage bars / freed dragon,
+    planks, arrow/bomb/boomerang, hearts with gloss), the lantern light and
+    the quest baby dragon. New `assets/branding/logo.png` (pixel "EMBER QUEST"
+    wordmark + ember flame) shown on the title screen (Label fallback when
+    missing). HUD got dark backdrops behind the PTS line and quest tracker and
+    a full-screen **QUEST COMPLETE** victory overlay (title + "Press E or
+    Space to continue"), dismissed locally by E/Space.
+  - **Audio** (`tools/gen_audio.py`, stdlib `wave`/math chiptune synth):
+    26 SFX (swing, hit, enemy_die, hurt, death, ping, pickup, point,
+    tool_cycle, arrow, bomb_drop, explosion, hookshot, crystal, gate, unlock,
+    chest, key, door, revive, dialogue, objective, quest_complete) and 3
+    seamless loops (menu G-major 100 bpm, overworld C-major 120 bpm, dungeon
+    A-minor 96 bpm) + `assets/audio/manifest.json`. New `Audio` autoload
+    (Music/SFX buses, 10-voice SFX pool, looping WAVs via LOOP_FORWARD with
+    loop_end = length·mix_rate, volume setters).
+  - **Wiring**: boot plays `menu` music; `_load_room` picks the track from the
+    manifest map kind (`dungeon`/`overworld`, path fallback); host sim plays
+    SFX from Player/GameWorld events (swing, hurt/death, hit/kill, pickups,
+    gates/unlock/bridge, crystal latch, explosion, projectiles, hookshot,
+    chest/key/cage, dialogue, ping, revive, door, objective, quest complete);
+    clients play their own input sounds (swing, tool use) and derive world
+    sounds from snapshot edges (gates/chests/latches/cracked/cages rising
+    edges, keys, enemy deaths, new projectiles, own hp/death/revive, dialogue
+    text change, quest done-count/completion) — quest completion also shows
+    the victory overlay on clients.
+  - **Compile-context fix**: `-s` tool scripts compile dependency scripts
+    before autoloads exist, so bare `Audio.` broke `net_probe.gd` compilation
+    (via Player). Player/GameWorld now look the autoload up at runtime
+    (`get_node_or_null("/root/Audio")`) through `_play_sfx`.
+  - **Screenshot review**: new `tools/shoot_maps.gd` (host mode, camera on the
+    local player, optional 4th arg `victory` shows the overlay) rendered all
+    7 quest maps + the dev room (scratch contact sheet, vision-reviewed: pit
+    chasm, dark gallery + lantern pool, cage/dragon, choke wall, crystal
+    alcove all read correctly) and the title screen with the logo.
+  - **Tests (55 total, +6)**: `test_audio` (buses, manifest ↔ files ↔ Audio
+    cache, music length/loop_mode/loop_end, play/switch), `test_art_assets`
+    (sheet geometry: hero 128×128, enemies 64×32, tileset 256×32, 64×32
+    two-frame props, light 128×128, logo size, all referenced sprites exist),
+    walkthrough asserts the victory overlay appears with the quest title and
+    hides on dismiss.

@@ -21,6 +21,7 @@ func _ready() -> void:
 	name = "Boot"
 	_args = _parse_args(OS.get_cmdline_user_args())
 	_build_ui()
+	Audio.play_music("menu")
 	Net.joined.connect(_on_joined)
 	Net.join_failed.connect(_on_join_failed)
 	Net.command_received.connect(_on_command)
@@ -73,13 +74,27 @@ func _build_ui() -> void:
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 
-	var title := Label.new()
-	title.name = "Title"
-	title.text = Core.GAME_NAME
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", Color("#ffb347"))
-	box.add_child(title)
+	var logo_path := "res://assets/branding/logo.png"
+	var logo_tex: Texture2D = null
+	if ResourceLoader.exists(logo_path):
+		logo_tex = load(logo_path) as Texture2D
+	if logo_tex != null:
+		var logo := TextureRect.new()
+		logo.name = "Logo"
+		logo.texture = logo_tex
+		logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		logo.custom_minimum_size = Vector2(float(logo_tex.get_width()), float(logo_tex.get_height()))
+		logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(logo)
+	else:
+		var title := Label.new()
+		title.name = "Title"
+		title.text = Core.GAME_NAME
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_font_size_override("font_size", 40)
+		title.add_theme_color_override("font_color", Color("#ffb347"))
+		box.add_child(title)
 
 	var sub := Label.new()
 	sub.text = Core.TAGLINE
@@ -160,7 +175,7 @@ func _build_ui() -> void:
 	box.add_child(hint)
 
 	var ver := Label.new()
-	ver.text = "v%s  ·  M4 slice" % Core.VERSION
+	ver.text = "v%s  ·  M5 slice" % Core.VERSION
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 8)
 	ver.add_theme_color_override("font_color", Color("#7a6a5c"))

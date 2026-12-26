@@ -51,6 +51,24 @@ var keys: int = 0
 var director: QuestDirector = null
 var _client_quest_state: Array = []
 
+# M5: audio + victory bookkeeping
+var _q_last_done := -1
+var _q_last_completed := false
+var _victory_shown_for := ""
+var _prev_ga: Dictionary = {}
+var _prev_ch: Dictionary = {}
+var _prev_lt: Dictionary = {}
+var _prev_cw: Dictionary = {}
+var _prev_cg: Dictionary = {}
+var _prev_dead: Dictionary = {}
+var _prev_proj: Dictionary = {}
+var _prev_keys := 0
+var _prev_own_hp := -1
+var _prev_own_dead := false
+var _prev_dlg := ""
+var _prev_q_done := -1
+var _prev_q_comp := false
+
 # M4: room state
 var _prop_nodes: Array = []
 var _room_dark := false
@@ -136,6 +154,32 @@ func _load_room(path: String) -> void:
 		_apply_lighting()
 	else:
 		_scan_blocked()
+	_update_music()
+
+func _map_kind_of(path: String) -> String:
+	for qid in Quests.manifests:
+		var m: Dictionary = Quests.manifests[qid]
+		var dir := str(m.get("_dir", ""))
+		for mv_v in (m.get("maps", []) as Array):
+			var mv: Dictionary = mv_v
+			if dir + "/" + str(mv.get("file", "")) == path:
+				return str(mv.get("kind", ""))
+	return ""
+
+func _update_music() -> void:
+	var a := get_node_or_null("/root/Audio")
+	if a == null:
+		return
+	var kind := _map_kind_of(room_path)
+	if kind == "" and room_path.contains("dungeon"):
+		kind = "dungeon"
+	a.play_music("dungeon" if kind == "dungeon" else "overworld")
+
+## Runtime SFX lookup (see Player._play_sfx — keeps -s tools compiling).
+func _play_sfx(sfx_name: String) -> void:
+	var a := get_node_or_null("/root/Audio")
+	if a != null:
+		a.play_sfx(sfx_name)
 
 func _clear_room() -> void:
 	if room != null and is_instance_valid(room):
@@ -523,7 +567,9 @@ func _start_quest_for_room() -> void:
 	director = QuestDirector.new()
 	director.name = "QuestDirector"
 	add_child(director)
-	director.state_changed.connect(_refresh_quest_tracker)
+	_q_last_done = -1
+	_q_last_completed = false
+	director.state_changed.connect(_on_quest_state_changed)
 	if not director.start_quest(qid, self):
 		director = null
 		return
@@ -560,6 +606,34 @@ func _refresh_quest_tracker() -> void:
 	elif director != null:
 		st = director.snapshot_state()
 	hud.set_quest(Quests.tracker_lines(st))
+
+func _on_quest_state_changed() -> void:
+	_refresh_quest_tracker()
+	if director != null and not client_mode:
+		_host_quest_audio(director.snapshot_state())
+
+func _host_quest_audio(st: Array) -> void:
+	if st.size() < 3:
+		return
+	var done := 0
+	for d in (st[1] as Array):
+		if int(d) == 1:
+			done += 1
+	var comp := int(st[2]) == 1
+	if _q_last_done >= 0 and done > _q_last_done and not comp:
+		_play_sfx("objective")
+	if comp and not _q_last_completed:
+		_play_sfx("quest_complete")
+		_show_victory(str(director.manifest.get("title", "")) if director != null else "")
+	_q_last_done = done
+	_q_last_completed = comp
+
+func _show_victory(title: String) -> void:
+	if title == "" or title == _victory_shown_for:
+		return
+	_victory_shown_for = title
+	if hud != null:
+		hud.show_victory(title)
 
 func _on_peer_left(pid: int) -> void:
 	_notified.erase(pid)
@@ -605,7 +679,7 @@ func _on_player_died(p: Player) -> void:
 	hud.toast("%s is down — hold E near their ghost (%d PTS)" % [p.display_name, Balance.revive_cost(revives_done)])
 
 func _on_player_pinged(_p: Player) -> void:
-	pass
+	_play_sfx("ping")
 
 func _on_player_swung(p: Player, _facing: int) -> void:
 	for s_v in slimes:
@@ -633,11 +707,14 @@ func _damage_enemy(s: Slime, dmg: int) -> void:
 	if s.dead:
 		return
 	if s.take_hit(dmg):
+		_play_sfx("enemy_die")
 		var gain := Balance.earn(s.points_kind())
 		if gain > 0:
 			points += gain
 			hud.toast("%s defeated  +%d PTS" % [_enemy_label(s.kind), gain])
 		Events.enemy_defeated.emit(s.kind, "")
+	else:
+		_play_sfx("hit")
 
 func _spawn_pickup(kind: String, pos: Vector2) -> Pickup:
 	var pk := Pickup.new()
@@ -682,13 +759,16 @@ func _spawn_projectile(kind: String, pos: Vector2, dir: Vector2, owner_id: int) 
 	match kind:
 		"arrow":
 			pj["t"] = _tu("arrow", "range", 250.0) / _tu("arrow", "speed", 210.0)
+			_play_sfx("arrow")
 		"boomerang":
 			pj["t"] = 4.0
 			pj["traveled"] = 0.0
 			pj["range"] = _tu("boomerang", "range", 110.0)
 			pj["speed"] = _tu("boomerang", "speed", 150.0)
+			_play_sfx("arrow")
 		"bomb":
 			pj["t"] = _tu("bomb", "fuse", 1.5)
+			_play_sfx("bomb_drop")
 	projectiles.append(pj)
 
 func _step_projectiles(delta: float) -> void:
@@ -751,6 +831,7 @@ func _projectile_hits(pj: Dictionary, dmg: int) -> bool:
 	return false
 
 func _explode_bomb(at: Vector2) -> void:
+	_play_sfx("explosion")
 	var radius := _tu("bomb", "radius", 28.0)
 	for wname in cracked.keys():
 		var cw: CrackedWall = cracked[wname]
@@ -768,6 +849,7 @@ func _explode_bomb(at: Vector2) -> void:
 			_damage_enemy(s, 2)
 
 func _fire_hookshot(p: Player) -> void:
+	_play_sfx("hookshot")
 	var dirv := Player.facing_to_vec(p.facing)
 	var max_range := _tu("hookshot", "range", 170.0)
 	var tol := _tu("hookshot", "tolerance", 16.0)
@@ -799,6 +881,7 @@ func _activate_latch(cname: String) -> void:
 	if c == null or c.active:
 		return
 	c.set_active(true)
+	_play_sfx("crystal")
 	Events.switch_activated.emit(c.tag)
 	hud.toast("The crystal lights up!" if c.kind == "crystal" else "The hook catches — something moves!")
 
@@ -837,14 +920,19 @@ func _update_switches_and_gates() -> void:
 					if p2.position.distance_to(g.position) <= 18.0:
 						keys -= 1
 						g.set_open(true)
+						_play_sfx("unlock")
 						hud.toast("Unlocked the gate  (-1 key)")
 						break
 			continue
+		var was_open := g.open
 		g.set_open(bool(active_by_tag.get(g.tag, false)))
+		if g.open and not was_open:
+			_play_sfx("gate")
 	for bname in bridges:
 		var b: Bridge = bridges[bname]
 		if not b.is_open and bool(active_by_tag.get(b.switch_tag, false)):
 			b.set_open(true)
+			_play_sfx("gate")
 			for t_v in b.tiles:
 				for pit_v in pits:
 					(pit_v as Pit).free_tile(t_v as Vector2i)
@@ -882,6 +970,7 @@ func _change_room(to_map: String, to_spawn: String) -> void:
 		p.velocity = Vector2.ZERO
 	_door_cd = 30
 	_apply_lighting()
+	_play_sfx("door")
 	Events.map_entered.emit(_map_id_of(path))
 
 # ── dialogue + interacts ───────────────────────────────────────────────────
@@ -894,6 +983,7 @@ func _start_dialogue(did: String) -> void:
 	if lines.is_empty():
 		return
 	_dialogue = {"id": did, "speaker": str(d.get("speaker", "")), "lines": lines, "i": 0}
+	_play_sfx("dialogue")
 
 func _advance_dialogue() -> void:
 	if _dialogue.is_empty():
@@ -903,6 +993,8 @@ func _advance_dialogue() -> void:
 		var did := str(_dialogue.id)
 		_dialogue = {}
 		Events.dialogue_finished.emit(did)
+	else:
+		_play_sfx("dialogue")
 
 func dialogue_text() -> String:
 	if _dialogue.is_empty():
@@ -948,8 +1040,10 @@ func _try_interact(p: Player, radius: float) -> bool:
 			continue
 		if p.position.distance_to(ch.position) <= radius:
 			ch.set_open(true)
+			_play_sfx("chest")
 			if ch.content == "key":
 				keys += 1
+				_play_sfx("key")
 				Events.item_collected.emit("core:key")
 				hud.toast("Found a key!")
 			else:
@@ -962,6 +1056,7 @@ func _try_interact(p: Player, radius: float) -> bool:
 			continue
 		if p.position.distance_to(cg.position) <= radius:
 			cg.set_open(true)
+			_play_sfx("chest")
 			Events.object_used.emit(cg.cage_id)
 			hud.toast("The cage opens!")
 			return true
@@ -981,6 +1076,7 @@ func _update_pickups() -> void:
 				continue
 			if p.position.distance_to(pk.position) <= PICKUP_RADIUS:
 				p.hp = mini(p.max_hp, p.hp + heal)
+				_play_sfx("pickup")
 				pickups.erase(uid)
 				pk.queue_free()
 				break
@@ -1012,6 +1108,7 @@ func _update_revives(delta: float, alive: Array) -> void:
 			points -= cost
 			revives_done += 1
 			g.revive()
+			_play_sfx("revive")
 			hud.toast("%s revived!  -%d PTS" % [g.display_name, cost])
 
 func _maybe_sandbox_respawn(delta: float) -> void:
@@ -1258,6 +1355,7 @@ func _on_snapshot(snap: Dictionary) -> void:
 	_apply_projectiles(snap.get("pj", []))
 	hud.set_dialogue(str(snap.get("dlg", "")))
 	_apply_lighting()
+	_client_audio(snap, _client_quest_state)
 	_refresh_hud()
 	if not _client_first_snap:
 		_client_first_snap = true
@@ -1366,6 +1464,106 @@ func _apply_projectiles(pj_list: Variant) -> void:
 			(_proj_nodes[uid] as Sprite2D).queue_free()
 			_proj_nodes.erase(uid)
 
+## Client-side audio cues derived from snapshot edges (the host plays its own
+## sounds directly from the simulation).
+func _client_audio(snap: Dictionary, q_state: Array) -> void:
+	var ga: Variant = snap.get("ga", {})
+	if typeof(ga) == TYPE_DICTIONARY:
+		for k in (ga as Dictionary):
+			if int((ga as Dictionary)[k]) == 1 and int(_prev_ga.get(k, 0)) == 0:
+				_play_sfx("gate")
+		_prev_ga = (ga as Dictionary).duplicate()
+	var ch: Variant = snap.get("ch", {})
+	if typeof(ch) == TYPE_DICTIONARY:
+		for k in (ch as Dictionary):
+			if int((ch as Dictionary)[k]) == 1 and int(_prev_ch.get(k, 0)) == 0:
+				_play_sfx("chest")
+		_prev_ch = (ch as Dictionary).duplicate()
+	var lt: Variant = snap.get("lt", {})
+	if typeof(lt) == TYPE_DICTIONARY:
+		for k in (lt as Dictionary):
+			if int((lt as Dictionary)[k]) == 1 and int(_prev_lt.get(k, 0)) == 0:
+				_play_sfx("crystal")
+		_prev_lt = (lt as Dictionary).duplicate()
+	var cw: Variant = snap.get("cw", {})
+	if typeof(cw) == TYPE_DICTIONARY:
+		for k in (cw as Dictionary):
+			if int((cw as Dictionary)[k]) == 1 and int(_prev_cw.get(k, 0)) == 0:
+				_play_sfx("explosion")
+		_prev_cw = (cw as Dictionary).duplicate()
+	var cg: Variant = snap.get("cg", {})
+	if typeof(cg) == TYPE_DICTIONARY:
+		for k in (cg as Dictionary):
+			if int((cg as Dictionary)[k]) == 1 and int(_prev_cg.get(k, 0)) == 0:
+				_play_sfx("chest")
+		_prev_cg = (cg as Dictionary).duplicate()
+	var ky := int(snap.get("ky", 0))
+	if ky > _prev_keys:
+		_play_sfx("key")
+	_prev_keys = ky
+	var dead_now := {}
+	var sl_list: Variant = snap.get("sl", [])
+	if typeof(sl_list) == TYPE_ARRAY:
+		for sd_v in (sl_list as Array):
+			var sd: Array = sd_v
+			var eid := int(sd[0])
+			var dead := sd.size() > 4 and int(sd[4]) == 1
+			dead_now[eid] = dead
+			if dead and not bool(_prev_dead.get(eid, false)):
+				_play_sfx("enemy_die")
+	_prev_dead = dead_now
+	var proj_now := {}
+	var pj_list: Variant = snap.get("pj", [])
+	if typeof(pj_list) == TYPE_ARRAY:
+		for pj_v in (pj_list as Array):
+			var pj: Array = pj_v
+			var pidp := int(pj[0])
+			proj_now[pidp] = true
+			if not _prev_proj.has(pidp):
+				var kt := clampi(int(pj[3]) if pj.size() > 3 else 0, 0, SnapCodec.PROJ_KINDS.size() - 1)
+				match str(SnapCodec.PROJ_KINDS[kt]):
+					"arrow":
+						_play_sfx("arrow")
+					"bomb":
+						_play_sfx("bomb_drop")
+	_prev_proj = proj_now
+	var my_id := Net.local_peer_id
+	var pl_list: Variant = snap.get("pl", [])
+	if typeof(pl_list) == TYPE_ARRAY:
+		for pd_v in (pl_list as Array):
+			var pd: Array = pd_v
+			if int(pd[0]) != my_id:
+				continue
+			var hp := int(pd[5])
+			var dead2 := int(pd[7]) == 1
+			if _prev_own_hp >= 0 and hp < _prev_own_hp and not dead2:
+				_play_sfx("hurt")
+			if dead2 and not _prev_own_dead:
+				_play_sfx("death")
+			if _prev_own_dead and not dead2:
+				_play_sfx("revive")
+			_prev_own_hp = hp
+			_prev_own_dead = dead2
+			break
+	var dlg := str(snap.get("dlg", ""))
+	if dlg != _prev_dlg and dlg != "":
+		_play_sfx("dialogue")
+	_prev_dlg = dlg
+	if q_state.size() >= 3:
+		var done := 0
+		for d in (q_state[1] as Array):
+			if int(d) == 1:
+				done += 1
+		var comp := int(q_state[2]) == 1
+		if _prev_q_done >= 0 and done > _prev_q_done and not comp:
+			_play_sfx("objective")
+		if comp and not _prev_q_comp:
+			_play_sfx("quest_complete")
+			var m := Quests.get_manifest(str(q_state[0]))
+			_show_victory(str(m.get("title", "")) if not m.is_empty() else str(q_state[0]))
+		_prev_q_done = done
+		_prev_q_comp = comp
+
 func _client_input() -> void:
 	if _menu_open:
 		if _last_client_mv.length() > 0.01 or _last_client_i:
@@ -1379,6 +1577,22 @@ func _client_input() -> void:
 	var use_e := Input.is_action_just_pressed("tool_use")
 	var cyc_e := Input.is_action_just_pressed("tool_cycle")
 	var int_e := Input.is_action_just_pressed("interact")
+	if atk:
+		_play_sfx("swing")
+	if cyc_e:
+		_play_sfx("tool_cycle")
+	if use_e:
+		var me_p: Player = players.get(Net.local_peer_id)
+		var at := me_p.active_tool if me_p != null else ""
+		match at:
+			"bow", "boomerang":
+				_play_sfx("arrow")
+			"bombs":
+				_play_sfx("bomb_drop")
+			"hookshot":
+				_play_sfx("hookshot")
+			"lantern":
+				_play_sfx("tool_cycle")
 	var changed := mv.distance_to(_last_client_mv) > 0.05 \
 		or (mv.length() < 0.05 and _last_client_mv.length() >= 0.05) \
 		or itr != _last_client_i
@@ -1545,6 +1759,9 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	if not get_tree().paused:
 		_local_menu_and_prompt()
+		if hud != null and hud.is_victory_visible():
+			if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack"):
+				hud.hide_victory()
 	if not client_mode:
 		if _paused:
 			if Input.is_action_just_pressed("pause"):

@@ -17,8 +17,8 @@ divided among the party; quests are self-contained plugin folders.
 | M2 party / toolkit / revival | done — divided toolkit + shrine swap, party points, ghost death + hold-interact revive + ping, pressure plate → gate, heart drops, enemy scaling, compact snapshots |
 | M3 quest system + validator | done — quest.schema.json, manifest parser, Quests/Events autoloads, QuestBase/QuestCtx/QuestDirector, objective triggers + HUD tracker, snapshot quest state, full validator, demo quest |
 | M4 quest 01 content | done — 7-map quest `01-save-the-baby-dragon`: doors + room transitions, chests/keys/locked gates, crystal + hook latches, cracked walls (bombs), pits + bridges, dark gallery (lantern), NPC + dialogue, cage + dragon, cuttable bushes, bow/boomerang/bombs/hookshot tools, skeleton + pig enemies, walkthrough test (solo + 2p) |
-| M5 art + audio pass | next |
-| M6 online hardening | not started |
+| M5 art + audio pass | done — regenerated pixel-art pass (tiles, 4-dir hero + sword frames, slimes/skeletons/pigs, all props, logo), title-screen logo + menu music, HUD victory overlay, 26 chiptune SFX + 3 looping music tracks on Music/SFX buses (host sim + client snapshot-diff audio), screenshot review of every map |
+| M6 online hardening | next |
 | M7 exports | not started |
 
 ## Play (M4 slice)
@@ -94,8 +94,31 @@ Quests are plugin folders: `quests/<id>/quest.json` (see
 the game through `ctx` (`ctx.set_flag`, `ctx.complete_objective`,
 `ctx.award_points`, `ctx.say`). Validate with `tools/validate_quests.gd`.
 
+## Art & audio (M5)
+
+- All art is generated procedurally: `python3 tools/gen_placeholder_art.py`
+  writes the 8-tile tileset, the 4×4 hero sheet (idle/walk/walk/attack × 4
+  facings, tinted per player), slime/skeleton/pig sheets, every world prop
+  (gate, plate, shrine, door, chest, cracked wall, crystal, hook ring, bush,
+  elder, cage, bridge, projectiles), hearts, the lantern light and
+  `assets/branding/logo.png` (shown on the title screen). Frame grids are
+  unchanged, so an Aseprite export can replace any sheet 1:1 later.
+- Audio: `python3 tools/gen_audio.py` (stdlib-only chiptune synth) writes 26
+  SFX + 3 seamless music loops (`menu`, `overworld`, `dungeon`) as WAVs plus
+  `assets/audio/manifest.json`. The `Audio` autoload pools 10 SFX voices on the
+  **SFX** bus and loops music on the **Music** bus (Music −9 dB, SFX −4 dB).
+- Music follows the room: overworld maps → `overworld`, dungeon maps →
+  `dungeon`, title screen → `menu`. The host plays SFX from the simulation;
+  clients derive theirs from snapshot edges (gates, chests, crystals, kills,
+  own hurt/death/revive, dialogue, objective, quest complete) and their own
+  inputs (swing, tool use).
+- Finishing a quest shows a **QUEST COMPLETE** overlay on every client
+  (dismiss with E / Space).
+- Map review shots: `tools/shoot_maps.gd` renders any room to PNG under xvfb
+  (`godot --path . -s res://tools/shoot_maps.gd -- <room.tmj> <out.png> 40`).
+
 ## Tests
 
 ```bash
-tools/run_tests.sh      # headless gate: gdUnit4 suites (49 tests) + quest validator
+tools/run_tests.sh      # headless gate: gdUnit4 suites (55 tests) + quest validator
 ```

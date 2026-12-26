@@ -140,6 +140,16 @@ func set_lantern_light(on: bool) -> void:
 	if _light != null:
 		_light.visible = on
 
+## Runtime audio lookup (the Audio autoload identifier is not resolvable when
+## this script is compiled from a -s tool script before autoloads exist).
+var _audio_cache: Node = null
+
+func _play_sfx(sfx_name: String) -> void:
+	if _audio_cache == null:
+		_audio_cache = get_node_or_null("/root/Audio")
+	if _audio_cache != null:
+		_audio_cache.play_sfx(sfx_name)
+
 func age_timers(delta: float) -> void:
 	if attack_cd > 0.0:
 		attack_cd = maxf(0.0, attack_cd - delta)
@@ -203,6 +213,8 @@ func _start_attack() -> void:
 	attack_cd = ATTACK_COOLDOWN
 	state = "attack"
 	velocity = Vector2.ZERO
+	if is_simulated:
+		_play_sfx("swing")
 	swung.emit(self, facing)
 
 ## Sword hit test helper (host): returns true if a point is inside the swing.
@@ -215,7 +227,9 @@ func take_damage(amount: int) -> bool:
 		return false
 	hp = maxi(0, hp - amount)
 	invuln = Config.num("player", "invuln_time", 1.0)
+	_play_sfx("hurt")
 	if hp == 0:
+		_play_sfx("death")
 		dead = true
 		state = "ghost"
 		attack_t = 0.0
