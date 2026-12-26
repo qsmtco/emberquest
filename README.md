@@ -102,7 +102,8 @@ the game through `ctx` (`ctx.set_flag`, `ctx.complete_objective`,
   hero `hero_0..3.png` (one recoloured 4×4 sheet per player slot: green, red,
   blue, purple; no modulate tint), AI slime/skeleton/pig 64×32 sheets,
   AI-cropped `core.png` tiles (grass/dirt from the overworld wang sheet, stone/
-brick/floor/wall from the dungeon sheet; water + stone_floor still procedural),
+brick/floor/wall from the dungeon sheet, pond water from the water wang sheet;
+only `stone_floor` is still procedural), AI bush sprite,
   `assets/sprites/decor/*` (cottage, cliff entrance, pines, oaks, fences,
   signpost, flowers, bench, boulder, stump, bridge), AI Elder (`world/npc.png`)
   and baby dragon, HUD icons (`heart_s0..3`, `heart_empty_s*`, `icon_bow` /

@@ -264,7 +264,7 @@ func set_quest(lines: Array[String]) -> void:
 	for l in lines:
 		max_len = max(max_len, l.length())
 	var w := clampf(20.0 + float(max_len) * 4.6, 110.0, 286.0)
-	var hgt := 10.0 + float(lines.size()) * 10.0
+	var hgt := 8.0 + float(lines.size()) * 16.2
 	_quest_bg.size = Vector2(w, hgt)
 	_quest_bg.position = Vector2(640.0 - w - 6.0, 24.0)
 	_quest.position = Vector2(640.0 - w, 28.0)

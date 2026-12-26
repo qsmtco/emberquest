@@ -102,9 +102,27 @@ and stone_floor stayed procedural. Tiles were picked by script stats (colour
 fraction + self-seam diff) after two bad picks (ow(1,3) grass had a dirt edge;
 dg(0,4) floor had a 10 % ember speckle that gridded visibly in-game).
 
-Still procedural / future: water tile, bushes, slimes-in-world are AI but
-bushes are not; a `rd_tile__single_tile` water job (~$0.10) or autoslice of
-`props_overworld` would close that gap.
+Round 2 — water tile + bush (2026-12-25, $0.52):
+
+- `water_tile` (rd_tile__single_tile, 32×32 ×3, tile xy, $0.18): **failed** —
+  none of the three read as water (one noisy gravel-blue, two grass-like
+  noise). Don't use `rd_tile__single_tile` at 32 px with tile flags for
+  surfaces; the tiling flags seem to produce noise instead of a subject.
+- `water_tileset` (rd_tile__tileset, 32×32, $0.10): **success** — a full pond
+  wang sheet (water interior, grass interior, shoreline ring, lily-pad tiles).
+  Interior tile c2r1 (blue 96 %, seam 129, sparse pale ripples) → core.png
+  tile 3. c0r3 / c0r4 tile with a visible repeated speckle / pad grid. The
+  sheet's shore tiles are kept for a future dual-grid pond.
+- `bush` (rd_tile__tile_object, 32×32 ×4, remove_bg + key_bg, $0.24): four
+  leafy bushes; raw_1 had an unkeyed white crescent at the base, raw_2
+  installed → `assets/sprites/world/bush.png` (32×32 — the bush node draws the
+  whole texture, no frame grid).
+- HUD: quest tracker height now `8 + n*16.2` css px (font 8 lines are ~16 px
+  apart), width estimate 4.6 px/char; earlier panels clipped the last lines.
+
+Everything in the shipped set is now AI except `stone_floor` (unused) and
+the small world items the atlases didn't cover (gate, plates, crystals,
+projectiles).
 
 ## Concept-alignment jobs in the catalogue
 

@@ -188,6 +188,46 @@
       ],
       "remove_bg": true,
       "prompt": "A cute baby orange dragon sitting and facing the camera, small wings folded, two little horns, big friendly eyes, cream belly, short tail, chunky retro console role-playing game pet sprite, isolated"
+    },
+    {
+      "id": "water_tile",
+      "style": "rd_tile__single_tile",
+      "width": 32,
+      "height": 32,
+      "num_images": 3,
+      "seed": 401,
+      "refs": [
+        "overworld"
+      ],
+      "tile": "xy",
+      "prompt": "calm pond water surface seen from straight above, deep teal-blue with gentle lighter ripple lines and a few tiny highlights, slightly darker toward the edges, even and seamless so it repeats without visible seams",
+      "note": "round 1 did not read as water (noisy gravel-blue / grass-like); kept for reference"
+    },
+    {
+      "id": "bush",
+      "style": "rd_tile__tile_object",
+      "width": 32,
+      "height": 32,
+      "num_images": 4,
+      "seed": 411,
+      "refs": [
+        "overworld"
+      ],
+      "remove_bg": true,
+      "key_bg": true,
+      "prompt": "a round leafy green bush for a top-down fantasy overworld, seen from above at a slight angle, dense bright and deep green leaf clusters, a few tiny red berries, soft dark outline, centred and isolated"
+    },
+    {
+      "id": "water_tileset",
+      "style": "rd_tile__tileset",
+      "width": 32,
+      "height": 32,
+      "num_images": 1,
+      "seed": 421,
+      "refs": [
+        "overworld"
+      ],
+      "prompt": "Top-down pond tiles for a fantasy adventure: calm deep teal-blue pond water with gentle light ripple highlights, surrounded by lush green grass shoreline with muddy bank edges; water and grass tiles that connect seamlessly"
     }
   ]
 }
