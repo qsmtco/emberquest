@@ -7,8 +7,11 @@ func test_project_settings() -> void:
 
 
 func test_viewport_and_stretch() -> void:
+	# 640×360 game view + the chat strip below it (M7): canvas 640×464, window 2×
 	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_width"))).is_equal(640)
-	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_height"))).is_equal(360)
+	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_height"))).is_equal(360 + int(GameShell.CHAT_H))
+	assert_int(int(ProjectSettings.get_setting("display/window/size/window_width_override"))).is_equal(1280)
+	assert_int(int(ProjectSettings.get_setting("display/window/size/window_height_override"))).is_equal(2 * int(ProjectSettings.get_setting("display/window/size/viewport_height")))
 	assert_str(ProjectSettings.get_setting("display/window/stretch/mode")).is_equal("canvas_items")
 	assert_str(ProjectSettings.get_setting("display/window/stretch/scale_mode")).is_equal("integer")
 

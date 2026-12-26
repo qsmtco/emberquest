@@ -97,6 +97,10 @@ Stop with `systemctl --user stop emberquest`. Check it's listening:
   persisted across sessions.
 - **Host quits / server dies**: clients return to the lobby the same way (after
   the ENet timeout if the host process was killed hard).
+- **Chat**: the strip below the game view talks to the whole party (host
+  relays reliably, last 50 lines kept, last 20 replayed to late joiners).
+  Enter opens the input / sends, Esc cancels; gameplay keys are ignored while
+  typing.
 - **Pause** only works solo: with other players connected Esc shows
   "can't pause while others are connected".
 - **Limits**: 4 players (`MAX_PARTY`); snapshots 30 Hz unreliable-ordered,

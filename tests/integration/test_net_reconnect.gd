@@ -22,10 +22,11 @@ var _cb_failed := Callable()
 var _cb_disc := Callable()
 var _cb_snap := Callable()
 var _cb_cmd := Callable()
+var _cb_chat := Callable()
 
 func _unwire() -> void:
 	var pairs := [[Net.joined, _cb_joined], [Net.join_failed, _cb_failed], [Net.disconnected, _cb_disc],
-		[Net.snapshot_received, _cb_snap], [Net.command_received, _cb_cmd]]
+		[Net.snapshot_received, _cb_snap], [Net.command_received, _cb_cmd], [Net.chat_received, _cb_chat]]
 	for p in pairs:
 		var sig: Signal = p[0]
 		var cb: Callable = p[1]
@@ -36,6 +37,7 @@ func _unwire() -> void:
 	_cb_disc = Callable()
 	_cb_snap = Callable()
 	_cb_cmd = Callable()
+	_cb_chat = Callable()
 
 func after_test() -> void:
 	_unwire()
@@ -49,17 +51,19 @@ func after_test() -> void:
 
 func _wire() -> void:
 	_unwire()
-	_state = {"joined": false, "failed": "", "last": null, "cmd": {}}
+	_state = {"joined": false, "failed": "", "last": null, "cmd": {}, "chat": []}
 	_cb_joined = func(): _state.joined = true
 	_cb_failed = func(r): _state.failed = r
 	_cb_disc = func(r): _state.failed = "disconnected: " + r
 	_cb_snap = func(s): _state.last = s
 	_cb_cmd = func(c): _state.cmd = c
+	_cb_chat = func(e): (_state.chat as Array).append(e)
 	Net.joined.connect(_cb_joined)
 	Net.join_failed.connect(_cb_failed)
 	Net.disconnected.connect(_cb_disc)
 	Net.snapshot_received.connect(_cb_snap)
 	Net.command_received.connect(_cb_cmd)
+	Net.chat_received.connect(_cb_chat)
 
 func _connect_as(tag: String) -> void:
 	var deadline := Time.get_ticks_msec() + 20000
@@ -160,6 +164,16 @@ func test_late_join_and_reconnect_mid_quest() -> void:
 	assert_str(str(_state.cmd.get("room", ""))).ends_with("overworld-clearing.tmj")
 	assert_str(_room()).ends_with("overworld-clearing.tmj")
 
+	# ── 1b. chat: the host relays a client line back to the sender (and keeps it) ──
+	Net.send_chat("  hello [team]  ")
+	assert_bool(await _wait_for(func(): return (_state.chat as Array).size() == 1, 3000)).is_true()
+	var ce: Dictionary = (_state.chat as Array)[0]
+	assert_str(str(ce.get("from", ""))).is_equal("Late")
+	assert_str(str(ce.get("text", ""))).is_equal("hello [team]")   # sanitised: trimmed
+	Net.send_chat("   \n	 ")                                     # blank → ignored
+	await get_tree().create_timer(0.4).timeout
+	assert_int((_state.chat as Array).size()).is_equal(1)
+
 	# second, stationary player so the party is 2 during the run
 	_probe_pid = OS.create_process(exe, ["--headless", "--path", proj, "-s", "res://tools/net_probe.gd", "--",
 		"127.0.0.1:%d" % PORT, "Stayer", "0.0", "60", _out_path])
@@ -222,6 +236,11 @@ func test_late_join_and_reconnect_mid_quest() -> void:
 	for t in (other.get("t", []) as Array):
 		union[str(t)] = true
 	assert_int(union.size()).is_equal(6)
+	# chat history is replayed to the reconnecting player (late join)
+	assert_bool(await _wait_for(func(): return Net.chat_log.size() >= 1, 4000)).is_true()
+	assert_str(str((Net.chat_log[0] as Dictionary).get("text", ""))).is_equal("hello [team]")
+	assert_str(str((Net.chat_log[0] as Dictionary).get("from", ""))).is_equal("Late")
+
 	# late join spawned next to the living teammate — not at the room centre
 	var mine := _pos(me)
 	var theirs := _pos(other)

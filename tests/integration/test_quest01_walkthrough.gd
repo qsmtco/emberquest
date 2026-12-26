@@ -15,12 +15,8 @@ var _players: Array = []
 func _cleanup() -> void:
 	Net.leave_game()
 	get_tree().paused = false
-	if world != null and is_instance_valid(world):
-		if get_tree().current_scene == world:
-			get_tree().current_scene = null
-		world.queue_free()
+	Core.clear_game()       # frees the GameShell (game viewport + chat strip) and the world
 	world = null
-	Core.world = null
 	_players.clear()
 
 func after_test() -> void:

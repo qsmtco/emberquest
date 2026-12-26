@@ -15,6 +15,30 @@ var world: Node = null
 var boot_message: String = ""
 var last_name: String = ""
 var last_addr: String = ""
+## M7 chat: true while the chat input has keyboard focus; the frame guard keeps
+## the closing key (Esc/Enter) from also triggering a gameplay action.
+var ui_typing: bool = false
+var typing_guard_frame: int = -1
+## Root of the running game (GameShell: game viewport + chat strip below).
+var shell: Node = null
+
+## Should the game ignore gameplay keys this frame?
+func input_blocked() -> bool:
+	return ui_typing or typing_guard_frame == Engine.get_process_frames()
+
+## Free the running game scene (shell + world) and detach it as current scene.
+func clear_game() -> void:
+	ui_typing = false
+	if shell != null and is_instance_valid(shell):
+		if get_tree().current_scene == shell:
+			get_tree().current_scene = null
+		shell.queue_free()
+	elif world != null and is_instance_valid(world):
+		if get_tree().current_scene == world:
+			get_tree().current_scene = null
+		world.queue_free()
+	shell = null
+	world = null
 
 func _ready() -> void:
 	_setup_input_map()
@@ -47,16 +71,18 @@ func enter_game(room_path: String, as_client: bool) -> void:
 	call_deferred("_enter_game_now", room_path, as_client)
 
 func _enter_game_now(room_path: String, as_client: bool) -> void:
-	if world != null and is_instance_valid(world):
-		world.queue_free()
+	clear_game()
 	var w := GameWorld.new()
 	w.name = "GameWorld"
 	w.room_path = room_path
 	w.client_mode = as_client
 	world = w
+	var sh := GameShell.new()
+	shell = sh
 	var tree := get_tree()
-	tree.root.add_child(w)
-	tree.current_scene = w
+	tree.root.add_child(sh)
+	sh.build(w)
+	tree.current_scene = sh
 
 ## Leave the world and go back to the lobby (client disconnected / host gone).
 ## `message` is shown as the lobby status; the name + address are prefilled so
@@ -66,9 +92,7 @@ func return_to_boot(message: String = "") -> void:
 
 func _return_to_boot_now(message: String) -> void:
 	boot_message = message
-	if world != null and is_instance_valid(world):
-		world.queue_free()
-	world = null
+	clear_game()
 	var main_path: String = str(ProjectSettings.get_setting("application/run/main_scene"))
 	var packed: PackedScene = load(main_path) as PackedScene
 	if packed == null:

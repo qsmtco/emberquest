@@ -1266,9 +1266,10 @@ func _host_local_input() -> void:
 	var p: Player = players.get(1)
 	if p == null:
 		return
-	if _menu_open:
+	if _menu_open or Core.input_blocked():
 		p.intent_move = Vector2.ZERO
 		p.intent_interact = false
+		p.intent_interact_edge = false
 		return
 	p.intent_move = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if Input.is_action_just_pressed("attack"):
@@ -1791,7 +1792,7 @@ func _client_audio(snap: Dictionary, q_state: Array) -> void:
 		_prev_q_comp = comp
 
 func _client_input() -> void:
-	if _menu_open:
+	if _menu_open or Core.input_blocked():
 		if _last_client_mv.length() > 0.01 or _last_client_i:
 			Net.send_intent({"m": [0.0, 0.0], "a": false, "i": false})
 			_last_client_mv = Vector2.ZERO
@@ -1853,6 +1854,8 @@ func _local_menu_and_prompt() -> void:
 		hud.set_shrine_menu(false, [])
 		hud.set_prompt("")
 		hud.set_tool("")
+		return
+	if Core.input_blocked():
 		return
 	if not _menu_open and not me.dead and Input.is_action_just_pressed("interact") and _near_shrine(me.position):
 		_menu_open = true
@@ -1991,16 +1994,19 @@ func _process(delta: float) -> void:
 	_proj_time += delta
 	if client_mode:
 		_step_fx(delta)
-	if Input.is_action_just_pressed("toggle_mute"):
+	var typing := Core.input_blocked()
+	if Input.is_action_just_pressed("toggle_mute") and not typing:
 		var now_muted := Audio.toggle_mute()
 		if hud != null:
 			hud.toast("Sound off (press M to unmute)" if now_muted else "Sound on")
 	if not get_tree().paused:
 		_local_menu_and_prompt()
-		if hud != null and hud.is_victory_visible():
+		if hud != null and hud.is_victory_visible() and not typing:
 			if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack"):
 				hud.hide_victory()
 	if not client_mode:
+		if typing:
+			return
 		if _paused:
 			if Input.is_action_just_pressed("pause"):
 				_toggle_pause()

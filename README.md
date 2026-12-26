@@ -19,6 +19,7 @@ divided among the party; quests are self-contained plugin folders.
 | M4 quest 01 content | done — 7-map quest `01-save-the-baby-dragon`: doors + room transitions, chests/keys/locked gates, crystal + hook latches, cracked walls (bombs), pits + bridges, dark gallery (lantern), NPC + dialogue, cage + dragon, cuttable bushes, bow/boomerang/bombs/hookshot tools, skeleton + pig enemies, walkthrough test (solo + 2p) |
 | M5 art + audio pass | done — procedural pixel-art pass + chiptune audio (26 SFX + 3 music loops, audio autoload, victory overlay, logo, screenshot review of every map); **AI art install pass** replaced the art with Retro Diffusion output: per-slot recoloured hero sheets, AI slime/skeleton/pig sheets, AI tileset (grass/dirt/stone/flagstone), 12 decor sprites (cottage, cliff entrance, pines, oaks, fences, signpost, flowers, bench, boulder, stump, bridge), AI Elder + dragon, icon HUD (slot-coloured hearts, gem points, 6 tool slots + key counter), `decor` map objects, hidden doors, `--room <map>` dev flag |
 | M6 online hardening | done — late join mid-quest (room command names the host's current room; newcomer spawns next to a living hero or nearest walkable tile; full state from the snapshot), reconnect/lobby resume (client returns to the lobby with the reason + remembered name/address, Join rejoins as a late join; prefs in `user://settings.cfg`), replica interpolation via `net.interp_rate` (default 14/s, snap > 64 px), key-gate bump radius fixed to 36 px (corner contact is ~31 px), tests `test_net_reconnect` (real ENet: walk clearing→dungeon→chest→gate→drop→rejoin) + `test_net_interp`, run book `docs/RUNBOOK.md`, playtest notes `docs/PLAYTEST-M6.md` |
+| M7+ chat strip | done — party chat box BELOW the game view: `GameShell` holds the game in a 640×360 `SubViewport` with a 104 px `ChatBox` strip under it; canvas 640×464, window 1280×928 (game keeps its full 640×360 view — nothing overlaps or shrinks it); Enter (or click) opens the input, Enter sends, Esc cancels, gameplay keys are ignored while typing (`Core.input_blocked()`); host-relayed reliable chat RPCs with roster names + slot colours, 50-line session log, 20-line history to late joiners, bbcode-escaped text; `test_chat` + chat steps in `test_net_reconnect` |
 | M7 exports | done — `export_presets.cfg` with three presets (Linux, Linux Server, Windows Desktop, x86_64, embedded PCK; quests JSON/TMJ included, tests/tools/docs/art_out excluded), builds in `build/` (Linux client 77 MB, dedicated server 77 MB, Windows exe 105 MB), verified: exported server + two exported clients over loopback (roster 1→2, players 1→2, slimes 4→5, 0 errors), exported client boots to the title screen and joins in-game (screenshots), clean-directory run with fresh `HOME`, `LICENSE` (MIT) + `CREDITS.md` (AI-art provenance + Retro Diffusion terms), export docs in `docs/RUNBOOK.md` §8 and `docs/TOOLCHAIN.md` |
 
 ## Play
@@ -56,9 +57,19 @@ godot --path . -- --join 192.168.1.20:7930 --name Guest
 Controls: arrows / WASD move · Space / Z / J attack · **E / X interact / talk
 / open** · **Q / R cycle the active tool** · **F / C use the active tool** ·
 **M toggle sound on/off** (also the lobby's Sound button; persisted in
-`user://settings.cfg`) · Esc / P pause (solo only). Hold E next to a downed
+`user://settings.cfg`) · **Enter chat** (then Enter sends, Esc cancels) ·
+Esc / P pause (solo only). Hold E next to a downed
 teammate to revive them; press E at a shrine for the tool swap menu. As a
 ghost: move around and press Space to ping.
+
+Chat: a chat strip sits **below the game view** (the window is taller: canvas
+640×464, window 1280×928; the game itself stays 640×360 / 1280×720 — the chat
+never overlays or shrinks it). Press **Enter** (or click the strip) to type,
+**Enter** sends, **Esc** cancels; while typing, gameplay keys are ignored (so
+typing never swings, pauses or toggles sound). The host relays every line to
+all players reliably, keeps the last 50 lines for the session and replays the
+last 20 to late joiners; names are coloured by party slot, and message text is
+escaped so brackets show literally. In the lobby there is no chat strip.
 
 Tools: **bow** shoots arrows (crystal switches), **boomerang** flies out and
 back (also hits crystals), **bombs** explode after 1.5 s (cracked walls,
