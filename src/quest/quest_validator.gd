@@ -182,6 +182,13 @@ static func _validate_content(qd: String, m: Dictionary, errors: Array, warnings
 		for gtag_v in (sum3.gate_tags as Array):
 			if not _any_map_has(info, "switch_tags", str(gtag_v)):
 				errors.append("%s: map '%s': gate tag '%s' has no linked switch" % [qd, mid, str(gtag_v)])
+		for dsp_v in (sum3.decor_sprites as Array):
+			var dsp := str(dsp_v)
+			if dsp == "":
+				continue
+			var dpath := dsp if dsp.begins_with("res://") else "res://" + dsp
+			if not FileAccess.file_exists(dpath):
+				errors.append("%s: map '%s': decor sprite missing: %s" % [qd, mid, dsp])
 
 	# ---- toolkit coverage ----
 	var needs_crystal := false
@@ -415,6 +422,7 @@ static func _map_summary(mp: Dictionary) -> Dictionary:
 	var npcs: Array = []
 	var cages: Array = []
 	var enemies: Array = []
+	var decor_sprites: Array = []
 	var dark := false
 	for o_v in mp.get("objects", []):
 		var o: Dictionary = o_v
@@ -458,6 +466,8 @@ static func _map_summary(mp: Dictionary) -> Dictionary:
 				cages.append({"id": str(props.get("id", o.name)), "tile": tile_pos})
 			"enemy":
 				enemies.append({"kind": str(props.get("kind", "core:slime")), "tile": tile_pos})
+			"decor":
+				decor_sprites.append(str(props.get("sprite", "")))
 			"darkness":
 				dark = true
 	var bridge_tiles := {}
@@ -476,7 +486,7 @@ static func _map_summary(mp: Dictionary) -> Dictionary:
 		"chests": chests, "cracked": cracked,
 		"bridges": bridges, "pit_tiles": pit_tiles,
 		"doors": doors, "npcs": npcs, "cages": cages, "enemies": enemies,
-		"dark": dark,
+		"decor_sprites": decor_sprites, "dark": dark,
 	}
 
 ## Fixpoint: plates reachable → tags; crystal/hook latches activatable → tags;

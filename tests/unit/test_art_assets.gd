@@ -25,6 +25,29 @@ func test_sheet_geometry() -> void:
 	assert_int(logo.get_width()).is_greater(300)
 	assert_int(logo.get_height()).is_greater(40)
 
+func test_ai_art_assets() -> void:
+	# M5 concept-alignment art: per-slot hero sheets, decor props, icon HUD, dragon
+	for s in 4:
+		var h := _tex("res://assets/sprites/heroes/hero_%d.png" % s)
+		assert_vector(Vector2(h.get_width(), h.get_height())).is_equal(Vector2(128, 128))
+		assert_bool(ResourceLoader.exists("res://assets/sprites/hud/heart_s%d.png" % s)).is_true()
+		assert_bool(ResourceLoader.exists("res://assets/sprites/hud/heart_empty_s%d.png" % s)).is_true()
+	var big := {"tree_pine": Vector2(64, 96), "tree_round": Vector2(64, 80), "cottage": Vector2(128, 112),
+		"cliff_entrance": Vector2(128, 96), "bridge_wood": Vector2(96, 64)}
+	for n in big:
+		var t := _tex("res://assets/sprites/decor/%s.png" % n)
+		assert_vector(Vector2(t.get_width(), t.get_height())).is_equal(big[n])
+	for n in ["fence", "fence_b", "signpost", "stump", "boulder", "flowers", "bench"]:
+		var t2 := _tex("res://assets/sprites/decor/%s.png" % n)
+		assert_int(t2.get_width()).is_greater(8)
+		assert_int(t2.get_height()).is_greater(8)
+	for n in ["bow", "bombs", "lantern", "boomerang", "hammer", "key", "gem", "flame"]:
+		var ti := _tex("res://assets/sprites/hud/icon_%s.png" % n)
+		assert_int(ti.get_width()).is_greater(8)
+		assert_int(ti.get_height()).is_greater(8)
+	var dragon := _tex("res://quests/01-save-the-baby-dragon/sprites/baby-dragon.png")
+	assert_vector(Vector2(dragon.get_width(), dragon.get_height())).is_equal(Vector2(32, 32))
+
 func test_all_referenced_sprites_exist() -> void:
 	for n in ["gate", "plate", "shrine", "ping", "door", "chest", "cracked_wall", "crystal",
 			"hook_target", "bush", "npc", "cage", "bridge", "arrow", "bomb", "boomerang"]:

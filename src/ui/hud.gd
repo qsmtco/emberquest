@@ -6,6 +6,7 @@ extends CanvasLayer
 
 const HEART_FULL := "res://assets/sprites/hud/heart_full.png"
 const HEART_EMPTY := "res://assets/sprites/hud/heart_empty.png"
+const ICON_DIR := "res://assets/sprites/hud/"
 
 var _rows: VBoxContainer
 var _toast: Label
@@ -28,11 +29,25 @@ var _quest_sig: String = ""
 var _prompt_text: String = ""
 var _tex_full: Texture2D
 var _tex_empty: Texture2D
+var _tex_hearts: Array = []
+var _tex_empties: Array = []
+var _icons: Dictionary = {}
+var _slots: HBoxContainer
+var _gem_icon: TextureRect
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_tex_full = load(HEART_FULL) as Texture2D
 	_tex_empty = load(HEART_EMPTY) as Texture2D
+	for i in 4:
+		var hp := ICON_DIR + "heart_s%d.png" % i
+		_tex_hearts.append((load(hp) if ResourceLoader.exists(hp) else _tex_full) as Texture2D)
+		var ep := ICON_DIR + "heart_empty_s%d.png" % i
+		_tex_empties.append((load(ep) if ResourceLoader.exists(ep) else _tex_empty) as Texture2D)
+	for n in ["bow", "bombs", "hookshot", "boomerang", "hammer", "lantern", "key", "gem", "flame", "coin"]:
+		var ip := ICON_DIR + "icon_%s.png" % n
+		if ResourceLoader.exists(ip):
+			_icons[n] = load(ip)
 
 	_rows = VBoxContainer.new()
 	_rows.name = "Rows"
@@ -47,10 +62,20 @@ func _ready() -> void:
 	pts_bg.size = Vector2(216, 16)
 	add_child(pts_bg)
 
+	_gem_icon = TextureRect.new()
+	_gem_icon.name = "GemIcon"
+	if ResourceLoader.exists(ICON_DIR + "icon_gem.png"):
+		_gem_icon.texture = load(ICON_DIR + "icon_gem.png") as Texture2D
+	_gem_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_gem_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_gem_icon.position = Vector2(424, 5)
+	_gem_icon.size = Vector2(14, 14)
+	add_child(_gem_icon)
+
 	_points = Label.new()
 	_points.name = "Points"
-	_points.position = Vector2(432, 8)
-	_points.size = Vector2(200, 12)
+	_points.position = Vector2(440, 8)
+	_points.size = Vector2(196, 12)
 	_points.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_points.add_theme_font_size_override("font_size", 10)
 	_points.add_theme_color_override("font_color", Color("#ffe066"))
@@ -96,6 +121,12 @@ func _ready() -> void:
 	_tool.add_theme_font_size_override("font_size", 8)
 	_tool.add_theme_color_override("font_color", Color("#9fd8ff"))
 	add_child(_tool)
+
+	_slots = HBoxContainer.new()
+	_slots.name = "ToolSlots"
+	_slots.position = Vector2(8, 286)
+	_slots.add_theme_constant_override("separation", 4)
+	add_child(_slots)
 
 	_dialogue_bg = ColorRect.new()
 	_dialogue_bg.name = "DialogueBox"
@@ -228,6 +259,16 @@ func set_quest(lines: Array[String]) -> void:
 	_quest.visible = not lines.is_empty()
 	_quest_bg.visible = _quest.visible
 	_quest.text = key
+	# auto-size the tracker panel to the longest line so it stays compact
+	var max_len := 0
+	for l in lines:
+		max_len = max(max_len, l.length())
+	var w := clampf(20.0 + float(max_len) * 4.6, 110.0, 286.0)
+	var hgt := 10.0 + float(lines.size()) * 10.0
+	_quest_bg.size = Vector2(w, hgt)
+	_quest_bg.position = Vector2(640.0 - w - 6.0, 24.0)
+	_quest.position = Vector2(640.0 - w, 28.0)
+	_quest.size = Vector2(w - 8.0, hgt - 6.0)
 
 func set_tool(text: String) -> void:
 	if _tool.text != text:
@@ -245,25 +286,26 @@ func set_paused(p: bool) -> void:
 
 ## Rebuild rows when roster / hp / tools / wallet change (signature-gated so
 ## it can be called every frame).
-func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points: int = 0, cost: int = 0) -> void:
+func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points: int = 0, cost: int = 0, keys: int = 0) -> void:
 	var ids: Array = roster.keys()
 	ids.sort_custom(func(a, b): return int(roster[a].slot) < int(roster[b].slot))
-	var sig := "w%d:%d;" % [points, cost]
+	var me: Player = players.get(local_peer_id)
+	var me_tools := ",".join(me.tools) if me != null else ""
+	var me_active := me.active_tool if me != null else ""
+	var sig := "w%d:%d:k%d|%s|%s;" % [points, cost, keys, me_tools, me_active]
 	for pid in ids:
 		var info: Dictionary = roster[pid]
 		var p: Player = players.get(pid)
 		var hp := p.hp if p != null else 0
 		var mhp := p.max_hp if p != null else 3
 		var dead := p.dead if p != null else false
-		var tools := ""
-		if p != null:
-			tools = ",".join(p.tools)
-		sig += "%d:%s:%d:%d:%s:%s;" % [int(pid), str(info.name), hp, mhp, str(dead), tools]
+		sig += "%d:%s:%d:%d:%s;" % [int(pid), str(info.name), hp, mhp, str(dead)]
 	if sig == _sig:
 		return
 	_sig = sig
 
-	_points.text = "PTS %d   revive %d" % [points, cost]
+	_points.text = "%d   revive %d" % [points, cost]
+	_rebuild_slots(me, keys)
 
 	for c in _rows.get_children():
 		c.queue_free()
@@ -289,17 +331,65 @@ func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points
 		row.add_child(name_l)
 		for i in mhp:
 			var h := TextureRect.new()
-			h.texture = _tex_full if i < hp else _tex_empty
+			h.texture = _heart_tex(slot, i < hp)
+			h.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			h.custom_minimum_size = Vector2(11, 11)
 			h.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			row.add_child(h)
-		var tl := Label.new()
 		if dead:
+			var tl := Label.new()
 			tl.text = "down"
 			tl.add_theme_color_override("font_color", Color("#ff6a5c"))
-		else:
-			tl.text = " ".join(p.tools) if p != null else ""
-			tl.add_theme_color_override("font_color", Color("#8f9a90"))
-		tl.add_theme_font_size_override("font_size", 7)
-		row.add_child(tl)
+			tl.add_theme_font_size_override("font_size", 7)
+			row.add_child(tl)
 		_rows.add_child(row)
+
+func _heart_tex(slot: int, full: bool) -> Texture2D:
+	if full and slot < _tex_hearts.size():
+		return _tex_hearts[slot]
+	if not full and slot < _tex_empties.size():
+		return _tex_empties[slot]
+	return _tex_full if full else _tex_empty
+
+## Bottom-left tool bar: one framed slot per tool the local player holds (the
+## active tool is highlighted in gold) plus a key counter when the party has keys.
+func _rebuild_slots(me: Player, keys: int) -> void:
+	for c in _slots.get_children():
+		c.queue_free()
+	if me == null:
+		return
+	for t_v in me.tools:
+		var t := str(t_v)
+		_slots.add_child(_make_slot(_icons.get(t, null) as Texture2D, t == me.active_tool, 0))
+	if keys > 0:
+		_slots.add_child(_make_slot(_icons.get("key", null) as Texture2D, false, keys))
+
+func _make_slot(tex: Texture2D, active: bool, count: int) -> Control:
+	var root := Control.new()
+	root.custom_minimum_size = Vector2(26, 26)
+	var border := ColorRect.new()
+	border.color = Color(1.0, 0.82, 0.30, 1.0) if active else Color(0.36, 0.29, 0.19, 0.95)
+	border.position = Vector2.ZERO
+	border.size = Vector2(26, 26)
+	root.add_child(border)
+	var bg := ColorRect.new()
+	bg.color = Color(0.06, 0.05, 0.05, 0.85)
+	bg.position = Vector2(1, 1)
+	bg.size = Vector2(24, 24)
+	root.add_child(bg)
+	if tex != null:
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.position = Vector2(4, 4)
+		icon.size = Vector2(18, 18)
+		root.add_child(icon)
+	if count > 0:
+		var lbl := Label.new()
+		lbl.text = "x%d" % count
+		lbl.position = Vector2(13, 11)
+		lbl.add_theme_font_size_override("font_size", 8)
+		lbl.add_theme_color_override("font_color", Color("#ffe066"))
+		root.add_child(lbl)
+	return root

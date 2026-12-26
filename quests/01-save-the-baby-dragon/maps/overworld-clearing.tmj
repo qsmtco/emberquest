@@ -11,7 +11,7 @@
  "tiledversion": "1.11.0",
  "type": "map",
  "nextlayerid": 6,
- "nextobjectid": 14,
+ "nextobjectid": 33,
  "layers": [
   {
    "id": 1,
@@ -104,9 +104,9 @@
     1,
     1,
     1,
-    0,
-    0,
-    0,
+    1,
+    1,
+    1,
     1,
     1,
     1,
@@ -124,9 +124,9 @@
     1,
     1,
     1,
-    0,
-    0,
-    0,
+    1,
+    1,
+    1,
     1,
     1,
     1,
@@ -690,9 +690,6 @@
     0,
     0,
     0,
-    8,
-    8,
-    8,
     0,
     0,
     0,
@@ -705,14 +702,17 @@
     0,
     0,
     0,
-    8,
-    8,
     0,
     0,
     0,
     8,
     8,
-    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
     0,
     0,
     0,
@@ -1249,6 +1249,11 @@
        "name": "to_spawn",
        "type": "string",
        "value": "from-overworld"
+      },
+      {
+       "name": "hidden",
+       "type": "string",
+       "value": "1"
       }
      ]
     },
@@ -1423,6 +1428,442 @@
      "rotation": 0,
      "visible": true,
      "point": true
+    },
+    {
+     "id": 14,
+     "name": "cliff-entrance",
+     "type": "decor",
+     "x": 336,
+     "y": 80,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/cliff_entrance.png"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "cottage",
+     "type": "decor",
+     "x": 176,
+     "y": 144,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/cottage.png"
+      },
+      {
+       "name": "solid",
+       "type": "string",
+       "value": "96,30,40"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "pine-1",
+     "type": "decor",
+     "x": 80,
+     "y": 80,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/tree_pine.png"
+      },
+      {
+       "name": "sway",
+       "type": "string",
+       "value": "1"
+      },
+      {
+       "name": "solid",
+       "type": "string",
+       "value": "14,10,38"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "pine-2",
+     "type": "decor",
+     "x": 560,
+     "y": 80,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/tree_pine.png"
+      },
+      {
+       "name": "sway",
+       "type": "string",
+       "value": "1"
+      },
+      {
+       "name": "solid",
+       "type": "string",
+       "value": "14,10,38"
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "pine-3",
+     "type": "decor",
+     "x": 80,
+     "y": 208,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/tree_pine.png"
+      },
+      {
+       "name": "sway",
+       "type": "string",
+       "value": "1"
+      },
+      {
+       "name": "solid",
+       "type": "string",
+       "value": "14,10,38"
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "pine-4",
+     "type": "decor",
+     "x": 560,
+     "y": 240,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/tree_pine.png"
+      },
+      {
+       "name": "sway",
+       "type": "string",
+       "value": "1"
+      },
+      {
+       "name": "solid",
+       "type": "string",
+       "value": "14,10,38"
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "name": "pine-5",
+     "type": "decor",
+     "x": 400,
+     "y": 368,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/tree_pine.png"
+      },
+      {
+       "name": "sway",
+       "type": "string",
+       "value": "1"
+      },
+      {
+       "name": "solid",
+       "type": "string",
+       "value": "14,10,38"
+      }
+     ]
+    },
+    {
+     "id": 21,
+     "name": "oak-1",
+     "type": "decor",
+     "x": 432,
+     "y": 80,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/tree_round.png"
+      },
+      {
+       "name": "sway",
+       "type": "string",
+       "value": "1"
+      },
+      {
+       "name": "solid",
+       "type": "string",
+       "value": "14,10,32"
+      }
+     ]
+    },
+    {
+     "id": 22,
+     "name": "oak-2",
+     "type": "decor",
+     "x": 272,
+     "y": 336,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/tree_round.png"
+      },
+      {
+       "name": "sway",
+       "type": "string",
+       "value": "1"
+      },
+      {
+       "name": "solid",
+       "type": "string",
+       "value": "14,10,32"
+      }
+     ]
+    },
+    {
+     "id": 23,
+     "name": "fence-1",
+     "type": "decor",
+     "x": 112,
+     "y": 208,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/fence.png"
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "name": "fence-2",
+     "type": "decor",
+     "x": 272,
+     "y": 208,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/fence_b.png"
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "name": "signpost",
+     "type": "decor",
+     "x": 304,
+     "y": 336,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/signpost.png"
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "name": "flowers-1",
+     "type": "decor",
+     "x": 272,
+     "y": 144,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/flowers.png"
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "flowers-2",
+     "type": "decor",
+     "x": 304,
+     "y": 240,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/flowers.png"
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "name": "flowers-3",
+     "type": "decor",
+     "x": 432,
+     "y": 272,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/flowers.png"
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "name": "bench",
+     "type": "decor",
+     "x": 272,
+     "y": 176,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/bench.png"
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "name": "boulder",
+     "type": "decor",
+     "x": 592,
+     "y": 304,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/boulder.png"
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "name": "stump",
+     "type": "decor",
+     "x": 496,
+     "y": 176,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/stump.png"
+      }
+     ]
+    },
+    {
+     "id": 32,
+     "name": "bridge",
+     "type": "decor",
+     "x": 176,
+     "y": 336,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "assets/sprites/decor/bridge_wood.png"
+      }
+     ]
     }
    ],
    "visible": true,

@@ -309,12 +309,38 @@ func _build_props() -> void:
 		}
 	for o_v in room.objects_of("door"):
 		var o9: Dictionary = o_v
+		if str(o9.props.get("hidden", "")) == "1":
+			# invisible transition (a decor sprite such as a cliff entrance draws it)
+			doors.append({"name": str(o9.name), "to_map": str(o9.props.get("to_map", "")),
+				"to_spawn": str(o9.props.get("to_spawn", "start")), "pos": Vector2(o9.x, o9.y)})
+			continue
 		var dr := Door.new()
 		dr.door_name = str(o9.name)
 		dr.to_map = str(o9.props.get("to_map", ""))
 		dr.to_spawn = str(o9.props.get("to_spawn", "start"))
 		_add_prop(dr, Vector2(o9.x, o9.y))
 		doors.append({"name": dr.door_name, "to_map": dr.to_map, "to_spawn": dr.to_spawn, "pos": Vector2(o9.x, o9.y)})
+	for o_v in room.objects_of("decor"):
+		var od: Dictionary = o_v
+		var sp := str(od.props.get("sprite", ""))
+		var path := sp if sp.begins_with("res://") else "res://" + sp
+		if not ResourceLoader.exists(path):
+			push_warning("decor sprite missing: " + path)
+			continue
+		var solid := str(od.props.get("solid", ""))
+		var sw := 0.0
+		var sh := 0.0
+		var sy := 0.0
+		if solid.contains(","):
+			var parts := solid.split(",")
+			if parts.size() >= 2:
+				sw = float(parts[0])
+				sh = float(parts[1])
+			if parts.size() >= 3:
+				sy = float(parts[2])
+		var dec := Decor.new()
+		dec.setup(load(path) as Texture2D, sw, sh, sy, str(od.props.get("sway", "")) == "1")
+		_add_prop(dec, Vector2(od.x, od.y))
 	for o_v in room.objects_of("pit"):
 		var o10: Dictionary = o_v
 		var w := float(o10.w)
@@ -445,7 +471,7 @@ func _map_id_of(path: String) -> String:
 
 func _refresh_hud() -> void:
 	if hud != null:
-		hud.refresh(Net.roster, players, Net.local_peer_id, points, Balance.revive_cost(revives_done))
+		hud.refresh(Net.roster, players, Net.local_peer_id, points, Balance.revive_cost(revives_done), keys)
 		if not client_mode:
 			hud.set_dialogue(dialogue_text())
 
@@ -1275,6 +1301,7 @@ func _on_client_roster() -> void:
 			var slot := int(info.get("slot", node.slot))
 			node.slot = slot
 			node.color = Net.color_for_slot(slot)
+			node.apply_hero_sheet()
 	_refresh_hud()
 
 func _on_disconnected(reason: String) -> void:
@@ -1645,7 +1672,7 @@ func _local_menu_and_prompt() -> void:
 	if me.dead:
 		hud.set_tool("")
 	else:
-		hud.set_tool("TOOL: %s   [Q] cycle   [F] use   [E] interact" % (me.active_tool if me.active_tool != "" else "sword"))
+		hud.set_tool("Q cycle  ·  F use  ·  E interact")
 
 func _menu_input(me: Player) -> void:
 	if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("pause"):

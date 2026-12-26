@@ -17,7 +17,7 @@ divided among the party; quests are self-contained plugin folders.
 | M2 party / toolkit / revival | done — divided toolkit + shrine swap, party points, ghost death + hold-interact revive + ping, pressure plate → gate, heart drops, enemy scaling, compact snapshots |
 | M3 quest system + validator | done — quest.schema.json, manifest parser, Quests/Events autoloads, QuestBase/QuestCtx/QuestDirector, objective triggers + HUD tracker, snapshot quest state, full validator, demo quest |
 | M4 quest 01 content | done — 7-map quest `01-save-the-baby-dragon`: doors + room transitions, chests/keys/locked gates, crystal + hook latches, cracked walls (bombs), pits + bridges, dark gallery (lantern), NPC + dialogue, cage + dragon, cuttable bushes, bow/boomerang/bombs/hookshot tools, skeleton + pig enemies, walkthrough test (solo + 2p) |
-| M5 art + audio pass | done — regenerated pixel-art pass (tiles, 4-dir hero + sword frames, slimes/skeletons/pigs, all props, logo), title-screen logo + menu music, HUD victory overlay, 26 chiptune SFX + 3 looping music tracks on Music/SFX buses (host sim + client snapshot-diff audio), screenshot review of every map |
+| M5 art + audio pass | done — procedural pixel-art pass + chiptune audio (26 SFX + 3 music loops, audio autoload, victory overlay, logo, screenshot review of every map); **AI art install pass** replaced the art with Retro Diffusion output: per-slot recoloured hero sheets, AI slime/skeleton/pig sheets, AI tileset (grass/dirt/stone/flagstone), 12 decor sprites (cottage, cliff entrance, pines, oaks, fences, signpost, flowers, bench, boulder, stump, bridge), AI Elder + dragon, icon HUD (slot-coloured hearts, gem points, 6 tool slots + key counter), `decor` map objects, hidden doors, `--room <map>` dev flag |
 | M6 online hardening | next |
 | M7 exports | not started |
 
@@ -28,7 +28,9 @@ divided among the party; quests are self-contained plugin folders.
 Elder in the clearing, then take the cliff door into a 6-room dungeon. Pick
 another quest's start map with `--quest <id>` (e.g. `--quest 00-demo-quest`
 for the small M3 demo, or `--quest sandbox`-free: with no quests installed the
-game falls back to `src/world/dev-room.tmj`).
+game falls back to `src/world/dev-room.tmj`). Dev/screenshot helper:
+`--quest <id> --room <map-id>` boots straight into a specific map of that quest
+(e.g. `--room dungeon-entry`).
 
 ```bash
 # lobby: pick a name, Host game or Join game (Host listens on UDP 7930)
@@ -96,13 +98,18 @@ the game through `ctx` (`ctx.set_flag`, `ctx.complete_objective`,
 
 ## Art & audio (M5)
 
-- All art is generated procedurally: `python3 tools/gen_placeholder_art.py`
-  writes the 8-tile tileset, the 4×4 hero sheet (idle/walk/walk/attack × 4
-  facings, tinted per player), slime/skeleton/pig sheets, every world prop
-  (gate, plate, shrine, door, chest, cracked wall, crystal, hook ring, bush,
-  elder, cage, bridge, projectiles), hearts, the lantern light and
-  `assets/branding/logo.png` (shown on the title screen). Frame grids are
-  unchanged, so an Aseprite export can replace any sheet 1:1 later.
+- Art: the **AI-installed** set (concept-alignment pass) is the shipped art —
+  hero `hero_0..3.png` (one recoloured 4×4 sheet per player slot: green, red,
+  blue, purple; no modulate tint), AI slime/skeleton/pig 64×32 sheets,
+  AI-cropped `core.png` tiles (grass/dirt from the overworld wang sheet, stone/
+brick/floor/wall from the dungeon sheet; water + stone_floor still procedural),
+  `assets/sprites/decor/*` (cottage, cliff entrance, pines, oaks, fences,
+  signpost, flowers, bench, boulder, stump, bridge), AI Elder (`world/npc.png`)
+  and baby dragon, HUD icons (`heart_s0..3`, `heart_empty_s*`, `icon_bow` /
+  bombs / hookshot / boomerang / hammer / lantern / key / gem / flame / coin).
+  `python3 tools/gen_placeholder_art.py` remains as the reproducible
+  procedural fallback (its frame grids are what the code expects; the AI
+  installer wrote compatible sizes — see `docs/AI-ART.md`).
 - Audio: `python3 tools/gen_audio.py` (stdlib-only chiptune synth) writes 26
   SFX + 3 seamless music loops (`menu`, `overworld`, `dungeon`) as WAVs plus
   `assets/audio/manifest.json`. The `Audio` autoload pools 10 SFX voices on the
@@ -116,6 +123,10 @@ the game through `ctx` (`ctx.set_flag`, `ctx.complete_objective`,
   (dismiss with E / Space).
 - Map review shots: `tools/shoot_maps.gd` renders any room to PNG under xvfb
   (`godot --path . -s res://tools/shoot_maps.gd -- <room.tmj> <out.png> 40`).
+- Decor props are map objects of type `decor` (`sprite` path, optional
+  `sway`, optional `solid: "w,h,offset_y"` collision at the base); a `door`
+  with `hidden: "1"` keeps the transition but draws nothing (the cliff
+  entrance sprite replaces the arch).
 - Concept-alignment art pipeline: `python3 tools/ai_art.py` (Retro Diffusion
   v2 client + `tools/art_jobs.json` prompt catalogue + palette/ref locks,
   slicing, quantise, contact sheets). See `docs/AI-ART.md`.

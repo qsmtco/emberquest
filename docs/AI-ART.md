@@ -83,6 +83,29 @@ seamless connected tiles). References: overworld + dungeon mockups; palette:
 4. Iterate: tweak prompts/seeds in `tools/art_jobs.json`, or use
    `rd_pro__edit` / `rd_pro__pixelate` jobs on a chosen image.
 
+## Install pass — what round 1 became (2026-12-25)
+
+Chosen: hero_sheet raw_0 (RD Pro 4×4 grid; rows already down/left/right/up,
+col 3 sword swings) → `hero.png` + hue-recoloured `hero_0..3.png` (tunic+cap
+hue → green/red/blue/purple, skin/boots untouched). Enemy crops e00+e02
+(slime), e03+e04 (skeleton), e06+e07 (pig) fitted bottom-aligned into 64×32
+two-frame sheets (skeleton 43px → scaled 0.70). HUD atlas raw_1: heart c01 →
+`heart_s0..3` (+ `heart_full`), empty c02 → `heart_empty*`, icons c00 bombs,
+c03 split → bow (top) + lantern (bottom), c04 boomerang, c05 hookshot, c07
+hammer, c08 key, c09 gem, c12 flame, c11 coin. Props atlas raw_1 → fence(c01),
+signpost(c03), fence_b(c04), stump(c05), boulder(c06), flowers(c08), bench(c09).
+Singles: tree_pine raw_0, tree_round raw_0, cottage raw_0, cliff_entrance raw_0,
+bridge raw_0 → `bridge_wood.png`, elder raw_0 → `world/npc.png`, dragon raw_0 →
+32×32 quest sprite. Tileset crops: grass ow(2,1) [g=1.00 seam 0], dirt ow(0,0),
+dungeon floor dg(3,1) [low ember speckle], wall dg(0,0), brick dg(3,0); water
+and stone_floor stayed procedural. Tiles were picked by script stats (colour
+fraction + self-seam diff) after two bad picks (ow(1,3) grass had a dirt edge;
+dg(0,4) floor had a 10 % ember speckle that gridded visibly in-game).
+
+Still procedural / future: water tile, bushes, slimes-in-world are AI but
+bushes are not; a `rd_tile__single_tile` water job (~$0.10) or autoslice of
+`props_overworld` would close that gap.
+
 ## Concept-alignment jobs in the catalogue
 
 hero_sheet (4×4 spritesheet, sliced), enemies_sheet (2×3 slime/skeleton/pig,

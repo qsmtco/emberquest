@@ -15,6 +15,7 @@ const SWORD_ROW := 3  # attack column in the hero sheet
 const PING_FPS := 30.0
 
 const HERO_TEX := "res://assets/sprites/heroes/hero.png"
+const HERO_TEX_SLOT := "res://assets/sprites/heroes/hero_%d.png"
 const PING_TEX := "res://assets/sprites/world/ping.png"
 const LIGHT_TEX := "res://assets/sprites/fx/light.png"
 
@@ -113,7 +114,19 @@ func setup(p_peer_id: int, p_slot: int, p_name: String, p_color: Color) -> void:
 	slot = p_slot
 	color = p_color
 	set_display_name(p_name)
+	apply_hero_sheet()
 	update_visual()
+
+## Each slot has its own recoloured hero sheet (green / red / blue / purple);
+## falls back to the neutral sheet when a variant is missing.
+func apply_hero_sheet() -> void:
+	if _sprite == null:
+		return
+	var p := HERO_TEX_SLOT % (slot % 4)
+	if ResourceLoader.exists(p):
+		_sprite.texture = load(p) as Texture2D
+	elif ResourceLoader.exists(HERO_TEX):
+		_sprite.texture = load(HERO_TEX) as Texture2D
 
 func set_display_name(n: String) -> void:
 	display_name = n
@@ -258,11 +271,12 @@ func update_visual() -> void:
 	elif state == "walk" and not dead:
 		col = 1 if int(walk_t * 7.0) % 2 == 0 else 2
 	_sprite.frame = facing * 4 + col
-	var mod := color
+	# the hero sheets are pre-coloured per slot — no modulate tint
+	var mod := Color(1, 1, 1, 1)
 	if dead:
 		mod.a = 0.4
 	elif invuln > 0.0 and int(invuln * 14.0) % 2 == 0:
-		mod = Color(1, 1, 1, 0.9)
+		mod = Color(1, 1, 1, 0.75)
 	_sprite.modulate = mod
 	_ping.visible = dead and ping_t > 0.0
 	if _label != null:

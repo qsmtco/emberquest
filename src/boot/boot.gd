@@ -6,6 +6,7 @@ extends Control
 ##   --host [--port N] [--name X]   host a game with a local player
 ##   --join <ip[:port]> [--name X]  join a hosted game
 ##   --quest <id>                   start that quest's first map instead of the first quest
+##   --room <map-id>                dev: start on a specific map of that quest (screenshots)
 ## Unknown tokens are ignored (tools/screenshot.gd passes positional args).
 
 const DEFAULT_PORT := 7930
@@ -57,7 +58,11 @@ func _parse_args(argv: PackedStringArray) -> Dictionary:
 			"--quest":
 				if i + 1 < argv.size():
 					out["quest"] = argv[i + 1]
-					i += 1
+				i += 1
+			"--room":
+				if i + 1 < argv.size():
+					out["room"] = argv[i + 1]
+				i += 1
 		i += 1
 	return out
 
@@ -212,9 +217,14 @@ func _on_join_pressed() -> void:
 # ── flows ──────────────────────────────────────────────────────────────────
 
 ## First quest's start room, or the sandbox when no quest exists.
+## `--room <map-id>` overrides it (dev/screenshot helper).
 func _room_to_start() -> String:
 	var qid := str(_args.get("quest", ""))
 	if qid != "":
+		if _args.has("room"):
+			var rp := "res://quests/%s/maps/%s.tmj" % [qid, str(_args["room"])]
+			if FileAccess.file_exists(rp):
+				return rp
 		var qr := Quests.room_for_quest(qid)
 		if qr != "":
 			return qr
