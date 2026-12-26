@@ -19,9 +19,9 @@ divided among the party; quests are self-contained plugin folders.
 | M4 quest 01 content | done — 7-map quest `01-save-the-baby-dragon`: doors + room transitions, chests/keys/locked gates, crystal + hook latches, cracked walls (bombs), pits + bridges, dark gallery (lantern), NPC + dialogue, cage + dragon, cuttable bushes, bow/boomerang/bombs/hookshot tools, skeleton + pig enemies, walkthrough test (solo + 2p) |
 | M5 art + audio pass | done — procedural pixel-art pass + chiptune audio (26 SFX + 3 music loops, audio autoload, victory overlay, logo, screenshot review of every map); **AI art install pass** replaced the art with Retro Diffusion output: per-slot recoloured hero sheets, AI slime/skeleton/pig sheets, AI tileset (grass/dirt/stone/flagstone), 12 decor sprites (cottage, cliff entrance, pines, oaks, fences, signpost, flowers, bench, boulder, stump, bridge), AI Elder + dragon, icon HUD (slot-coloured hearts, gem points, 6 tool slots + key counter), `decor` map objects, hidden doors, `--room <map>` dev flag |
 | M6 online hardening | done — late join mid-quest (room command names the host's current room; newcomer spawns next to a living hero or nearest walkable tile; full state from the snapshot), reconnect/lobby resume (client returns to the lobby with the reason + remembered name/address, Join rejoins as a late join; prefs in `user://settings.cfg`), replica interpolation via `net.interp_rate` (default 14/s, snap > 64 px), key-gate bump radius fixed to 36 px (corner contact is ~31 px), tests `test_net_reconnect` (real ENet: walk clearing→dungeon→chest→gate→drop→rejoin) + `test_net_interp`, run book `docs/RUNBOOK.md`, playtest notes `docs/PLAYTEST-M6.md` |
-| M7 exports | not started |
+| M7 exports | done — `export_presets.cfg` with three presets (Linux, Linux Server, Windows Desktop, x86_64, embedded PCK; quests JSON/TMJ included, tests/tools/docs/art_out excluded), builds in `build/` (Linux client 77 MB, dedicated server 77 MB, Windows exe 105 MB), verified: exported server + two exported clients over loopback (roster 1→2, players 1→2, slimes 4→5, 0 errors), exported client boots to the title screen and joins in-game (screenshots), clean-directory run with fresh `HOME`, `LICENSE` (MIT) + `CREDITS.md` (AI-art provenance + Retro Diffusion terms), export docs in `docs/RUNBOOK.md` §8 and `docs/TOOLCHAIN.md` |
 
-## Play (M4 slice)
+## Play
 
 `--host` / `--server` boot the **first quest** under `quests/` — currently
 **01 — Save the Baby Dragon** (`quests/01-save-the-baby-dragon/`): talk to the
@@ -149,8 +149,42 @@ only `stone_floor` is still procedural), AI bush sprite,
   v2 client + `tools/art_jobs.json` prompt catalogue + palette/ref locks,
   slicing, quantise, contact sheets). See `docs/AI-ART.md`.
 
+## Builds & exports (M7)
+
+```bash
+godot --headless --path . --import                                    # class cache first
+godot --headless --path . --export-release "Linux" build/linux/EmberQuest.x86_64
+godot --headless --path . --export-release "Linux Server" build/server/EmberQuestServer.x86_64
+godot --headless --path . --export-release "Windows Desktop" build/windows/EmberQuest.exe
+```
+
+- Builds are self-contained (PCK embedded), ~77 MB Linux / ~105 MB Windows, and
+  `build/` is git-ignored. Export templates: Godot 4.8-stable
+  `~/.local/share/godot/export_templates/4.8.stable/` (see `docs/TOOLCHAIN.md`).
+- Run the exported builds:
+
+```bash
+./build/server/EmberQuestServer.x86_64 --headless -- --server --port 7930   # dedicated server
+./build/linux/EmberQuest.x86_64                                             # client (lobby)
+./build/linux/EmberQuest.x86_64 -- --join <ip>:7930 --name Guest            # client straight into a game
+```
+
+- Release builds **block-buffer stdout** when redirected: wrap in
+  `stdbuf -oL -eL` (or run on a pty / pass `--log-file`) to see the
+  `EMBER_*` markers and logs promptly — the RUNBOOK systemd unit does this.
+- The Windows `.exe` is a GUI PE32+ build with the PCK embedded; it has not been
+  run on this machine (no Windows/wine here) — export is verified structurally
+  (`file` → PE32+ x86-64) and the PCK is the same one the Linux builds ran.
+- Verified: exported server + 2 exported headless clients over loopback
+  (`EMBER_CLIENT_SNAPSHOT players=2 slimes=5`, no script errors), exported
+  client rendered under Xvfb: title screen and in-game clearing with full art
+  and HUD, and an exported run from a copy outside the repo with a fresh
+  `HOME` (no pre-existing `user://`).
+- Licence/credits: `LICENSE` (MIT, code), `CREDITS.md` (all art/audio original;
+  Retro Diffusion provenance + terms notes).
+
 ## Tests
 
 ```bash
-tools/run_tests.sh      # headless gate: gdUnit4 suites (55 tests) + quest validator
+tools/run_tests.sh      # headless gate: gdUnit4 suites (64 tests) + quest validator + art selftest
 ```

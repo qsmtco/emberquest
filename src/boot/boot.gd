@@ -188,7 +188,7 @@ func _build_ui() -> void:
 	box.add_child(hint)
 
 	var ver := Label.new()
-	ver.text = "v%s  ·  M5 slice" % Core.VERSION
+	ver.text = "v%s" % Core.VERSION
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 8)
 	ver.add_theme_color_override("font_color", Color("#7a6a5c"))

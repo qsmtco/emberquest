@@ -3,7 +3,7 @@ extends Node
 
 const GAME_NAME := "EmberQuest"
 const TAGLINE := "A shared-campaign top-down adventure for 1–4 heroes"
-const VERSION := "0.1.0"
+const VERSION := "1.0.0"
 
 ## Where quests live (each quest is one folder with a quest.json manifest).
 const QUESTS_DIR := "res://quests"
@@ -13,7 +13,7 @@ const DEV_ROOM := "res://src/world/dev-room.tmj"
 var world: Node = null
 ## M6: lobby/resume state — set before returning to the boot scene.
 var boot_message: String = ""
-var last_name: String = "Hero"
+var last_name: String = ""
 var last_addr: String = ""
 
 func _ready() -> void:

@@ -62,3 +62,34 @@ Notes:
 - gdUnit4 writes reports to `reports/` (git-ignored).
 - OpenGL compatibility renderer (`gl_compatibility`), base viewport 640×360,
   `canvas_items` stretch, integer scale, nearest texture filter.
+
+
+## Export templates (M7)
+
+Templates are version-locked to the engine (`4.8.stable`). Download
+`Godot_v4.8-stable_export_templates.tpz` (~1.35 GB) from the
+[Godot 4.8-stable release](https://github.com/godotengine/godot/releases/tag/4.8-stable)
+and extract only what you need into
+`~/.local/share/godot/export_templates/4.8.stable/`:
+
+- `linux_debug.x86_64`, `linux_release.x86_64` (client + dedicated server presets)
+- `windows_debug_x86_64.exe`, `windows_release_x86_64.exe` (+ the `_console.exe`
+  wrappers), `version.txt` (must read `4.8.stable`)
+
+```python
+import zipfile, pathlib
+z = zipfile.ZipFile("Godot_v4.8-stable_export_templates.tpz")
+ver = z.read("templates/version.txt").decode().strip()
+dst = pathlib.Path.home() / ".local/share/godot/export_templates" / ver
+dst.mkdir(parents=True, exist_ok=True)
+want = {"version.txt", "linux_debug.x86_64", "linux_release.x86_64",
+        "windows_debug_x86_64.exe", "windows_release_x86_64.exe",
+        "windows_debug_x86_64_console.exe", "windows_release_x86_64_console.exe"}
+for n in z.namelist():
+    if n.split("/")[-1] in want:
+        (dst / n.split("/")[-1]).write_bytes(z.read(n))
+```
+
+Exports: see README "Builds & exports (M7)" and RUNBOOK §8. Release exported
+binaries block-buffer stdout when redirected — use `stdbuf -oL -eL` or
+`--log-file` when capturing logs.

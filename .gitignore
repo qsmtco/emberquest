@@ -2,3 +2,4 @@
 reports/
 *.tmp
 art_out/
+build/

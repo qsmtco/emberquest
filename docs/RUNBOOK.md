@@ -136,3 +136,44 @@ timeout 120 godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.
 # headless probe client (dev): join, walk right for 2 s, quit after 8 s, JSON summary
 godot --headless --path . -s res://tools/net_probe.gd -- 127.0.0.1:7930 Probe 2.0 8.0 /tmp/probe.json
 ```
+
+## 8. Exported builds (M7)
+
+```bash
+godot --headless --path . --import
+godot --headless --path . --export-release "Linux"          build/linux/EmberQuest.x86_64
+godot --headless --path . --export-release "Linux Server"   build/server/EmberQuestServer.x86_64
+godot --headless --path . --export-release "Windows Desktop" build/windows/EmberQuest.exe
+```
+
+- Presets live in `export_presets.cfg`: **Linux** (client, `runnable`), **Linux
+  Server** (`dedicated_server=true`, feature tag `server`), **Windows Desktop**.
+  All x86_64, PCK embedded, `export_filter=all_resources` with
+  `include_filter="*.json, *.tmj"` (quest data, maps, config, audio manifest)
+  and tests/tools/docs/art_out excluded.
+- `build/` is git-ignored; export templates (4.8.stable) are expected in
+  `~/.local/share/godot/export_templates/4.8.stable/`.
+- Run the exported dedicated server:
+
+```bash
+stdbuf -oL -eL ./build/server/EmberQuestServer.x86_64 --headless -- --server --port 7930
+# or keep a log file:  ./EmberQuestServer.x86_64 --headless --log-file /var/log/ember.log -- --server --port 7930
+```
+
+- **stdout buffering**: exported release builds block-buffer stdout when it is
+  redirected to a file/pipe, so plain logs look empty until exit. Prefix with
+  `stdbuf -oL -eL` (or use `--log-file`, or a pty) to get `EMBER_*` markers
+  immediately. The systemd unit for an exported server:
+
+```ini
+ExecStart=/usr/bin/stdbuf -oL -eL /opt/emberquest/EmberQuestServer.x86_64 --headless -- --server --port 7930
+```
+
+- Exported clients run the same lobby/join/host flags as the editor build:
+  `./EmberQuest.x86_64`, `-- --join <ip>:7930 --name X`, `-- --host --port 7930`.
+- Verified on this box (M7): exported server + two exported headless clients on
+  loopback (roster 1→2, players 1→2, slimes 4→5, 0 script errors); exported
+  Linux client under Xvfb boots to the title screen and joins an exported server
+  in-game; a copy of both binaries run from outside the repo with a fresh
+  `HOME` works. The Windows `.exe` is verified structurally only (PE32+ x86-64,
+  same PCK) — run it on a Windows machine to confirm.
