@@ -36,6 +36,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from collections import deque
 from pathlib import Path
 
 from PIL import Image
@@ -195,20 +196,39 @@ def idem_key(job: dict, payload: dict) -> str:
 # ── generation ─────────────────────────────────────────────────────────────
 
 def submit(job: dict, payload: dict) -> str:
+    """Submit (or resume) a generation task.
+
+    The idempotency key is sha256(job id + canonical payload). If an earlier
+    attempt with that key FAILED (e.g. insufficient_balance), the server keeps
+    returning that failed task for the same key, so retries use a suffix
+    `_r<n>` derived from the number of recorded failures.
+    """
     outdir = OUT / job["id"]
     outdir.mkdir(parents=True, exist_ok=True)
-    key = idem_key(job, payload)
+    base = idem_key(job, payload)
+    fails = 0
+    for p in outdir.glob("idem_*.json"):
+        try:
+            rec = json.loads(p.read_text())
+        except Exception:  # noqa: BLE001
+            continue
+        if rec.get("failed") and str(rec.get("key", "")).startswith(base):
+            fails += 1
+    key = base if fails == 0 else f"{base}_r{fails}"
     idem = outdir / f"idem_{key[:16]}.json"
     if idem.exists():
-        rec = json.loads(idem.read_text())
-        if rec.get("task_id") and not rec.get("done"):
+        try:
+            rec = json.loads(idem.read_text())
+        except Exception:  # noqa: BLE001
+            rec = {}
+        if rec.get("task_id") and not rec.get("done") and not rec.get("failed"):
             print(f"  resuming task {rec['task_id']}")
             return rec["task_id"]
     r = api("POST", "/inferences", payload, headers={"Idempotency-Key": key})
     tid = str(r.get("task_id", ""))
     if not tid:
         raise SystemExit(f"no task_id in response: {json.dumps(r)[:400]}")
-    idem.write_text(json.dumps({"task_id": tid, "key": key}))
+    idem.write_text(json.dumps({"task_id": tid, "key": key, "base": base}))
     return tid
 
 
@@ -260,15 +280,121 @@ def save_images(res: dict, outdir: Path, prefix: str = "raw") -> list[Path]:
 
 # ── post-processing ────────────────────────────────────────────────────────
 
-def quantize_to_palette(img_path: Path, palette_png: Path) -> Image.Image:
+def quantize_image(im: Image.Image, palette_png: Path) -> Image.Image:
     """Snap an RGBA image to the project palette; alpha binarised at 50 %."""
     pal = Image.open(palette_png).convert("RGB")
-    pal_q = pal.quantize(colors=min(256, max(2, pal.getcolors(4096).__len__())), method=Image.Quantize.MEDIANCUT)
-    rgba = Image.open(img_path).convert("RGBA")
+    pal_colors = pal.getcolors(4096) or []
+    pal_q = pal.quantize(colors=min(256, max(2, len(pal_colors))), method=Image.Quantize.MEDIANCUT)
+    rgba = im.convert("RGBA")
     rgb_q = rgba.convert("RGB").quantize(palette=pal_q, dither=Image.Dither.NONE).convert("RGBA")
     alpha = rgba.getchannel("A").point(lambda v: 255 if v >= 128 else 0)
     rgb_q.putalpha(alpha)
     return rgb_q
+
+
+def quantize_to_palette(img_path: Path, palette_png: Path) -> Image.Image:
+    return quantize_image(Image.open(img_path), palette_png)
+
+
+def key_background(im: Image.Image, tol: int = 30) -> Image.Image:
+    """Flood-fill an opaque flat background (from the borders) to transparent.
+
+    Spritesheet styles sometimes return a cream/solid backdrop even with
+    remove_bg requested; this keys it out when the image has no alpha yet."""
+    rgba = im.convert("RGBA")
+    w, h = rgba.size
+    px = rgba.load()
+    has_alpha = False
+    for y in range(0, h, max(1, h // 12)):
+        for x in range(0, w, max(1, w // 12)):
+            if px[x, y][3] < 128:
+                has_alpha = True
+                break
+        if has_alpha:
+            break
+    if has_alpha:
+        return rgba
+    bg = px[0, 0][:3]
+
+    def close(c: tuple) -> bool:
+        return abs(c[0] - bg[0]) <= tol and abs(c[1] - bg[1]) <= tol and abs(c[2] - bg[2]) <= tol
+
+    seen = [[False] * w for _ in range(h)]
+    dq: deque = deque()
+    for x in range(w):
+        dq.append((x, 0))
+        dq.append((x, h - 1))
+    for y in range(h):
+        dq.append((0, y))
+        dq.append((w - 1, y))
+    while dq:
+        x, y = dq.popleft()
+        if x < 0 or y < 0 or x >= w or y >= h or seen[y][x]:
+            continue
+        if not close(px[x, y][:3]):
+            continue
+        seen[y][x] = True
+        px[x, y] = (0, 0, 0, 0)
+        dq.append((x + 1, y))
+        dq.append((x - 1, y))
+        dq.append((x, y + 1))
+        dq.append((x, y - 1))
+    return rgba
+
+
+def autoslice_components(im: Image.Image, min_px: int = 24, pad: int = 1) -> list[Image.Image]:
+    """Crop loose sprites from an atlas image: alpha-components → boxes,
+    near boxes merged, sorted row-major (bands of 16 px)."""
+    rgba = im.convert("RGBA")
+    w, h = rgba.size
+    px = rgba.load()
+    seen = [[False] * w for _ in range(h)]
+    boxes: list[list[int]] = []
+    for y0 in range(h):
+        for x0 in range(w):
+            if seen[y0][x0] or px[x0, y0][3] < 128:
+                continue
+            dq: deque = deque([(x0, y0)])
+            seen[y0][x0] = True
+            minx = maxx = x0
+            miny = maxy = y0
+            count = 0
+            while dq:
+                x, y = dq.popleft()
+                count += 1
+                minx = min(minx, x)
+                maxx = max(maxx, x)
+                miny = min(miny, y)
+                maxy = max(maxy, y)
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and not seen[ny][nx] and px[nx, ny][3] >= 128:
+                        seen[ny][nx] = True
+                        dq.append((nx, ny))
+            if count >= min_px:
+                boxes.append([minx, miny, maxx + 1, maxy + 1])
+    # merge boxes whose padded rects intersect (detached parts of one sprite)
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                a, b = boxes[i], boxes[j]
+                if a[0] - 2 <= b[2] and b[0] - 2 <= a[2] and a[1] - 2 <= b[3] and b[1] - 2 <= a[3]:
+                    a[0] = min(a[0], b[0])
+                    a[1] = min(a[1], b[1])
+                    a[2] = max(a[2], b[2])
+                    a[3] = max(a[3], b[3])
+                    boxes.pop(j)
+                    merged = True
+                    break
+            if merged:
+                break
+    boxes.sort(key=lambda b: (round((b[1] + b[3]) / 2 / 16.0), b[0]))
+    crops: list[Image.Image] = []
+    for (x0, y0, x1, y1) in boxes:
+        crop = rgba.crop((max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad), min(h, y1 + pad)))
+        crops.append(crop)
+    return crops
 
 
 def slice_grid(paths: list[Path], outdir: Path, cols: int, rows: int) -> list[Path]:
@@ -296,7 +422,18 @@ def run_job(job: dict) -> list[Path]:
     print(f"— {jid}: {job['style']} {job['width']}x{job['height']} ×{payload['num_images']}  est ${est_cost(job):.2f}")
     tid = submit(job, payload)
     print(f"  task {tid} — polling…")
-    res = poll(tid)
+    try:
+        res = poll(tid)
+    except SystemExit:
+        for idem in outdir.glob("idem_*.json"):
+            try:
+                rec = json.loads(idem.read_text())
+                if rec.get("task_id") == tid:
+                    rec["failed"] = True
+                    idem.write_text(json.dumps(rec))
+            except Exception:  # noqa: BLE001
+                pass
+        raise
     paths = save_images(res, outdir)
     meta = {k: v for k, v in res.items() if k not in ("base64_images", "output_urls")}
     (outdir / "meta.json").write_text(json.dumps(meta, indent=1))
@@ -310,12 +447,30 @@ def run_job(job: dict) -> list[Path]:
     processed: list[Path] = []
     for p in paths:
         src = p
+        if p.suffix.lower() != ".png":
+            processed.append(src)
+            continue
+        im = Image.open(p).convert("RGBA")
+        if job.get("key_bg"):
+            im = key_background(im)
         if job.get("palette", True) and job.get("quantize", True):
-            q = quantize_to_palette(p, SRC / "palette.png")
+            im = quantize_image(im, SRC / "palette.png")
             qp = outdir / (p.stem + "_q.png")
-            q.save(qp)
+            im.save(qp)
             src = qp
+        elif job.get("key_bg"):
+            kp = outdir / (p.stem + "_keyed.png")
+            im.save(kp)
+            src = kp
         processed.append(src)
+        if job.get("autoslice"):
+            asl = job["autoslice"] if isinstance(job["autoslice"], dict) else {}
+            crops = autoslice_components(im, min_px=int(asl.get("min_px", 24)))
+            sdir = outdir / "sprites"
+            sdir.mkdir(parents=True, exist_ok=True)
+            for ci, crop in enumerate(crops):
+                crop.save(sdir / f"{p.stem}_s{ci:02d}.png")
+            print(f"  autosliced {len(crops)} sprite(s) → {sdir}")
     sl = job.get("slice")
     if sl:
         cells = slice_grid(processed, outdir / "cells", int(sl["cols"]), int(sl["rows"]))
@@ -445,15 +600,31 @@ def cmd_check(args) -> None:
 
 def cmd_run(args) -> None:
     jobs = pick_jobs(load_jobs(), args.ids)
-    total = sum(est_cost(j) for j in jobs)
-    print(f"{len(jobs)} job(s), estimated ${total:.2f}")
+    todo = []
+    for j in jobs:
+        d = OUT / j["id"]
+        has_output = bool(list(d.glob("raw_*"))) if d.exists() else False
+        if has_output and not args.force:
+            print(f"skip {j['id']}: already generated (use --force to redo)")
+            continue
+        todo.append(j)
+    total = sum(est_cost(j) for j in todo)
+    print(f"{len(todo)} job(s) to run, estimated ${total:.2f}")
     if not args.yes and os.environ.get("RD_AUTO_YES") != "1":
         print("dry run — re-run with --yes to submit (use `ai_art.py check` for exact prices)")
         return
-    for j in jobs:
+    failed = []
+    for j in todo:
         if args.seed is not None:
             j["seed"] = args.seed
-        run_job(j)
+        try:
+            run_job(j)
+        except SystemExit as e:
+            failed.append(j["id"])
+            print(f"  !! {j['id']} FAILED: {e}", file=sys.stderr)
+    print(f"done: {len(todo) - len(failed)} ok, {len(failed)} failed" + (f" ({', '.join(failed)})" if failed else ""))
+    if failed:
+        sys.exit(1)
 
 
 def cmd_sheet(args) -> None:
@@ -491,6 +662,18 @@ def cmd_selftest(_a) -> None:
         assert q.getchannel("A").getextrema() == (255, 255)
         colors = q.convert("RGB").getcolors(4096)
         assert colors is not None and len(colors) <= len(PALETTE) + 2, len(colors or [])
+        # key_background: cream backdrop becomes transparent, blobs survive
+        cream = Image.new("RGB", (40, 20), (240, 234, 214))
+        cream.paste(Image.new("RGB", (8, 8), (40, 200, 40)), (4, 4))
+        cream.paste(Image.new("RGB", (10, 6), (200, 40, 40)), (24, 10))
+        keyed = key_background(cream)
+        assert keyed.mode == "RGBA"
+        assert keyed.getpixel((0, 0))[3] == 0 and keyed.getpixel((39, 19))[3] == 0
+        assert keyed.getpixel((6, 6))[3] == 255 and keyed.getpixel((28, 12))[3] == 255
+        # autoslice: the two blobs come out as two crops
+        crops = autoslice_components(keyed, min_px=10)
+        assert len(crops) == 2, len(crops)
+        assert crops[0].width <= 12 and crops[1].width <= 14
         # payload assembly
         job = {"id": "selftest", "prompt": "x", "style": "rd_core__default", "width": 32, "height": 32,
                "num_images": 1, "refs": ["overworld"], "palette": True, "remove_bg": True, "tile": "xy"}
@@ -519,6 +702,7 @@ def main() -> None:
     r = sub.add_parser("run")
     r.add_argument("ids", nargs="*")
     r.add_argument("--yes", action="store_true")
+    r.add_argument("--force", action="store_true")
     r.add_argument("--seed", type=int, default=None)
     s = sub.add_parser("sheet")
     s.add_argument("ids", nargs="*")

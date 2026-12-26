@@ -52,6 +52,25 @@ Styles used: `rd_core__default` ($0.10/img), `rd_core__spritesheet`,
 seamless connected tiles). References: overworld + dungeon mockups; palette:
 `art_src/palette.png`.
 
+## Findings from the first generation round (2026-12)
+
+- `rd_tile__tileset`: `width`/`height` is the **tile size** (16–32 px), not the
+  sheet size — 128×128 is rejected with `invalid_style_dimensions`. Output is a
+  128×160 wang sheet (dirt+grass pairs / block walls + flagstones + ember
+  cracks).
+- `rd_core__spritesheet`: minimum size 128×128 (`?tab=tab:image` via
+  `GET /v2/styles/selector` lists per-style limits). It does **not** reliably
+  follow a requested cell grid (hero came back 5×5; enemies 3×3 with loose
+  spacing) and returns a cream backdrop unless `remove_bg` is set.
+  `rd_pro__spritesheet` (128×128, $0.18/img) obeyed a strict 4×4 hero grid
+  with transparent background.
+- `key_bg: true` (job flag) flood-fills an opaque flat backdrop to transparent
+  when a sheet comes back on cream; `autoslice: {min_px}` crops loose sprites
+  from atlases into `sprites/`. Elder, dragon, cottage, cliff entrance, trees,
+  bridge, prop atlas and HUD icon atlas all came back clean in round 1.
+- Failed tasks keep their idempotency key server-side: retries must use a
+  fresh key (pipeline appends `_r<n>` derived from recorded failures).
+
 ## Workflow after a run
 
 1. `python3 tools/ai_art.py sheet` → look at `art_out/_contact_sheet.png`.
