@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "00-demo-quest",
+  "title": "Demo: Clear the Clearing",
+  "order": 100,
+  "prerequisites": [],
+  "briefing": "A tiny demo quest that exercises the quest pipeline end to end: a kill counter, a switch trigger and a script-set flag.",
+  "start": { "map": "clearing", "spawn": "start" },
+  "objectives": [
+    { "id": "slay-slimes", "text": "Defeat 3 slimes",
+      "when": { "event": "enemy_defeated", "kind": "core:slime", "count": 3 } },
+    { "id": "open-gate", "text": "Open the gate with the pressure plate",
+      "when": { "event": "switch_activated", "tag": "gate-a" } },
+    { "id": "blessing", "text": "Receive the ember's blessing",
+      "when": { "event": "flag", "name": "gate-opened" } }
+  ],
+  "rewards": { "points": 25 },
+  "maps": [
+    { "id": "clearing", "kind": "overworld", "file": "maps/clearing.tmj" }
+  ],
+  "dialogue": [],
+  "script": "quest.gd"
+}

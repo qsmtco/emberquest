@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://emberquest.invalid/quest.schema.json",
+  "title": "EmberQuest quest manifest — format 1",
+  "description": "One per quest folder: quests/<id>/quest.json. Rules: docs/IMPLEMENTATION-PLAN.md §4. Quest-local ids are namespaced by the folder at load; core assets use the 'core:' prefix.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "title", "order", "start", "objectives", "maps"],
+  "properties": {
+    "format": { "type": "integer", "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 48 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "order": { "type": "integer", "minimum": 1 },
+    "prerequisites": {
+      "type": "array", "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+    },
+    "briefing": { "type": "string", "maxLength": 400 },
+    "start": { "$ref": "#/$defs/start" },
+    "objectives": {
+      "type": "array", "minItems": 1, "maxItems": 16,
+      "items": { "$ref": "#/$defs/objective" }
+    },
+    "rewards": { "$ref": "#/$defs/rewards" },
+    "maps": {
+      "type": "array", "minItems": 1,
+      "items": { "$ref": "#/$defs/map" }
+    },
+    "enemies": { "type": "array", "items": { "$ref": "#/$defs/variant" } },
+    "items": { "type": "array", "items": { "$ref": "#/$defs/variant" } },
+    "dialogue": { "type": "array", "items": { "$ref": "#/$defs/dialogue" } },
+    "sprites": { "type": "array", "items": { "type": "string" } },
+    "script": { "type": "string", "pattern": "^[A-Za-z0-9_\\-]+\\.gd$" }
+  },
+  "$defs": {
+    "start": {
+      "type": "object", "additionalProperties": false, "required": ["map", "spawn"],
+      "properties": {
+        "map": { "type": "string", "minLength": 1 },
+        "spawn": { "type": "string", "minLength": 1 }
+      }
+    },
+    "objective": {
+      "type": "object", "additionalProperties": false, "required": ["id", "text", "when"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 48 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "when": { "$ref": "#/$defs/when" }
+      }
+    },
+    "when": {
+      "description": "One trigger object, or {all:[...]} / {any:[...]} of triggers. Trigger events: map_entered{map} | switch_activated{tag} | object_destroyed{kind,tag?} | enemy_defeated{kind,count?} | item_collected{id} | npc_talked{id} | tool_used{tool,tag?} | flag{name} | dialogue_finished{id} | script",
+      "type": "object", "minProperties": 1, "additionalProperties": false,
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": ["map_entered", "switch_activated", "object_destroyed", "enemy_defeated",
+                   "item_collected", "npc_talked", "tool_used", "flag", "dialogue_finished", "script"]
+        },
+        "map": { "type": "string" },
+        "tag": { "type": "string" },
+        "kind": { "type": "string" },
+        "count": { "type": "integer", "minimum": 1 },
+        "id": { "type": "string" },
+        "tool": { "type": "string" },
+        "name": { "type": "string" },
+        "all": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/when" } },
+        "any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/when" } }
+      }
+    },
+    "rewards": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "points": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "items": { "type": "array", "items": { "type": "string" } },
+        "tools": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "map": {
+      "type": "object", "additionalProperties": false, "required": ["id", "kind", "file"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 48 },
+        "kind": { "type": "string", "enum": ["overworld", "dungeon", "interior"] },
+        "file": { "type": "string", "minLength": 1 }
+      }
+    },
+    "variant": {
+      "type": "object", "additionalProperties": true, "required": ["id", "base"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "base": { "type": "string", "minLength": 1 }
+      }
+    },
+    "dialogue": {
+      "type": "object", "additionalProperties": false, "required": ["id", "file"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "file": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

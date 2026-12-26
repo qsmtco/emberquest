@@ -15,6 +15,8 @@ config/icon="res://assets/icon.svg"
 
 Core="*res://src/autoload/core.gd"
 Net="*res://src/autoload/net.gd"
+Events="*res://src/autoload/events.gd"
+Quests="*res://src/autoload/quests.gd"
 
 [display]
 

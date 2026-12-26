@@ -32,6 +32,10 @@ var pickups: Dictionary = {}       # host: uid -> Pickup; client: replicas
 var points: int = 0
 var revives_done: int = 0
 
+# M3: quest runtime (host) / last quest state seen in a snapshot (client)
+var director: QuestDirector = null
+var _client_quest_state: Array = []
+
 var _frame := 0
 var _snap_tick := 0
 var _eid_next := 1
@@ -131,6 +135,7 @@ func _setup_host() -> void:
 	_collect_spawns()
 	for i in _base_enemy_count:
 		_spawn_slime(Vector2(_slime_spawns[i]))
+	_start_quest_for_room()
 	Net.roster_changed.connect(_sync_roster)
 	Net.peer_left.connect(_on_peer_left)
 	Net.intent_received.connect(_on_intent)
@@ -214,6 +219,38 @@ func _assign_toolkits(party: int) -> void:
 		Toolkit.sort_tools(t)
 		p.tools = t
 
+func _start_quest_for_room() -> void:
+	var qid := Quests.quest_starting_at(room_path)
+	if qid == "":
+		return
+	director = QuestDirector.new()
+	director.name = "QuestDirector"
+	add_child(director)
+	director.state_changed.connect(_refresh_quest_tracker)
+	if not director.start_quest(qid, self):
+		director = null
+		return
+	Events.map_entered.emit(Quests.map_id_for_room(qid, room_path))
+	_refresh_quest_tracker()
+
+## QuestDirector callbacks (host).
+func quest_toast(text: String) -> void:
+	if hud != null:
+		hud.toast(text)
+
+func award_quest_points(amount: int) -> void:
+	points += maxi(0, amount)
+
+func _refresh_quest_tracker() -> void:
+	if hud == null:
+		return
+	var st: Array = []
+	if client_mode:
+		st = _client_quest_state
+	elif director != null:
+		st = director.snapshot_state()
+	hud.set_quest(Quests.tracker_lines(st))
+
 func _on_peer_left(pid: int) -> void:
 	_notified.erase(pid)
 
@@ -264,6 +301,7 @@ func _on_player_swung(p: Player, _facing: int) -> void:
 				var gain := Balance.earn("slime")
 				points += gain
 				hud.toast("Slime defeated  +%d PTS" % gain)
+				Events.enemy_defeated.emit("core:slime", "")
 
 func _spawn_pickup(kind: String, pos: Vector2) -> Pickup:
 	var pk := Pickup.new()
@@ -287,7 +325,10 @@ func _update_plates() -> void:
 			if p.position.distance_to(plate.position) <= PLATE_RADIUS:
 				on = true
 				break
+		var was_on := plate.active
 		plate.set_active(on)
+		if on and not was_on:
+			Events.switch_activated.emit(plate.tag)
 		if on:
 			active_by_tag[plate.tag] = true
 	for gname in gates:
@@ -388,6 +429,7 @@ func _host_snapshot() -> Dictionary:
 		"f": _frame, "room": room_path, "pl": ps, "sl": es,
 		"ga": gd, "pt": pd, "pk": pu,
 		"pts": points, "rv": revives_done,
+		"q": director.snapshot_state() if director != null else [],
 	}
 
 func _host_tick(delta: float) -> void:
@@ -439,6 +481,7 @@ func _setup_client() -> void:
 	if room_path != "":
 		_build_room()
 		_refresh_hud()
+		_refresh_quest_tracker()
 
 func _on_client_roster() -> void:
 	for pid in players.keys():
@@ -504,7 +547,10 @@ func _on_snapshot(snap: Dictionary) -> void:
 			(slimes_by_id[eid] as Slime).queue_free()
 			slimes_by_id.erase(eid)
 	points = int(snap.get("pts", points))
-	revives_done = int(snap.get("rev", revives_done))
+	revives_done = int(snap.get("rv", revives_done))
+	var q_v: Variant = snap.get("q", [])
+	_client_quest_state = q_v if typeof(q_v) == TYPE_ARRAY else []
+	_refresh_quest_tracker()
 	var gd: Variant = snap.get("ga", {})
 	if typeof(gd) == TYPE_DICTIONARY:
 		for gname in (gd as Dictionary):

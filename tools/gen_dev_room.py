@@ -7,6 +7,7 @@ Layout (20×12 tiles of 32 px):
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -96,8 +97,17 @@ def main() -> None:
         "type": "map", "version": "1.10",
     }
     out = ROOT / "src" / "world" / "dev-room.tmj"
+    if len(sys.argv) > 1:
+        out = Path(sys.argv[1])
+        if not out.is_absolute():
+            out = ROOT / out
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(tmj, indent=1) + "\n")
-    print(f"wrote {out.relative_to(ROOT)} ({W}x{H} tiles, {len(objects)} objects)")
+    try:
+        shown = out.relative_to(ROOT)
+    except ValueError:
+        shown = out
+    print(f"wrote {shown} ({W}x{H} tiles, {len(objects)} objects)")
 
 
 if __name__ == "__main__":

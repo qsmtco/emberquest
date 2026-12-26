@@ -36,6 +36,9 @@ var _plate_on_seen := false
 var _ghost_seen := false
 var _points_max := 0
 var _tools_by_name := {}
+var _quest_seen := ""
+var _quest_done_max := 0
+var _quest_completed := false
 var _peer_first := {}
 var _peer_last := {}
 var _peer_peak := {}
@@ -109,6 +112,18 @@ func _on_snap(snap: Dictionary) -> void:
 		for pname in (pd as Dictionary):
 			if int((pd as Dictionary)[pname]) == 1:
 				_plate_on_seen = true
+	var q_v: Variant = snap.get("q", [])
+	if typeof(q_v) == TYPE_ARRAY and (q_v as Array).size() >= 3:
+		var qa: Array = q_v
+		_quest_seen = str(qa[0])
+		var done_n := 0
+		if typeof(qa[1]) == TYPE_ARRAY:
+			for d in (qa[1] as Array):
+				if int(d) == 1:
+					done_n += 1
+		_quest_done_max = maxi(_quest_done_max, done_n)
+		if int(qa[2]) == 1:
+			_quest_completed = true
 	var me_id := int(_net.local_peer_id)
 	for pd_v in players:
 		var p: Dictionary = SnapCodec.decode_player(pd_v as Array)
@@ -152,6 +167,9 @@ func _summary() -> Dictionary:
 		"dx_by_name": dx,
 		"peak_move_by_name": peak,
 		"tools_by_name": _tools_by_name,
+		"quest_seen": _quest_seen,
+		"quest_objectives_done_max": _quest_done_max,
+		"quest_completed_seen": _quest_completed,
 	}
 
 func _write_summary() -> void:

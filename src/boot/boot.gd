@@ -191,6 +191,11 @@ func _on_join_pressed() -> void:
 
 # ── flows ──────────────────────────────────────────────────────────────────
 
+## First quest's start room, or the sandbox when no quest exists.
+func _room_to_start() -> String:
+	var r := Quests.first_room()
+	return r if r != "" else Core.DEV_ROOM
+
 func _start_server(port: int) -> void:
 	var err := Net.host_game(port, "", true)
 	if err != OK:
@@ -198,7 +203,7 @@ func _start_server(port: int) -> void:
 		printerr("EMBER_SERVER_FAILED port=%d err=%d" % [port, err])
 		return
 	print("EMBER_SERVER_READY port=%d" % port)
-	_enter_game(false, Core.DEV_ROOM)
+	_enter_game(false, _room_to_start())
 
 func _start_host(port: int, pname: String) -> void:
 	var err := Net.host_game(port, pname, false)
@@ -207,7 +212,7 @@ func _start_host(port: int, pname: String) -> void:
 		printerr("EMBER_HOST_FAILED port=%d err=%d" % [port, err])
 		return
 	print("EMBER_HOST_READY port=%d" % port)
-	_enter_game(false, Core.DEV_ROOM)
+	_enter_game(false, _room_to_start())
 
 func _start_join(addr_text: String, pname: String) -> void:
 	var addr := _parse_addr(addr_text)

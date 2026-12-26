@@ -517,3 +517,49 @@ Headless notes: no window/audio (`--headless --audio-driver Dummy`), use
   - **Verified visually**: `ember-m2-host.png` (tool text in HUD rows,
     `PTS 30 revive 40` top-right, 4 slimes at 2 players, Guest blocked at the
     closed gate, shrine flame, plate by the spawn).
+
+- **M3 done**: quest system.
+  - **Schema + parser**: `quests/quest.schema.json` (JSON Schema 2020-12),
+    `SchemaCheck` (minimal schema-subset validator in GDScript),
+    `QuestManifest.parse()` (structure check, id == folder name,
+    normalisation `_dir` / `_map_files` / `_script_path`).
+  - **Autoloads**: `Quests` (scans res://quests/*/quest.json, sorted ids,
+    room lookup: first_room / quest_starting_at / map_id_for_room,
+    tracker_lines) and `Events` (signal bus: map_entered, switch_activated,
+    object_destroyed, enemy_defeated, item_collected, npc_talked, tool_used,
+    flag_set, dialogue_finished, trigger_entered).
+  - **Quest runtime**: `QuestBase` hooks (on_start / on_event /
+    on_objective_completed / on_complete), `QuestCtx` (complete_objective,
+    set_flag/get_flag, award_points, say — the only surface quest.gd may
+    use), `QuestDirector` (host): activates the quest for the loaded room,
+    evaluates declarative triggers (map_entered, switch_activated,
+    enemy_defeated with count, flag, …, all/any), runs the script, grants
+    rewards, exposes state `[id, [done…], completed, [flags]]` in snapshots.
+    GameWorld emits Events (plate rising edge → switch_activated; slime kill
+    → enemy_defeated; room start → map_entered) and renders the HUD quest
+    tracker (host-local from the director, clients from the snapshot).
+  - **Validator**: `QuestValidator` implements the §4 rule set — schema, id,
+    unique order, prerequisites exist/lower order/acyclic, map files + layers
+    + start spawn, per-map BFS reachability (wall/water tiles; tag-linked
+    gates passable when a reachable plate opens them; fixpoint loop), trigger
+    vocabulary + referenced tags/kinds/flags/dialogue/npcs/tools, gate →
+    switch link, reward ids, dialogue/sprites, quest.gd lint. Run by
+    `tools/validate_quests.gd` and `tests/quests/test_all_quests.gd`.
+  - **Demo quest** `quests/00-demo-quest/` (temporary, M4 replaces it):
+    clearing map (copy of the dev room via `python3 tools/gen_dev_room.py
+    <out>`), objectives slay-slimes (count 3) → open-gate (switch tag
+    gate-a) → blessing (flag set by quest.gd when open-gate completes),
+    +25 PTS reward, `ctx.say` on start.
+  - **Boot**: `--host` / `--server` start the first quest's start map
+    (fallback Core.DEV_ROOM sandbox when no quests exist); the client looks
+    the quest up from the room path and gets state via snapshots (`q`).
+  - **Tests (47 total, +13)**: `test_quest_schema` (6), `test_quest_logic`
+    (6: real Events → QuestDirector → demo quest.gd → objectives → reward
+    state), `test_all_quests` (2); handshake + two-client tests updated for
+    the quest map, replicated quest state and a flake-proof plate settle.
+  - Fixed along the way: client revived-cost field mismatch ("rv" vs "rev");
+    `MapLoader.load_map` now exposes `layer_names` (object layers included)
+    for the validator.
+  - Verified visually: `ember-m3-host.png` — quest tracker top-right
+    (`QUEST: Demo: Clear the Clearing`, three `[ ]` lines) and the toast
+    "Demo quest started — clear the clearing!".

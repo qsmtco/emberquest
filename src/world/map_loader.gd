@@ -67,7 +67,7 @@ static func tileset() -> TileSet:
 ##   {path, width, height, tile, layers: {name: TileMapLayer}, objects: Array}
 ## Each object dict: {type, name, x, y, w, h, props, layer}.
 static func load_map(path: String) -> Dictionary:
-	var out := {"path": path, "width": 0, "height": 0, "tile": TILE, "layers": {}, "objects": []}
+	var out := {"path": path, "width": 0, "height": 0, "tile": TILE, "layers": {}, "objects": [], "layer_names": []}
 	var text := FileAccess.get_file_as_string(path)
 	if text.is_empty():
 		push_error("MapLoader: cannot read %s" % path)
@@ -93,6 +93,7 @@ static func load_map(path: String) -> Dictionary:
 		var layer: Dictionary = layer_v
 		var lname := str(layer.get("name", ""))
 		var ltype := str(layer.get("type", ""))
+		(out.layer_names as Array).append(lname)
 		if ltype == "tilelayer":
 			var tml := TileMapLayer.new()
 			tml.name = lname

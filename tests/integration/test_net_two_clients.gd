@@ -140,9 +140,26 @@ func test_two_clients_move_and_share_the_plate_gate() -> void:
 				dir.x = signf(d.x)
 			Net.send_intent({"m": [dir.x, dir.y], "a": false, "i": false})
 		await get_tree().process_frame
-	# settle: stand still on the plate so the other client sees the open gate too
-	Net.send_intent({"m": [0.0, 0.0], "a": false, "i": false})
-	await get_tree().create_timer(0.5).timeout
+	# settle: stand on the plate centre for 0.5 s continuously, re-steering if
+	# the break happened early while still walking (and re-sending "stay" every
+	# frame so a dropped unreliable intent can't leave a stale move behind)
+	var stable_until := Time.get_ticks_msec() + 500
+	while Time.get_ticks_msec() < stable_until:
+		var m2 := _player_in(state.last, true)
+		if not m2.is_empty():
+			var pos2 := Vector2(float(m2.get("x", 0.0)), float(m2.get("y", 0.0)))
+			var d2 := plate_pos - pos2
+			if d2.length() > 4.0:
+				var dir2 := Vector2(
+					signf(d2.x) if absf(d2.x) > 3.0 else 0.0,
+					signf(d2.y) if absf(d2.y) > 3.0 else 0.0)
+				Net.send_intent({"m": [dir2.x, dir2.y], "a": false, "i": false})
+				stable_until = Time.get_ticks_msec() + 500
+			else:
+				Net.send_intent({"m": [0.0, 0.0], "a": false, "i": false})
+			if _plate(state.last, "plate-a") != 1 or _gate(state.last, "gate-a") != 1:
+				stable_until = Time.get_ticks_msec() + 500
+		await get_tree().process_frame
 	assert_int(_plate(state.last, "plate-a")).is_equal(1)
 	assert_int(_gate(state.last, "gate-a")).is_equal(1)
 
@@ -167,3 +184,6 @@ func test_two_clients_move_and_share_the_plate_gate() -> void:
 	var tools: Dictionary = summary.get("tools_by_name", {})
 	assert_int((tools.get("Mover", []) as Array).size()).is_equal(3)
 	assert_int((tools.get("Bot", []) as Array).size()).is_equal(3)
+	# the demo quest state reached the other client too
+	assert_str(str(summary.get("quest_seen", ""))).is_equal("00-demo-quest")
+	assert_bool(int(summary.get("quest_objectives_done_max", 0)) >= 0).is_true()

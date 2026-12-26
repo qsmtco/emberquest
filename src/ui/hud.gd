@@ -14,8 +14,10 @@ var _points: Label
 var _shrine_bg: ColorRect
 var _shrine_label: Label
 var _pause: ColorRect
+var _quest: Label
 var _sig: String = ""
 var _shrine_sig: String = ""
+var _quest_sig: String = ""
 var _prompt_text: String = ""
 var _tex_full: Texture2D
 var _tex_empty: Texture2D
@@ -39,6 +41,16 @@ func _ready() -> void:
 	_points.add_theme_font_size_override("font_size", 10)
 	_points.add_theme_color_override("font_color", Color("#ffe066"))
 	add_child(_points)
+
+	_quest = Label.new()
+	_quest.name = "Quest"
+	_quest.position = Vector2(352, 24)
+	_quest.size = Vector2(280, 72)
+	_quest.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_quest.add_theme_font_size_override("font_size", 8)
+	_quest.add_theme_color_override("font_color", Color("#f2e6cf"))
+	_quest.visible = false
+	add_child(_quest)
 
 	_prompt = Label.new()
 	_prompt.name = "Prompt"
@@ -102,6 +114,14 @@ func set_shrine_menu(open: bool, lines: Array[String]) -> void:
 	_shrine_sig = key
 	_shrine_bg.visible = open
 	_shrine_label.text = "\n".join(lines)
+
+func set_quest(lines: Array[String]) -> void:
+	var key := "\n".join(lines)
+	if key == _quest_sig:
+		return
+	_quest_sig = key
+	_quest.visible = not lines.is_empty()
+	_quest.text = key
 
 func set_paused(p: bool) -> void:
 	_pause.visible = p

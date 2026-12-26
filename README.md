@@ -15,13 +15,18 @@ divided among the party; quests are self-contained plugin folders.
 | M0 toolchain + skeleton | done |
 | M1 online foundation + solo slice | done — lobby, ENet host/join, dedicated `--server`, Tiled-JSON room, hero + sword, slimes, hearts, HUD, pause |
 | M2 party / toolkit / revival | done — divided toolkit + shrine swap, party points, ghost death + hold-interact revive + ping, pressure plate → gate, heart drops, enemy scaling, compact snapshots |
-| M3 quest system + validator | next |
-| M4 quest 01 content | not started |
+| M3 quest system + validator | done — quest.schema.json, manifest parser, Quests/Events autoloads, QuestBase/QuestCtx/QuestDirector, objective triggers + HUD tracker, snapshot quest state, full validator, demo quest |
+| M4 quest 01 content | next |
 | M5 art + audio pass | not started |
 | M6 online hardening | not started |
 | M7 exports | not started |
 
-## Play (M2 slice)
+## Play (M3 slice)
+
+`--host` / `--server` now boot the **first quest** under `quests/` (currently
+the M3 demo quest `quests/00-demo-quest/` — a copy of the clearing with three
+objectives on screen). With no quests installed the game falls back to the
+sandbox `src/world/dev-room.tmj`.
 
 ```bash
 # lobby: pick a name, Host game or Join game (Host listens on UDP 7930)
@@ -59,8 +64,19 @@ Rules in the sandbox room (`src/world/dev-room.tmj`):
 - Slimes drop hearts (heal 1); enemy count and HP scale with party size; the
   sandbox respawns a wave a few seconds after it is cleared.
 
+**Demo quest** (`quests/00-demo-quest/quest.json`): defeat 3 slimes → stand
+on the plate to open the gate (the quest script then sets a flag) → **+25
+party points**. The quest tracker sits under the points counter; objectives
+tick `[x]` on every client. The sandbox respawns slime waves 5 s after a
+clear.
+
+Quests are plugin folders: `quests/<id>/quest.json` (see
+`quests/quest.schema.json`) + maps + optional `quest.gd` that only talks to
+the game through `ctx` (`ctx.set_flag`, `ctx.complete_objective`,
+`ctx.award_points`, `ctx.say`). Validate with `tools/validate_quests.gd`.
+
 ## Tests
 
 ```bash
-tools/run_tests.sh      # headless gate: gdUnit4 suites (34 tests) + quest validator
+tools/run_tests.sh      # headless gate: gdUnit4 suites (47 tests) + quest validator
 ```
