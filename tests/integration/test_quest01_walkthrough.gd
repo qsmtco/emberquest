@@ -134,7 +134,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	assert_bool(world.keys == 0 and world.dialogue_text() == "").is_true()
 
 	# ── overworld → dungeon-entry through the cliff door ──
-	await _enter_door("to-dungeon", "dungeon-entry.tmj")
+	await _enter_door("to-dungeon", "dungeon-entry.paint.json")
 	assert_bool(q.obj_done[0]).is_true()          # enter-dungeon
 
 	# ── dungeon-entry: chest → key → locked gate ──
@@ -169,12 +169,12 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	assert_int(world.keys).is_equal(0)
 	assert_bool(actor.active_tool != "key").is_true()
 	assert_bool(actor.active_tool in actor.tools).is_true()
-	await _enter_door("to-bow", "dungeon-bow.tmj")
+	await _enter_door("to-bow", "dungeon-bow.paint.json")
 
 	# ── dungeon-bow: shoot the crystal across the pit ──
 	var bowman := _holder("bow")
 	await _select_tool(bowman, "bow")
-	bowman.position = Vector2(336, 176)           # tile (10,5), facing up at (10,3)
+	bowman.position = Vector2(336, 224)           # south of the painted pit hole (game y172-206, M11), facing up at (10,3)
 	bowman.facing = 3
 	await _wait_physics(1)
 	assert_bool((world.crystals["d2-crystal"] as LatchSwitch).active).is_false()
@@ -183,11 +183,11 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	# host/solo must render its own projectiles (regression: it simulated them
 	# but only clients created sprites, so weapons looked like they never fired)
 	assert_int(world._proj_nodes.size()).is_greater(0)
-	await _wait_physics(43)
+	await _wait_physics(60)
 	assert_bool((world.crystals["d2-crystal"] as LatchSwitch).active).is_true()
 	assert_bool((world.gates["d2-gate"] as Gate).open).is_true()
 	assert_bool(q.obj_done[1]).is_true()          # bow-room
-	await _enter_door("to-03", "dungeon-bombwall.tmj")
+	await _enter_door("to-03", "dungeon-bombwall.paint.json")
 
 	# ── dungeon-bombwall: bomb the cracked wall ──
 	var bomber := _holder("bombs")
@@ -202,7 +202,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	await _wait_physics(115)                      # fuse 1.5 s (90 ticks) + margin
 	assert_bool(wall.destroyed).is_true()
 	assert_bool(q.obj_done[2]).is_true()          # bomb-wall
-	await _enter_door("to-04", "dungeon-pit.tmj")
+	await _enter_door("to-04", "dungeon-pit.paint.json")
 
 	# ── dungeon-pit: hook the ring → bridge rises; shoot the side crystal → exit gate ──
 	var hooker := _holder("hookshot")
@@ -227,7 +227,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	await _wait_physics(40)
 	assert_bool((world.crystals["d4-crystal"] as LatchSwitch).active).is_true()
 	assert_bool((world.gates["d4-gate"] as Gate).open).is_true()
-	await _enter_door("to-05", "dungeon-dark.tmj")
+	await _enter_door("to-05", "dungeon-dark.paint.json")
 
 	# ── dungeon-dark: dark room; only the lantern holder carries light ──
 	assert_bool(q.obj_done[4]).is_true()          # dark-gallery (map_entered)
@@ -245,7 +245,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	await _wait_physics(45)
 	assert_bool((world.crystals["d5-crystal"] as LatchSwitch).active).is_true()
 	assert_bool((world.gates["d5-gate"] as Gate).open).is_true()
-	await _enter_door("to-06", "dungeon-cage.tmj")
+	await _enter_door("to-06", "dungeon-cage.paint.json")
 
 	# ── dungeon-cage: free the baby dragon ──
 	var cage: Cage = world.cages.get("dragon-cage")

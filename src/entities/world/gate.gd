@@ -32,6 +32,11 @@ func set_open(v: bool) -> void:
 	visible = not open
 	_shape.set_deferred("disabled", open)
 
+## Painted rooms: align the sprite with the painted gate opening
+## (collision stays at the entity origin).
+func set_visual_offset(off: Vector2) -> void:
+	_sprite.position = off
+
 ## Collision shape is only meaningful on the host (clients render only).
 func set_collision_enabled(enabled: bool) -> void:
 	_shape.set_deferred("disabled", not enabled or open)

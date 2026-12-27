@@ -1,0 +1,257 @@
+{
+ "format": "emberquest-painted",
+ "width_px": 640,
+ "height_px": 384,
+ "tile_px": 32,
+ "background": "res://assets/painted/dungeon-bombwall.png",
+ "source": "emberquest-dungeon-v2.zip painting 1600x960 scaled /2.5 to 640x384; objects copied exactly from the tile map (verified identical to room-map.json); collision aligned to the painting: border walls with door gaps cut at the door tiles, bombwall divider sides at the painted band y118-196 (centre sealed by the CrackedWall entity), painted pit/chasm rects movement-only, gate/pit/cage/chest/shrine rects debug-only (their entities toggle or carry no collision, as in tiles)",
+ "collision_polygons": {
+  "wall-north-west": [
+   [
+    0,
+    0
+   ],
+   [
+    320,
+    0
+   ],
+   [
+    320,
+    32
+   ],
+   [
+    0,
+    32
+   ]
+  ],
+  "wall-north-east": [
+   [
+    352,
+    0
+   ],
+   [
+    640,
+    0
+   ],
+   [
+    640,
+    32
+   ],
+   [
+    352,
+    32
+   ]
+  ],
+  "wall-south-west": [
+   [
+    0,
+    352
+   ],
+   [
+    320,
+    352
+   ],
+   [
+    320,
+    384
+   ],
+   [
+    0,
+    384
+   ]
+  ],
+  "wall-south-east": [
+   [
+    352,
+    352
+   ],
+   [
+    640,
+    352
+   ],
+   [
+    640,
+    384
+   ],
+   [
+    352,
+    384
+   ]
+  ],
+  "wall-west": [
+   [
+    0,
+    0
+   ],
+   [
+    32,
+    0
+   ],
+   [
+    32,
+    384
+   ],
+   [
+    0,
+    384
+   ]
+  ],
+  "wall-east": [
+   [
+    608,
+    0
+   ],
+   [
+    640,
+    0
+   ],
+   [
+    640,
+    384
+   ],
+   [
+    608,
+    384
+   ]
+  ],
+  "divider-west": [
+   [
+    32,
+    118
+   ],
+   [
+    320,
+    118
+   ],
+   [
+    320,
+    196
+   ],
+   [
+    32,
+    196
+   ]
+  ],
+  "divider-east": [
+   [
+    352,
+    118
+   ],
+   [
+    608,
+    118
+   ],
+   [
+    608,
+    196
+   ],
+   [
+    352,
+    196
+   ]
+  ]
+ },
+ "movement_polygons": {},
+ "debug_polygons": {
+  "d3-wall": [
+   [
+    32.0,
+    192.0
+   ],
+   [
+    608.0,
+    192.0
+   ],
+   [
+    608.0,
+    224.0
+   ],
+   [
+    32.0,
+    224.0
+   ]
+  ]
+ },
+ "tree_trunk_circles": [],
+ "objects": [
+  {
+   "name": "from-bow",
+   "type": "spawn",
+   "x": 336,
+   "y": 336,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "from-bow"
+   }
+  },
+  {
+   "name": "from-pit",
+   "type": "spawn",
+   "x": 336,
+   "y": 48,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "from-pit"
+   }
+  },
+  {
+   "name": "to-02",
+   "type": "door",
+   "x": 336,
+   "y": 368,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "dungeon-bow",
+    "to_spawn": "from-entry"
+   }
+  },
+  {
+   "name": "d3-wall",
+   "type": "cracked_wall",
+   "x": 336,
+   "y": 208,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "d3-wall"
+   }
+  },
+  {
+   "name": "to-04",
+   "type": "door",
+   "x": 336,
+   "y": 16,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "dungeon-pit",
+    "to_spawn": "from-wall"
+   }
+  },
+  {
+   "name": "skel-1",
+   "type": "enemy",
+   "x": 176,
+   "y": 112,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "core:skeleton"
+   }
+  },
+  {
+   "name": "slime-1",
+   "type": "enemy",
+   "x": 496,
+   "y": 272,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "core:slime"
+   }
+  }
+ ]
+}

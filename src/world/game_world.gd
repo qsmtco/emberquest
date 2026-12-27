@@ -231,8 +231,10 @@ func _update_music() -> void:
 	if a == null:
 		return
 	var kind := _map_kind_of(room_path)
-	if kind == "" and room_path.contains("dungeon"):
-		kind = "dungeon"
+	if kind == "":
+		kind = "dungeon" if room_path.contains("dungeon") else "overworld"
+	elif kind == "painted" and room_path.contains("dungeon"):
+		kind = "dungeon"  # M11: painted dungeon rooms keep dungeon music
 	a.play_music("dungeon" if kind == "dungeon" else "overworld")
 
 ## Runtime SFX lookup (see Player._play_sfx — keeps -s tools compiling).
@@ -240,6 +242,18 @@ func _play_sfx(sfx_name: String) -> void:
 	var a := get_node_or_null("/root/Audio")
 	if a != null:
 		a.play_sfx(sfx_name)
+
+func _free_now(node: Variant) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var n := node as Node
+	if n == null:
+		return
+	var parent := n.get_parent()
+	if parent != null:
+		parent.remove_child(n)
+	n.free()
+
 
 func _clear_room() -> void:
 	if room != null and is_instance_valid(room):
@@ -254,9 +268,13 @@ func _clear_room() -> void:
 			remove_child(room)
 		room.free()
 	room = null
+	# Prop/enemy nodes get the same immediate free: a pending-free gate
+	# from the previous room is still solid during the transition tick
+	# and depenetrates the party at the arrival spawn when the two
+	# rooms share coordinates there (M11: pit exit gate (336,48) vs
+	# bombwall return spawn (336,48)).
 	for n in _prop_nodes:
-		if is_instance_valid(n):
-			n.queue_free()
+		_free_now(n)
 	_prop_nodes.clear()
 	gates.clear()
 	plates.clear()
@@ -271,23 +289,19 @@ func _clear_room() -> void:
 	bridges.clear()
 	shrines.clear()
 	for s_v in slimes:
-		if is_instance_valid(s_v):
-			(s_v as Node).queue_free()
+		_free_now(s_v)
 	slimes.clear()
 	for eid in slimes_by_id.keys():
 		var sn: Variant = slimes_by_id[eid]
-		if is_instance_valid(sn):
-			(sn as Node).queue_free()
+		_free_now(sn)
 	slimes_by_id.clear()
 	for uid in pickups.keys():
 		var pkv: Variant = pickups[uid]
-		if is_instance_valid(pkv):
-			(pkv as Node).queue_free()
+		_free_now(pkv)
 	pickups.clear()
 	for uid in _proj_nodes.keys():
 		var pn: Variant = _proj_nodes[uid]
-		if is_instance_valid(pn):
-			(pn as Node).queue_free()
+		_free_now(pn)
 	_proj_nodes.clear()
 	projectiles.clear()
 	_fx_nodes.clear()
@@ -309,6 +323,8 @@ func _build_props() -> void:
 		g.mode = "plate"
 		g.is_simulated = not client_mode
 		_add_prop(g, Vector2(o.x, o.y))
+		if bool(room.map_data.get("painted", false)):
+			g.set_visual_offset(Vector2(-16, 24))
 		gates[str(o.name)] = g
 	for o_v in room.objects_of("locked_gate"):
 		var o: Dictionary = o_v
@@ -317,6 +333,8 @@ func _build_props() -> void:
 		g.mode = "key"
 		g.is_simulated = not client_mode
 		_add_prop(g, Vector2(o.x, o.y))
+		if bool(room.map_data.get("painted", false)):
+			g.set_visual_offset(Vector2(-16, 24))
 		gates[str(o.name)] = g
 	for o_v in room.objects_of("switch"):
 		var o2: Dictionary = o_v
@@ -392,8 +410,10 @@ func _build_props() -> void:
 		}
 	for o_v in room.objects_of("door"):
 		var o9: Dictionary = o_v
-		if str(o9.props.get("hidden", "")) == "1":
-			# invisible transition (a decor sprite such as a cliff entrance draws it)
+		if str(o9.props.get("hidden", "")) == "1" or bool(room.map_data.get("painted", false)):
+			# invisible transition: painted rooms already draw their arch in
+			# the background, so a Door sprite would double-draw at the
+			# threshold (M11). The doors list entry is all logic needs.
 			doors.append({"name": str(o9.name), "to_map": str(o9.props.get("to_map", "")),
 				"to_spawn": str(o9.props.get("to_spawn", "start")), "pos": Vector2(o9.x, o9.y)})
 			continue

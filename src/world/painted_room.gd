@@ -58,6 +58,12 @@ func _build_collision(map: Dictionary) -> void:
 		shape.name = "Poly_" + str(name_v)
 		shape.polygon = polys[name_v] as PackedVector2Array
 		body.add_child(shape)
+	var move_polys: Dictionary = map.get("movement_polygons", {})
+	for name_v in move_polys:
+		var shape := CollisionPolygon2D.new()
+		shape.name = "Move_" + str(name_v)
+		shape.polygon = move_polys[name_v] as PackedVector2Array
+		body.add_child(shape)
 	for c_v in (map.get("tree_circles", []) as Array):
 		var c: Dictionary = c_v
 		var shape := CollisionShape2D.new()

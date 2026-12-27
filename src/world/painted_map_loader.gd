@@ -32,7 +32,8 @@ static func load_map(path: String) -> Dictionary:
 		"width_px": 0, "height_px": 0,
 		"layers": {}, "objects": [], "layer_names": ["painted", "world"],
 		"kind": "painted", "painted": true, "background": "",
-		"collision_polygons": {}, "tree_circles": [],
+		"collision_polygons": {}, "movement_polygons": {}, "debug_polygons": {},
+		"tree_circles": [],
 	}
 	var text := FileAccess.get_file_as_string(path)
 	if text.is_empty():
@@ -50,14 +51,16 @@ static func load_map(path: String) -> Dictionary:
 	out.width = int(round(float(wpx) / float(CELL)))
 	out.height = int(round(float(hpx) / float(CELL)))
 	out.background = str(data.get("background", ""))
-	var polys := {}
-	for name_v in (data.get("collision_polygons", {}) as Dictionary):
-		var pts := PackedVector2Array()
-		for p_v in (data["collision_polygons"][name_v] as Array):
-			var pair: Array = p_v
-			pts.append(Vector2(float(pair[0]), float(pair[1])))
-		polys[str(name_v)] = pts
-	out.collision_polygons = polys
+	out.collision_polygons = _polys_of(data, "collision_polygons")
+	# Movement-only shapes (painted pits/chasm): solid for walking bodies
+	# (PaintedRoom) but excluded from point_blocked/rasterize, so arrows
+	# and the hookshot still fly over them — matching tile-map semantics
+	# where pit tiles never blocked projectiles.
+	out.movement_polygons = _polys_of(data, "movement_polygons")
+	# Informational rects (gates, cracked centre, cage, chest...) whose
+	# entities already carry/toggle their own collision: debug overlays
+	# only, never physics, never the raster grid.
+	out.debug_polygons = _polys_of(data, "debug_polygons")
 	var circles: Array = []
 	for c_v in (data.get("tree_trunk_circles", []) as Array):
 		var c: Dictionary = c_v
@@ -80,6 +83,17 @@ static func load_map(path: String) -> Dictionary:
 		})
 	out.objects = objects
 	return out
+
+
+static func _polys_of(data: Dictionary, key: String) -> Dictionary:
+	var polys := {}
+	for name_v in (data.get(key, {}) as Dictionary):
+		var pts := PackedVector2Array()
+		for p_v in (data[key][name_v] as Array):
+			var pair: Array = p_v
+			pts.append(Vector2(float(pair[0]), float(pair[1])))
+		polys[str(name_v)] = pts
+	return polys
 
 
 ## True when `pt` (painted pixel coords) is inside any collision polygon or

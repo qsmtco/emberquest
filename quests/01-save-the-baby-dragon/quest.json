@@ -23,12 +23,12 @@
   "rewards": { "points": 150 },
   "maps": [
     { "id": "clearing", "kind": "painted", "file": "maps/overworld-clearing.paint.json" },
-    { "id": "dungeon-entry", "kind": "dungeon", "file": "maps/dungeon-entry.tmj" },
-    { "id": "dungeon-bow", "kind": "dungeon", "file": "maps/dungeon-bow.tmj" },
-    { "id": "dungeon-bombwall", "kind": "dungeon", "file": "maps/dungeon-bombwall.tmj" },
-    { "id": "dungeon-pit", "kind": "dungeon", "file": "maps/dungeon-pit.tmj" },
-    { "id": "dungeon-dark", "kind": "dungeon", "file": "maps/dungeon-dark.tmj" },
-    { "id": "dungeon-cage", "kind": "dungeon", "file": "maps/dungeon-cage.tmj" }
+    { "id": "dungeon-entry", "kind": "painted", "file": "maps/dungeon-entry.paint.json" },
+    { "id": "dungeon-bow", "kind": "painted", "file": "maps/dungeon-bow.paint.json" },
+    { "id": "dungeon-bombwall", "kind": "painted", "file": "maps/dungeon-bombwall.paint.json" },
+    { "id": "dungeon-pit", "kind": "painted", "file": "maps/dungeon-pit.paint.json" },
+    { "id": "dungeon-dark", "kind": "painted", "file": "maps/dungeon-dark.paint.json" },
+    { "id": "dungeon-cage", "kind": "painted", "file": "maps/dungeon-cage.paint.json" }
   ],
   "dialogue": [
     { "id": "elder-hint", "file": "dialogue/elder.json" }

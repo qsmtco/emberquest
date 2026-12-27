@@ -187,10 +187,10 @@ func test_late_join_and_reconnect_mid_quest() -> void:
 	# ── 2. walk up the path through the cliff door (room change moves everyone) ──
 	# M9b: the painted clearing's cliff doorway sits at (390,91) on the north
 	# path; walk the N-S path from the crossing spawns straight up to it.
-	var crossed := await _walk_to(Vector2(390, 104), 16.0, func(): return _room().ends_with("dungeon-entry.tmj"))
+	var crossed := await _walk_to(Vector2(390, 104), 16.0, func(): return _room().ends_with("dungeon-entry.paint.json"))
 	assert_bool(crossed).is_true()
-	assert_bool(await _wait_for(func(): return _room().ends_with("dungeon-entry.tmj") and not _me().is_empty(), 4000)).is_true()
-	assert_str(str(_snap().get("room", ""))).ends_with("dungeon-entry.tmj")
+	assert_bool(await _wait_for(func(): return _room().ends_with("dungeon-entry.paint.json") and not _me().is_empty(), 4000)).is_true()
+	assert_str(str(_snap().get("room", ""))).ends_with("dungeon-entry.paint.json")
 	await get_tree().create_timer(0.6).timeout   # door cooldown
 
 	# ── 3. walk to the key chest (waypoints avoid the pillar at col 4/row 7) ──
@@ -219,8 +219,8 @@ func test_late_join_and_reconnect_mid_quest() -> void:
 	await _connect_as("Late")
 	assert_bool(await _wait_for(func(): return str(_state.cmd.get("t", "")) == "start" and not _me().is_empty(), 8000)).is_true()
 	# the room command names the room the host is in now, not the quest start
-	assert_str(str(_state.cmd.get("room", ""))).ends_with("dungeon-entry.tmj")
-	assert_str(_room()).ends_with("dungeon-entry.tmj")
+	assert_str(str(_state.cmd.get("room", ""))).ends_with("dungeon-entry.paint.json")
+	assert_str(_room()).ends_with("dungeon-entry.paint.json")
 
 	# party state survived the reconnect
 	var snap := _snap()

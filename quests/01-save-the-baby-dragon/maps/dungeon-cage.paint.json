@@ -1,0 +1,187 @@
+{
+ "format": "emberquest-painted",
+ "width_px": 640,
+ "height_px": 384,
+ "tile_px": 32,
+ "background": "res://assets/painted/dungeon-cage.png",
+ "source": "emberquest-dungeon-v2.zip painting 1600x960 scaled /2.5 to 640x384; objects copied exactly from the tile map (verified identical to room-map.json); collision aligned to the painting: border walls with door gaps cut at the door tiles, bombwall divider sides at the painted band y118-196 (centre sealed by the CrackedWall entity), painted pit/chasm rects movement-only, gate/pit/cage/chest/shrine rects debug-only (their entities toggle or carry no collision, as in tiles)",
+ "collision_polygons": {
+  "wall-north": [
+   [
+    0,
+    0
+   ],
+   [
+    640,
+    0
+   ],
+   [
+    640,
+    32
+   ],
+   [
+    0,
+    32
+   ]
+  ],
+  "wall-south-west": [
+   [
+    0,
+    352
+   ],
+   [
+    320,
+    352
+   ],
+   [
+    320,
+    384
+   ],
+   [
+    0,
+    384
+   ]
+  ],
+  "wall-south-east": [
+   [
+    352,
+    352
+   ],
+   [
+    640,
+    352
+   ],
+   [
+    640,
+    384
+   ],
+   [
+    352,
+    384
+   ]
+  ],
+  "wall-west": [
+   [
+    0,
+    0
+   ],
+   [
+    32,
+    0
+   ],
+   [
+    32,
+    384
+   ],
+   [
+    0,
+    384
+   ]
+  ],
+  "wall-east": [
+   [
+    608,
+    0
+   ],
+   [
+    640,
+    0
+   ],
+   [
+    640,
+    384
+   ],
+   [
+    608,
+    384
+   ]
+  ]
+ },
+ "movement_polygons": {},
+ "debug_polygons": {
+  "dragon-cage": [
+   [
+    288.0,
+    64.0
+   ],
+   [
+    384.0,
+    64.0
+   ],
+   [
+    384.0,
+    144.0
+   ],
+   [
+    288.0,
+    144.0
+   ]
+  ],
+  "shrine-d6": [
+   [
+    128.0,
+    96.0
+   ],
+   [
+    160.0,
+    96.0
+   ],
+   [
+    160.0,
+    128.0
+   ],
+   [
+    128.0,
+    128.0
+   ]
+  ]
+ },
+ "tree_trunk_circles": [],
+ "objects": [
+  {
+   "name": "from-dark",
+   "type": "spawn",
+   "x": 336,
+   "y": 336,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "from-dark"
+   }
+  },
+  {
+   "name": "to-05",
+   "type": "door",
+   "x": 336,
+   "y": 368,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "dungeon-dark",
+    "to_spawn": "from-cage"
+   }
+  },
+  {
+   "name": "dragon-cage",
+   "type": "cage",
+   "x": 336,
+   "y": 112,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "id": "dragon-cage"
+   }
+  },
+  {
+   "name": "shrine-d6",
+   "type": "shrine",
+   "x": 144,
+   "y": 112,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "id": "shrine-d6"
+   }
+  }
+ ]
+}
