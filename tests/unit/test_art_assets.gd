@@ -8,13 +8,17 @@ func _tex(path: String) -> Texture2D:
 	return t
 
 func test_sheet_geometry() -> void:
+	# M8: hero grew wider — 24×32 cells (96×128 strip). Wider silhouette,
+	# tighter and chunkier. Tileset, world props, fx and logo unchanged.
 	var hero := _tex("res://assets/sprites/heroes/hero.png")
-	assert_vector(Vector2(hero.get_width(), hero.get_height())).is_equal(Vector2(128, 128))
+	assert_vector(Vector2(hero.get_width(), hero.get_height())).is_equal(Vector2(96, 128))
 	for n in ["slime", "skeleton", "pig"]:
 		var t := _tex("res://assets/sprites/enemies/%s.png" % n)
 		assert_vector(Vector2(t.get_width(), t.get_height())).is_equal(Vector2(64, 32))
 	var ts := _tex("res://assets/tilesets/core.png")
 	assert_vector(Vector2(ts.get_width(), ts.get_height())).is_equal(Vector2(256, 32))
+	var td := _tex("res://assets/tilesets/dungeon.png")
+	assert_vector(Vector2(td.get_width(), td.get_height())).is_equal(Vector2(256, 32))
 	for p in ["chest", "crystal", "hook_target", "cage", "plate"]:
 		var t2 := _tex("res://assets/sprites/world/%s.png" % p)
 		assert_int(t2.get_width()).is_equal(64)
@@ -29,7 +33,7 @@ func test_ai_art_assets() -> void:
 	# M5 concept-alignment art: per-slot hero sheets, decor props, icon HUD, dragon
 	for s in 4:
 		var h := _tex("res://assets/sprites/heroes/hero_%d.png" % s)
-		assert_vector(Vector2(h.get_width(), h.get_height())).is_equal(Vector2(128, 128))
+		assert_vector(Vector2(h.get_width(), h.get_height())).is_equal(Vector2(96, 128))
 		assert_bool(ResourceLoader.exists("res://assets/sprites/hud/heart_s%d.png" % s)).is_true()
 		assert_bool(ResourceLoader.exists("res://assets/sprites/hud/heart_empty_s%d.png" % s)).is_true()
 	var big := {"tree_pine": Vector2(64, 96), "tree_round": Vector2(64, 80), "cottage": Vector2(128, 112),

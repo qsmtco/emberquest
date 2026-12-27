@@ -1,7 +1,8 @@
 class_name Room
 extends Node2D
 ## Runtime room built from a Tiled JSON map: TileMapLayers as children plus
-## parsed object list and resolved spawn points.
+## parsed object list and resolved spawn points. The `kind` (overworld|dungeon)
+## selects which tileset and parallax background layer MapLoader produces.
 
 var map_path: String = ""
 var map_data: Dictionary = {}
@@ -9,12 +10,15 @@ var layers: Dictionary = {}     # name -> TileMapLayer
 var objects: Array = []         # object dicts (see MapLoader.load_map)
 var spawns: Dictionary = {}     # tag -> Vector2
 var size_px: Vector2 = Vector2.ZERO
+var kind: String = "overworld"
 
-static func from_map(path: String) -> Room:
+static func from_map(path: String, kind: String = "overworld") -> Room:
 	var r := Room.new()
 	r.name = "Room"
 	r.map_path = path
-	r.build(MapLoader.load_map(path))
+	r.kind = kind
+	r.build(MapLoader.load_map(path, kind))
+	r._build_parallax()
 	return r
 
 func build(map: Dictionary) -> void:
@@ -33,6 +37,30 @@ func build(map: Dictionary) -> void:
 			var props: Dictionary = o.props
 			var tag := str(props.get("tag", o.name))
 			spawns[tag] = Vector2(float(o.x), float(o.y))
+
+## One or two Sprite2D layers from `art_src/parallax_*.png` that scroll slower
+## than the camera (`factor = 0.15` far, `0.40` near). The GameWorld camera
+## script reads `parallax_nodes` and offsets each sprite by
+## `-camera.position * factor` each frame, giving a feeling of depth without
+## moving the gameplay.
+var parallax_nodes: Array = []
+
+func _build_parallax() -> void:
+	for info in MapLoader.parallax_for(kind):
+		if not ResourceLoader.exists(info.path):
+			continue
+		var tex: Texture2D = load(info.path) as Texture2D
+		if tex == null:
+			continue
+		var sprite := Sprite2D.new()
+		sprite.texture = tex
+		sprite.centered = false
+		sprite.position = Vector2.ZERO
+		sprite.z_index = int(info.get("z", -100))
+		sprite.modulate.a = 0.85
+		add_child(sprite)
+		sprite.owner = self
+		parallax_nodes.append({"node": sprite, "factor": float(info.factor)})
 
 ## Objects of one type, e.g. objects_of("enemy").
 func objects_of(type: String) -> Array:

@@ -259,6 +259,77 @@
         "min_px": 30
       },
       "prompt": "A set of small interface emblems for a fantasy adventure game, each emblem centred on its own cell: a rolled parchment quest scroll tied with a red ribbon and a wax seal, a round wooden shield with two crossed steel swords behind it, a small white skull with glowing orange eye sockets, a burning ember flame, a sturdy little treasure chest, a shining green gem"
+    },
+    {
+      "id": "m8_tileset_overworld",
+      "style": "rd_tile__tileset",
+      "width": 32,
+      "height": 32,
+      "num_images": 1,
+      "seed": 501,
+      "refs": [
+        "overworld"
+      ],
+      "prompt": "Top-down overworld ground tiles for a warm fantasy forest clearing: lush green grass meadow with little tufts and darker patches, packed warm-brown dirt footpath, soft pond water with a clear shore, scattered wildflowers and small flat pebbles; bright warm daylight, 16-bit console palette, tiles that connect seamlessly"
+    },
+    {
+      "id": "m8_tileset_dungeon",
+      "style": "rd_tile__tileset",
+      "width": 32,
+      "height": 32,
+      "num_images": 1,
+      "seed": 502,
+      "refs": [
+        "dungeon"
+      ],
+      "prompt": "Top-down dungeon ground tiles for a fantasy adventure cliff dungeon: cold dark slate flagstone floor, heavy grey stone block walls, cracked masonry with glowing orange ember cracks in the seams, occasional moss patches, faint blue water glow, cool stone palette with warm ember highlights, tiles that connect seamlessly"
+    },
+    {
+      "id": "m8_hero_sheet_v2",
+      "style": "rd_pro__spritesheet",
+      "width": 96,
+      "height": 128,
+      "num_images": 2,
+      "seed": 503,
+      "refs": [
+        "overworld",
+        "dungeon"
+      ],
+      "slice": {
+        "cols": 4,
+        "rows": 4
+      },
+      "prompt": "Exactly four columns and four rows of equal 24x32 cells, no gaps, sixteen frames of one small hooded adventurer with a blue cap and light tunic. Row 1 faces the camera (down), row 2 faces left, row 3 faces right, row 4 faces away (up). Columns: 1 standing idle, 2 walking with the left foot forward, 3 walking with the right foot forward, 4 swinging a short sword in the facing direction. The body fills most of each cell, wider silhouette than tall, clear face and clothing details, crisp dark outline, plain transparent background.",
+      "remove_bg": true,
+      "key_bg": true
+    },
+    {
+      "id": "m8_dungeon_decor",
+      "style": "rd_tile__tile_object",
+      "width": 32,
+      "height": 32,
+      "num_images": 16,
+      "seed": 504,
+      "refs": [
+        "dungeon"
+      ],
+      "remove_bg": true,
+      "key_bg": true,
+      "prompt": "Individual fantasy dungeon decor props, each centred on its own transparent cell: dark mossy bush, water droplet on stone, glowing ember torch on a wall bracket, cracked stone arch doorway, broken chain, glowing crystal shard, wooden support beam, faded cobweb, rusty iron grate, blue glowing potion bottle, stone pedestal, glowing red rune circle, iron torch bracket, ancient skull pile, ironbound chest, cobblestone path tile"
+    },
+    {
+      "id": "m8_overworld_decor_v2",
+      "style": "rd_tile__tile_object",
+      "width": 32,
+      "height": 32,
+      "num_images": 16,
+      "seed": 505,
+      "refs": [
+        "overworld"
+      ],
+      "remove_bg": true,
+      "key_bg": true,
+      "prompt": "Individual fantasy overworld decor props, each centred on its own transparent cell: tall layered pine tree, round bushy oak tree, wooden fence section, wooden signpost with arrow, tree stump, mossy boulder, bed of red and yellow flowers, wooden bench, fallen log, thatched well, lantern on a wooden post, hay bale, wooden crate, campfire ring, garden patch, stone path tile"
     }
   ]
 }

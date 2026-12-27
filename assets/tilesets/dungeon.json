@@ -1,0 +1,17 @@
+{
+  "image": "dungeon.png",
+  "tile_size": 32,
+  "columns": 8,
+  "tiles": 8,
+  "collide": [3, 5, 7],
+  "names": [
+    "dungeon_empty",
+    "dungeon_floor_a",
+    "dungeon_floor_ember",
+    "dungeon_water_glow",
+    "dungeon_floor_moss",
+    "dungeon_stairs",
+    "dungeon_floor",
+    "dungeon_wall"
+  ]
+}

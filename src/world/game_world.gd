@@ -24,6 +24,10 @@ var room: Room
 var entities: Node2D
 var camera: Camera2D
 var hud: Hud
+## Optional PausePanel reference (set by GameShell when the world is reparented
+## into the shell — the pause menu lives as a full-canvas Control above the
+## game + HUD so the user gets real buttons instead of a one-line chat modal).
+var pause_panel: PausePanel = null
 
 var players: Dictionary = {}       # peer_id -> Player (host: simulated; client: replicas)
 var slimes: Array = []             # host: simulated Slime/Skeleton/Pig nodes
@@ -144,6 +148,9 @@ func _setup_world_nodes() -> void:
 	camera.name = "Camera"
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 8.0
+	# M8: zoomed-in camera gives the heroes more visual weight per pixel.
+	# Bounds are tightened so the zoomed view never peeks outside the room.
+	camera.zoom = Vector2(1.3, 1.3)
 	add_child(camera)
 	camera.make_current()
 
@@ -151,20 +158,28 @@ func _setup_world_nodes() -> void:
 
 func _load_room(path: String) -> void:
 	room_path = path
-	room = Room.from_map(path)
+	var kind := _map_kind_of(path)
+	if kind == "":
+		# Map kind is encoded in the path: any "dungeon" file → dungeon biome.
+		kind = "dungeon" if path.contains("dungeon") else "overworld"
+	room = Room.from_map(path, kind)
 	add_child(room)
 	move_child(room, 0)
 	if camera != null:
-		camera.limit_left = 0
-		camera.limit_top = 0
-		camera.limit_right = int(room.size_px.x)
-		camera.limit_bottom = int(room.size_px.y)
+		var vis_w := float(640) / camera.zoom.x
+		var vis_h := float(360) / camera.zoom.y
+		# bounds = room minus the visible viewport (so the camera never goes off-map)
+		camera.limit_left = int(maxi(0, vis_w * 0.5))
+		camera.limit_top = int(maxi(0, vis_h * 0.5))
+		camera.limit_right = int(room.size_px.x - int(vis_w * 0.5))
+		camera.limit_bottom = int(room.size_px.y - int(vis_h * 0.5))
 	_build_props()
 	if client_mode:
 		_apply_lighting()
 	else:
 		_scan_blocked()
 	_update_music()
+	_update_parallax()
 
 func _map_kind_of(path: String) -> String:
 	for qid in Quests.manifests:
@@ -2028,6 +2043,7 @@ func _process(delta: float) -> void:
 				hud.toast("can't pause while others are connected")
 	if camera != null:
 		camera.position = _camera_target()
+	_update_parallax()
 
 func _camera_target() -> Vector2:
 	var me: Player = players.get(Net.local_peer_id)
@@ -2042,7 +2058,51 @@ func _camera_target() -> Vector2:
 		return room.size_px * 0.5
 	return Vector2.ZERO
 
+## Scroll each parallax sprite opposite to the camera by `factor` so the
+## background drifts slowly while gameplay stays sharp. Also re-anchors the
+## sprite to the camera's top-left so a small tile covers the whole room.
+func _update_parallax() -> void:
+	if camera == null or room == null:
+		return
+	var p := camera.position
+	var vis_w := float(640) / camera.zoom.x
+	var vis_h := float(360) / camera.zoom.y
+	for entry in room.parallax_nodes:
+		var sprite: Sprite2D = entry.node
+		var factor: float = entry.factor
+		# anchor sprite to camera (so a small tile covers the visible area)
+		sprite.position = Vector2(p.x - vis_w * 0.5 + (p.x - vis_w * 0.5) * -(1.0 - factor),
+		                          p.y - vis_h * 0.5 + (p.y - vis_h * 0.5) * -(1.0 - factor))
+
 func _toggle_pause() -> void:
 	_paused = not _paused
 	get_tree().paused = _paused
-	hud.set_paused(_paused)
+	# Show the themed pause panel (CanvasLayer above the game + HUD).
+	# The chat-strip modal is suppressed while paused so the user gets a
+	# proper menu instead of a one-line text in the chat strip.
+	if pause_panel != null and is_instance_valid(pause_panel):
+		if _paused:
+			var a := get_node_or_null("/root/Audio")
+			pause_panel.show_panel(a.is_muted() if a != null else false)
+			pause_panel.resume_pressed.connect(_on_pause_resume, CONNECT_ONE_SHOT)
+			pause_panel.mute_pressed.connect(_on_pause_mute, CONNECT_ONE_SHOT)
+			pause_panel.leave_pressed.connect(_on_pause_leave, CONNECT_ONE_SHOT)
+		else:
+			pause_panel.hide_panel()
+	if hud != null:
+		# Hide the chat-strip modal entirely while the pause panel is showing.
+		hud.set_paused(_paused)
+
+func _on_pause_resume() -> void:
+	if _paused:
+		_toggle_pause()
+
+func _on_pause_mute(muted_now: bool) -> void:
+	var a := get_node_or_null("/root/Audio")
+	if a != null:
+		a.set_muted(muted_now)
+	if hud != null:
+		hud.toast("Sound off (press M to unmute)" if muted_now else "Sound on")
+
+func _on_pause_leave() -> void:
+	Core.return_to_boot("You left the game.")

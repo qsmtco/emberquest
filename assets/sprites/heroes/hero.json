@@ -1,5 +1,5 @@
 {
-  "frame_size": 32,
+  "frame_size": 24,
   "columns": 4,
   "rows": 4,
   "rows_by_facing": [
@@ -14,5 +14,5 @@
     "walk2",
     "attack"
   ],
-  "tint": true
+  "tint": false
 }

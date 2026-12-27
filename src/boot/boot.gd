@@ -69,9 +69,13 @@ func _parse_args(argv: PackedStringArray) -> Dictionary:
 	return out
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color("#120c0a")
+	# M8: themed frame background — same wood-plank + gold border as the HUD.
+	var bg := MenuFrame.new()
+	bg.name = "Backdrop"
+	bg.frame_kind = MenuFrame.Kind.TITLE
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.size = Vector2(GameShell.CANVAS_W, GameShell.CANVAS_H)
+	bg.set_title("EMBERQUEST")
 	add_child(bg)
 
 	var box := VBoxContainer.new()
