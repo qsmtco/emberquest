@@ -11,11 +11,15 @@ const ATTACK_TIME := 0.18
 const ATTACK_COOLDOWN := 0.34
 const ATTACK_REACH := 22.0
 const ATTACK_HIT_RADIUS := 22.0
-const SWORD_ROW := 3  # attack column in the hero sheet
 const PING_FPS := 30.0
 
-const HERO_TEX := "res://assets/sprites/heroes/hero.png"
-const HERO_TEX_SLOT := "res://assets/sprites/heroes/hero_%d.png"
+# M10 cast sheets: 1024x1024, 4x4 cells of 256 (rows down/up/left/right).
+# Sliced in-engine via CastSheets; figures ~200 cell px tall at scale
+# 0.16 render ~32 world px — the legacy hero frame height.
+const CAST_TEX_SLOT := "res://assets/sprites/cast/hero-%s.png"
+const CAST_COLORS: Array[String] = ["green", "red", "blue", "purple"]
+const CAST_FEET := 228.0
+const CAST_SCALE := 0.16
 const PING_TEX := "res://assets/sprites/world/ping.png"
 const LIGHT_TEX := "res://assets/sprites/fx/light.png"
 
@@ -49,6 +53,7 @@ var walk_t: float = 0.0
 var net_target: Vector2 = Vector2.ZERO  # replica interpolation target
 
 var _sprite: Sprite2D
+var _cast_frames: Array = []
 var _label: Label
 var _ping: Sprite2D
 var _light: PointLight2D
@@ -83,15 +88,12 @@ func _init() -> void:
 	add_child(shape)
 
 	_sprite = Sprite2D.new()
-	_sprite.texture = load(HERO_TEX) as Texture2D
-	_sprite.hframes = 4
-	_sprite.vframes = 4
-	_sprite.position = Vector2(0, -16)
+	_sprite.centered = false
 	add_child(_sprite)
 
 	_label = Label.new()
 	_label.name = "NameTag"
-	_label.position = Vector2(-40, -40)
+	_label.position = Vector2(-40, -48)
 	_label.size = Vector2(80, 10)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_font_size_override("font_size", 8)
@@ -119,16 +121,14 @@ func setup(p_peer_id: int, p_slot: int, p_name: String, p_color: Color) -> void:
 	apply_hero_sheet()
 	update_visual()
 
-## Each slot has its own recoloured hero sheet (green / red / blue / purple);
-## falls back to the neutral sheet when a variant is missing.
+## Each slot has its own recoloured cast sheet (green / red / blue /
+## purple); frames are sliced by CastSheets and drawn in update_visual.
 func apply_hero_sheet() -> void:
 	if _sprite == null:
 		return
-	var p := HERO_TEX_SLOT % (slot % 4)
+	var p := CAST_TEX_SLOT % CAST_COLORS[slot % CAST_COLORS.size()]
 	if ResourceLoader.exists(p):
-		_sprite.texture = load(p) as Texture2D
-	elif ResourceLoader.exists(HERO_TEX):
-		_sprite.texture = load(HERO_TEX) as Texture2D
+		_cast_frames = CastSheets.frames_for(p)
 
 func set_display_name(n: String) -> void:
 	display_name = n
@@ -283,10 +283,11 @@ func update_visual() -> void:
 		return
 	var col := 0
 	if state == "attack" or attack_t > 0.0:
-		col = SWORD_ROW
+		col = 1  # cast sheets have no attack row; mid-stride frame reads as the lunge
 	elif state == "walk" and not dead:
-		col = 1 if int(walk_t * 7.0) % 2 == 0 else 2
-	_sprite.frame = facing * 4 + col
+		col = int(walk_t * 6.0) % 4
+	if not _cast_frames.is_empty():
+		CastSheets.draw(_sprite, _cast_frames, CastSheets.row_for_facing(facing), col, CAST_FEET, CAST_SCALE)
 	# the hero sheets are pre-coloured per slot — no modulate tint
 	var mod := Color(1, 1, 1, 1)
 	if dead:

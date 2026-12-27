@@ -8,13 +8,14 @@ func _tex(path: String) -> Texture2D:
 	return t
 
 func test_sheet_geometry() -> void:
-	# M8: hero grew wider — 24×32 cells (96×128 strip). Wider silhouette,
-	# tighter and chunkier. Tileset, world props, fx and logo unchanged.
-	var hero := _tex("res://assets/sprites/heroes/hero.png")
-	assert_vector(Vector2(hero.get_width(), hero.get_height())).is_equal(Vector2(96, 128))
-	for n in ["slime", "skeleton", "pig"]:
-		var t := _tex("res://assets/sprites/enemies/%s.png" % n)
-		assert_vector(Vector2(t.get_width(), t.get_height())).is_equal(Vector2(64, 32))
+	# M10: cast sheets are 1024x1024 4x4 grids of 256px cells, sliced
+	# in-engine by CastSheets. Skeleton keeps its legacy 64x32 sheet.
+	# Tileset, world props, fx and logo unchanged.
+	for n in ["hero-green", "hero-red", "hero-blue", "hero-purple", "elder", "slime", "pig"]:
+		var cs := _tex("res://assets/sprites/cast/%s.png" % n)
+		assert_vector(Vector2(cs.get_width(), cs.get_height())).is_equal(Vector2(1024, 1024))
+	var skel := _tex("res://assets/sprites/enemies/skeleton.png")
+	assert_vector(Vector2(skel.get_width(), skel.get_height())).is_equal(Vector2(64, 32))
 	var ts := _tex("res://assets/tilesets/core.png")
 	assert_vector(Vector2(ts.get_width(), ts.get_height())).is_equal(Vector2(256, 32))
 	var td := _tex("res://assets/tilesets/dungeon.png")
@@ -30,7 +31,8 @@ func test_sheet_geometry() -> void:
 	assert_int(logo.get_height()).is_greater(40)
 
 func test_ai_art_assets() -> void:
-	# M5 concept-alignment art: per-slot hero sheets, decor props, icon HUD, dragon
+	# M10: per-slot cast hero sheets (green/red/blue/purple), decor props,
+	# icon HUD, dragon cast sheet (1024x1024, sliced by Cage/CastSheets)
 	for s in 4:
 		var h := _tex("res://assets/sprites/heroes/hero_%d.png" % s)
 		assert_vector(Vector2(h.get_width(), h.get_height())).is_equal(Vector2(96, 128))
@@ -50,7 +52,7 @@ func test_ai_art_assets() -> void:
 		assert_int(ti.get_width()).is_greater(8)
 		assert_int(ti.get_height()).is_greater(8)
 	var dragon := _tex("res://quests/01-save-the-baby-dragon/sprites/baby-dragon.png")
-	assert_vector(Vector2(dragon.get_width(), dragon.get_height())).is_equal(Vector2(32, 32))
+	assert_vector(Vector2(dragon.get_width(), dragon.get_height())).is_equal(Vector2(1024, 1024))
 
 func test_all_referenced_sprites_exist() -> void:
 	for n in ["gate", "plate", "shrine", "ping", "door", "chest", "cracked_wall", "crystal",

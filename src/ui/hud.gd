@@ -11,7 +11,6 @@ extends CanvasLayer
 ## SubViewport at (120, 28) and reparents this HUD next to it.
 
 const ICON_DIR := "res://assets/sprites/hud/"
-const HERO_DIR := "res://assets/sprites/heroes/"
 const GOLD := Color("#ffcf6b")
 const CREAM := Color("#f2e6cf")
 const SOFT := Color("#ffe9b8")
@@ -223,11 +222,10 @@ func _make_card(pid: int, info: Dictionary, p: Player, local_peer_id: int) -> Co
 	_rect(card, 0, 0, 2, 52, Net.color_for_slot(slot))
 	if int(pid) == local_peer_id:
 		_rect(card, 2, 0, 105, 1, Color(0.85, 0.65, 0.3, 0.5))
-	# hero portrait = idle/front frame of this slot's recoloured sheet
+	# hero portrait = front frame of this slot's cast sheet (M10)
 	var atlas := AtlasTexture.new()
-	var hpath := HERO_DIR + "hero_%d.png" % (slot % 4)
-	atlas.atlas = _ld(hpath if ResourceLoader.exists(hpath) else HERO_DIR + "hero.png")
-	atlas.region = Rect2(0, 0, 32, 32)
+	atlas.atlas = _ld("res://assets/sprites/cast/hero-%s.png" % ["green", "red", "blue", "purple"][slot % 4])
+	atlas.region = Rect2(0, 0, 256, 256)
 	var port := _icon(card, atlas, 5, 10, 32, 32)
 	port.name = "Portrait"
 	if dead:

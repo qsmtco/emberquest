@@ -9,6 +9,14 @@ const TEX := {
 	"core:skeleton": "res://assets/sprites/enemies/skeleton.png",
 	"core:pig": "res://assets/sprites/enemies/pig.png",
 }
+# M10 cast sheets for slime/pig (skeleton has no cast sheet — legacy).
+const CAST_TEX := {
+	"core:slime": "res://assets/sprites/cast/slime.png",
+	"core:pig": "res://assets/sprites/cast/pig.png",
+}
+const CAST_SCALE := {"core:slime": 0.14, "core:pig": 0.145}
+const CAST_FEET := 234.0
+const PIG_FEET_BY_ROW := [222.0, 228.0, 210.0, 198.0]  # cast rows down/up/left/right
 
 var eid: int = 0
 var kind: String = "core:slime"
@@ -24,6 +32,7 @@ var _think: float = 0.0
 var _anim: float = 0.0
 
 var _sprite: Sprite2D
+var _cast_frames: Array = []
 
 func _init() -> void:
 	var shape := CollisionShape2D.new()
@@ -51,8 +60,24 @@ func _apply_kind() -> void:
 	var sec := Config.section("enemies")
 	var s: Variant = sec.get(kind, null)
 	_stats = s if typeof(s) == TYPE_DICTIONARY else {}
-	_sprite.texture = load(str(TEX.get(kind, TEX["core:slime"]))) as Texture2D
-	_sprite.frame = 0
+	var cast_path := str(CAST_TEX.get(kind, ""))
+	if cast_path != "" and ResourceLoader.exists(cast_path):
+		_cast_frames = CastSheets.frames_for(cast_path)
+		_sprite.hframes = 1
+		_sprite.vframes = 1
+		_sprite.centered = false
+		_sprite.position = Vector2.ZERO
+		CastSheets.draw(_sprite, _cast_frames, 0, 0, CAST_FEET, float(CAST_SCALE.get(kind, 0.14)))
+	else:
+		_cast_frames = []
+		_sprite.hframes = 2
+		_sprite.vframes = 1
+		_sprite.centered = true
+		_sprite.position = Vector2(0, -14)
+		_sprite.scale = Vector2.ONE
+		_sprite.offset = Vector2.ZERO
+		_sprite.texture = load(str(TEX.get(kind, TEX["core:slime"]))) as Texture2D
+		_sprite.frame = 0
 
 func base_hp() -> int:
 	return int(_stats.get("hp", 1))
@@ -89,7 +114,16 @@ func step(delta: float, targets: Array) -> void:
 	velocity = _dir * (chase_speed if chasing else speed)
 	move_and_slide()
 	_anim += delta
-	_sprite.frame = (int(_anim * 6.0) % 2) if (_dir.length() > 0.05 or chasing) else 0
+	if _cast_frames.is_empty():
+		_sprite.frame = (int(_anim * 6.0) % 2) if (_dir.length() > 0.05 or chasing) else 0
+	else:
+		var moving := _dir.length() > 0.05 or chasing
+		var row := CastSheets.row_for_dir(_dir) if moving else 0
+		var col := int(_anim * 6.0) % 4 if moving else 0
+		var feet := CAST_FEET
+		if kind == "core:pig":
+			feet = float(PIG_FEET_BY_ROW[row])
+		CastSheets.draw(_sprite, _cast_frames, row, col, feet, float(CAST_SCALE.get(kind, 0.14)))
 
 func _nearest(targets: Array) -> Player:
 	var best: Player = null
