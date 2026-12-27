@@ -279,9 +279,12 @@ func _room_to_start() -> String:
 	var qid := str(_args.get("quest", ""))
 	if qid != "":
 		if _args.has("room"):
-			var rp := "res://quests/%s/maps/%s.tmj" % [qid, str(_args["room"])]
-			if FileAccess.file_exists(rp):
-				return rp
+			# Tile maps (`.tmj`) and M9 painted rooms (`.paint.json`) share
+			# the same --room <map-id> dev override.
+			for suffix in [".tmj", ".paint.json"]:
+				var rp := "res://quests/%s/maps/%s%s" % [qid, str(_args["room"]), suffix]
+				if FileAccess.file_exists(rp):
+					return rp
 		var qr := Quests.room_for_quest(qid)
 		if qr != "":
 			return qr

@@ -67,7 +67,7 @@ func test_server_accepts_client_and_sends_snapshots() -> void:
 	assert_object(state.me_snap).is_not_null()
 	var snap: Dictionary = state.me_snap
 	# the dedicated server boots the first quest (quest 01, order 1)
-	assert_str(str(snap.get("room", ""))).is_equal("res://quests/01-save-the-baby-dragon/maps/overworld-clearing.tmj")
+	assert_str(str(snap.get("room", ""))).is_equal("res://quests/01-save-the-baby-dragon/maps/overworld-clearing.paint.json")
 	assert_int((snap.get("pl", []) as Array).size()).is_equal(1)
 	# 2 slimes + 2 pigs in the overworld clearing
 	assert_int((snap.get("sl", []) as Array).size()).is_equal(4)

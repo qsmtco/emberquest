@@ -132,6 +132,9 @@ func _walk_to(target: Vector2, timeout_s: float, until: Callable = Callable()) -
 		Net.send_intent({"m": [mv.x, mv.y], "a": false, "i": false})
 		await get_tree().process_frame
 	_stop()
+	var final_me := _me()
+	print("WALK_TIMEOUT target=", target, " me=", _pos(final_me), " hp=", final_me.get("h", -1),
+		" dead=", final_me.get("dead", "?"), " room=", _room())
 	return false
 
 func _wait_for(cond: Callable, timeout_s: float) -> bool:
@@ -161,8 +164,8 @@ func test_late_join_and_reconnect_mid_quest() -> void:
 	await _connect_as("Late")
 	assert_bool(await _wait_for(func(): return _snap().size() > 0 and not _me().is_empty(), 8000)).is_true()
 	assert_str(str(_state.cmd.get("t", ""))).is_equal("start")
-	assert_str(str(_state.cmd.get("room", ""))).ends_with("overworld-clearing.tmj")
-	assert_str(_room()).ends_with("overworld-clearing.tmj")
+	assert_str(str(_state.cmd.get("room", ""))).ends_with("overworld-clearing.paint.json")
+	assert_str(_room()).ends_with("overworld-clearing.paint.json")
 
 	# ── 1b. chat: the host relays a client line back to the sender (and keeps it) ──
 	Net.send_chat("  hello [team]  ")
@@ -182,7 +185,9 @@ func test_late_join_and_reconnect_mid_quest() -> void:
 	assert_int((_me().get("t", []) as Array).size()).is_equal(3)   # 2-player split
 
 	# ── 2. walk up the path through the cliff door (room change moves everyone) ──
-	var crossed := await _walk_to(Vector2(336, 84), 16.0, func(): return _room().ends_with("dungeon-entry.tmj"))
+	# M9: the painted clearing's cliff doorway sits at (780,182) on the north
+	# path; walk the N-S path from the crossing spawns straight up to it.
+	var crossed := await _walk_to(Vector2(780, 196), 16.0, func(): return _room().ends_with("dungeon-entry.tmj"))
 	assert_bool(crossed).is_true()
 	assert_bool(await _wait_for(func(): return _room().ends_with("dungeon-entry.tmj") and not _me().is_empty(), 4000)).is_true()
 	assert_str(str(_snap().get("room", ""))).ends_with("dungeon-entry.tmj")

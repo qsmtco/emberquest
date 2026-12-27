@@ -163,17 +163,28 @@ func _load_room(path: String) -> void:
 	if kind == "":
 		# Map kind is encoded in the path: any "dungeon" file → dungeon biome.
 		kind = "dungeon" if path.contains("dungeon") else "overworld"
-	room = Room.from_map(path, kind)
+	# M9: painted-background rooms (`.paint.json`, manifest kind "painted")
+	# load through their own scene/loader at native resolution — the tile
+	# loader below is untouched and still serves every tile map.
+	if PaintedMapLoader.is_painted_path(path) or kind == "painted":
+		room = PaintedRoom.from_painted(path)
+	else:
+		room = Room.from_map(path, kind)
 	add_child(room)
 	move_child(room, 0)
 	if camera != null:
-		var vis_w := float(640) / camera.zoom.x
-		var vis_h := float(360) / camera.zoom.y
-		# bounds = room minus the visible viewport (so the camera never goes off-map)
-		camera.limit_left = int(maxi(0, vis_w * 0.5))
-		camera.limit_top = int(maxi(0, vis_h * 0.5))
-		camera.limit_right = int(room.size_px.x - int(vis_w * 0.5))
-		camera.limit_bottom = int(room.size_px.y - int(vis_h * 0.5))
+		# Camera2D limits are VIEW-EDGE bounds in world coordinates, not
+		# centre bounds: left=0/right=room_w keeps the whole view inside
+		# the room while the centre clamps to [vis/2, room-vis/2] — this is
+		# what makes the camera scroll on rooms larger than the view (the
+		# M9 painted 1536x1024). The old vis/2 formula only ever appeared
+		# to work on 640x384 dungeon rooms, where inverted limits happen
+		# to centre the view on the room. Rooms smaller than the view in
+		# an axis (dungeon height 384 < 385px visible) centre automatically.
+		camera.limit_left = 0
+		camera.limit_top = 0
+		camera.limit_right = int(room.size_px.x)
+		camera.limit_bottom = int(room.size_px.y)
 	_build_props()
 	if client_mode:
 		_apply_lighting()
@@ -181,6 +192,19 @@ func _load_room(path: String) -> void:
 		_scan_blocked()
 	_update_music()
 	_update_parallax()
+
+## Visible world-space size at the current camera zoom, derived from the
+## LIVE game viewport (the 832x500 SubViewport since M8c) — never a literal:
+## a stale 640x360 here silently loosened camera limits and mis-anchored
+## parallax after the M8c resize. Falls back to the shell size when the
+## viewport has no size yet (direct instantiation outside the shell).
+func _visible_world_size() -> Vector2:
+	if camera == null:
+		return Vector2(832, 500)
+	var vp := get_viewport_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(832, 500)
+	return vp / camera.zoom
 
 func _map_kind_of(path: String) -> String:
 	for qid in Quests.manifests:
@@ -219,7 +243,16 @@ func _play_sfx(sfx_name: String) -> void:
 
 func _clear_room() -> void:
 	if room != null and is_instance_valid(room):
-		room.queue_free()
+		# Free the old room NOW, not via queue_free: a pending-free room's
+		# collision stays live until end of frame, and _change_room loads
+		# the new room + teleports the party in the same tick — with the M9
+		# painted overworld, its cottage polygon overlaps the dungeon-entry
+		# spawn in raw coordinates and depenetration launched heroes into
+		# the return door. Removing/freeing here is safe: _update_doors
+		# runs at the end of the host tick, outside any physics flush.
+		if room.is_inside_tree():
+			remove_child(room)
+		room.free()
 	room = null
 	for n in _prop_nodes:
 		if is_instance_valid(n):
@@ -449,6 +482,13 @@ func _apply_lighting() -> void:
 
 ## Host: cached wall-collision grid for projectile rays / line checks.
 func _scan_blocked() -> void:
+	_bw = int(room.map_data.get("width", 0))
+	_bh = int(room.map_data.get("height", 0))
+	if bool(room.map_data.get("painted", false)):
+		# M9: rasterize the painted polygons/circles into the same 32px-cell
+		# grid (48x32 cells over the 1536x1024 painting) the tile maps use.
+		_blocked = PaintedMapLoader.rasterize_blocked(room.map_data, _bw, _bh)
+		return
 	var meta := MapLoader.tileset_meta()
 	var cols := int(meta.get("columns", 8))
 	var collide: Array = []
@@ -1116,12 +1156,14 @@ func _update_doors() -> bool:
 			if p.dead:
 				continue
 			if p.position.distance_to(dpos) <= radius:
+				print("EMBER_DOOR_TRIGGER door=", str(d.name), " pid=", pid, " pos=", p.position, " intent=", p.intent_move)
 				_change_room(str(d.to_map), str(d.to_spawn))
 				return true
 	return false
 
 func _change_room(to_map: String, to_spawn: String) -> void:
 	var path := _resolve_map_path(to_map)
+	print("EMBER_ROOM_CHANGE ", room_path, " -> ", path, " spawn=", to_spawn)
 	if path == "" or path == room_path:
 		return
 	_clear_room()
@@ -2079,8 +2121,9 @@ func _update_parallax() -> void:
 	if camera == null or room == null:
 		return
 	var p := camera.position
-	var vis_w := float(640) / camera.zoom.x
-	var vis_h := float(360) / camera.zoom.y
+	var vis := _visible_world_size()
+	var vis_w := vis.x
+	var vis_h := vis.y
 	for entry in room.parallax_nodes:
 		var sprite: Sprite2D = entry.node
 		var factor: float = entry.factor

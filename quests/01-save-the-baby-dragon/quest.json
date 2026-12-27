@@ -22,7 +22,7 @@
   ],
   "rewards": { "points": 150 },
   "maps": [
-    { "id": "clearing", "kind": "overworld", "file": "maps/overworld-clearing.tmj" },
+    { "id": "clearing", "kind": "painted", "file": "maps/overworld-clearing.paint.json" },
     { "id": "dungeon-entry", "kind": "dungeon", "file": "maps/dungeon-entry.tmj" },
     { "id": "dungeon-bow", "kind": "dungeon", "file": "maps/dungeon-bow.tmj" },
     { "id": "dungeon-bombwall", "kind": "dungeon", "file": "maps/dungeon-bombwall.tmj" },

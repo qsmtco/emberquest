@@ -128,7 +128,8 @@ static func _validate_content(qd: String, m: Dictionary, errors: Array, warnings
 		if not FileAccess.file_exists(path):
 			errors.append("%s: map '%s' file missing: %s" % [qd, mid, rel])
 			continue
-		var mp := MapLoader.load_map(path)
+		var is_painted := PaintedMapLoader.is_painted_path(path)
+		var mp := PaintedMapLoader.load_map(path) if is_painted else MapLoader.load_map(path)
 		var lnames: Array = mp.get("layer_names", [])
 		var sum := _map_summary(mp)
 		for l_v in (mp.layers as Dictionary).values():
@@ -137,9 +138,16 @@ static func _validate_content(qd: String, m: Dictionary, errors: Array, warnings
 		if int(sum.w) <= 0 or int(sum.h) <= 0:
 			errors.append("%s: map '%s' has no size" % [qd, mid])
 			continue
-		for req in ["ground", "walls"]:
-			if not lnames.has(req):
-				errors.append("%s: map '%s' is missing the '%s' tile layer" % [qd, mid, req])
+		if is_painted:
+			# M9 painted rooms have no tile layers: the background image is
+			# the ground, collision polygons/circles are the walls.
+			var bg := str(mp.get("background", ""))
+			if bg == "" or not FileAccess.file_exists(bg):
+				errors.append("%s: map '%s' painted background missing: %s" % [qd, mid, bg])
+		else:
+			for req in ["ground", "walls"]:
+				if not lnames.has(req):
+					errors.append("%s: map '%s' is missing the '%s' tile layer" % [qd, mid, req])
 		if not lnames.has("world"):
 			warnings.append("%s: map '%s' has no 'world' object layer" % [qd, mid])
 		info[mid] = sum
@@ -394,6 +402,10 @@ static func _map_summary(mp: Dictionary) -> Dictionary:
 	var blocked := PackedByteArray()
 	blocked.resize(w * h)
 	blocked.fill(0)
+	if bool(mp.get("painted", false)):
+		# M9: rasterize painted collision polygons/circles (bridge deck and
+		# dungeon doorway stay out of the blocked set in the source data).
+		blocked = PaintedMapLoader.rasterize_blocked(mp, w, h)
 	var layers: Dictionary = mp.get("layers", {})
 	for lname in ["ground", "detail", "walls", "overhead"]:
 		if not layers.has(lname):

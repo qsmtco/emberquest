@@ -108,7 +108,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	await _wait_physics(2)
 	for p_v in _players:
 		(p_v as Player).invuln = 99999.0
-	assert_bool(world.room_path.ends_with("overworld-clearing.tmj")).is_true()
+	assert_bool(world.room_path.ends_with("overworld-clearing.paint.json")).is_true()
 	assert_int(q.obj_done.size()).is_equal(6)
 	assert_bool(q.obj_done[0]).is_false()
 	assert_int(world.points).is_equal(Balance.start_points())

@@ -72,6 +72,12 @@ func objects_of(type: String) -> Array:
 	return out
 
 func spawn_for_slot(slot: int, fallback_tag: String = "start") -> Vector2:
+	# M9 painted rooms author explicit party_spawn_N points for slots 1..3;
+	# slot 0 keeps the legacy "start" tag every quest already uses.
+	if slot > 0:
+		var named := "party_spawn_%d" % (slot + 1)
+		if spawns.has(named):
+			return spawns[named]
 	var base: Vector2 = spawns.get(fallback_tag, size_px * 0.5)
 	var offsets := [Vector2(0, 0), Vector2(24, 0), Vector2(-24, 0), Vector2(0, 24)]
 	return base + offsets[slot % offsets.size()]
