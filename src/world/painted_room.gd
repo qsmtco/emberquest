@@ -1,9 +1,10 @@
 class_name PaintedRoom
 extends Room
-## M9: a painted-background room — one finished background sprite at native
-## resolution (1536x1024) plus invisible StaticBody2D collision authored in
-## the image's pixel coordinates (PaintedMapLoader). This is the painted
-## overworld's own scene path; tile maps keep using Room + MapLoader.
+## M9: a painted-background room — one finished background sprite plus
+## invisible StaticBody2D collision authored in the image's pixel
+## coordinates (PaintedMapLoader). This is the painted overworld's own
+## scene path; tile maps keep using Room + MapLoader. (Shipped clearing
+## world: 768x512 — the pack painting at uniform 0.5x, M9b.)
 ##
 ## Heroes/NPCs/enemies are ordinary entities placed on top by GameWorld.
 ## Limitation (accepted for a flat painting): actors always draw over the

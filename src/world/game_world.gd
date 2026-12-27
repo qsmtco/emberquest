@@ -486,7 +486,7 @@ func _scan_blocked() -> void:
 	_bh = int(room.map_data.get("height", 0))
 	if bool(room.map_data.get("painted", false)):
 		# M9: rasterize the painted polygons/circles into the same 32px-cell
-		# grid (48x32 cells over the 1536x1024 painting) the tile maps use.
+		# grid (24x16 cells over the 768x512 painting) the tile maps use.
 		_blocked = PaintedMapLoader.rasterize_blocked(room.map_data, _bw, _bh)
 		return
 	var meta := MapLoader.tileset_meta()
@@ -677,23 +677,34 @@ func _spawn_for_join(slot: int) -> Vector2:
 		if lp != Vector2.INF:
 			return lp
 	var sp := room.spawn_for_slot(slot)
+	var chosen := sp
 	if _tile_blocked(sp):
-		return _nearest_open_tile(sp)
-	return sp
+		chosen = _nearest_open_tile(sp)
+	print("EMBER_SPAWN_JOIN slot=", slot, " frame=", _frame, " players=", players.size(), " chosen=", chosen)
+	return chosen
 
 func _late_join_spawn() -> Vector2:
+	# Prefer a living hero; fall back to any (dead/ghost) teammate's spot —
+	# spawning by the party's ghost beats the room-centre fallback.
 	var anchor: Player = null
-	for pid in players:
-		var p: Player = players[pid]
-		if not p.dead:
+	for pass_i in 2:
+		for pid in players:
+			var p: Player = players[pid]
+			if pass_i == 0 and p.dead:
+				continue
 			anchor = p
 			break
+		if anchor != null:
+			break
 	if anchor == null:
+		print("EMBER_LATE_JOIN no living anchor (players=", players.size(), ")")
 		return Vector2.INF
 	for o_v in [Vector2(14, 8), Vector2(-14, 8), Vector2(0, 16), Vector2(14, -8), Vector2(-14, -8)]:
 		var cand: Vector2 = anchor.position + (o_v as Vector2)
 		if not _tile_blocked(cand):
+			print("EMBER_LATE_JOIN anchor=", anchor.position, " cand=", cand)
 			return cand
+	print("EMBER_LATE_JOIN anchor=", anchor.position, " all candidates blocked")
 	return anchor.position
 
 ## Spiral out from `pos` for the first walkable tile centre (host collision grid).

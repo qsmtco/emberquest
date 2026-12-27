@@ -185,9 +185,9 @@ func test_late_join_and_reconnect_mid_quest() -> void:
 	assert_int((_me().get("t", []) as Array).size()).is_equal(3)   # 2-player split
 
 	# ── 2. walk up the path through the cliff door (room change moves everyone) ──
-	# M9: the painted clearing's cliff doorway sits at (780,182) on the north
+	# M9b: the painted clearing's cliff doorway sits at (390,91) on the north
 	# path; walk the N-S path from the crossing spawns straight up to it.
-	var crossed := await _walk_to(Vector2(780, 196), 16.0, func(): return _room().ends_with("dungeon-entry.tmj"))
+	var crossed := await _walk_to(Vector2(390, 104), 16.0, func(): return _room().ends_with("dungeon-entry.tmj"))
 	assert_bool(crossed).is_true()
 	assert_bool(await _wait_for(func(): return _room().ends_with("dungeon-entry.tmj") and not _me().is_empty(), 4000)).is_true()
 	assert_str(str(_snap().get("room", ""))).ends_with("dungeon-entry.tmj")

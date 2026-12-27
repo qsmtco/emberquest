@@ -4,18 +4,20 @@ extends RefCounted
 ## from the 32px tile loader (MapLoader), which still serves the dungeon and
 ## every tile map.
 ##
-## A painted room is one finished background image at its native resolution
-## (1536x1024 for the village clearing) plus authored collision and gameplay
-## objects in the image's own pixel coordinates (origin top-left). The world
-## is NOT squashed to fit one screen: at 1536x1024 with the M8 1.3x camera
-## zoom the 832x500 game view shows ~640x385 world px, so the camera scrolls
-## and follows the party.
+## A painted room is one finished background image plus authored collision
+## and gameplay objects in the image's own pixel coordinates (origin
+## top-left). The world is NOT squashed to fit one screen: the shipped
+## clearing is 768x512 (the pack's painting at uniform 0.5x — M9b moved
+## from native 1536x1024 because hero/enemy sprites read ~2x too small
+## against the landmarks there), still larger than the ~640x385 world px
+## visible at the M8 1.3x camera zoom in the 832x500 game view, so the
+## camera scrolls and follows the party.
 ##
 ## The returned dict mirrors MapLoader.load_map's shape (path / width /
 ## height / tile / layers / objects / layer_names / kind) so GameWorld and
 ## the quest validator can consume either loader, with width/height counted
-## in 32px grid cells for the host projectile/spawn grid (48x32 cells cover
-## 1536x1024 exactly). Extra keys: painted, width_px, height_px, background,
+## in 32px grid cells for the host projectile/spawn grid (24x16 cells cover
+## 768x512 exactly). Extra keys: painted, width_px, height_px, background,
 ## collision_polygons (name -> PackedVector2Array), tree_circles.
 
 const CELL := 32

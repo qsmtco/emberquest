@@ -1,307 +1,307 @@
 {
  "format": "emberquest-painted",
- "width_px": 1536,
- "height_px": 1024,
+ "width_px": 768,
+ "height_px": 512,
  "tile_px": 32,
  "background": "res://assets/painted/overworld-background.png",
- "source": "art_src/refs/emberquest-overworld.zip (overworld-collision.json polygons/circles at native 1536x1024; tree circles are canopy-footprint blockers centered on trunk ground position per pack overlay)",
+ "source": "art_src/refs/emberquest-overworld.zip (overworld-collision.json polygons/circles authored at native 1536x1024, uniformly scaled 0.5x to the shipped 768x512 world in M9b so hero/enemy sprites match the landmarks' proportions; tree circles are canopy-footprint blockers centered on trunk ground position per pack overlay)",
  "collision_polygons": {
   "cliff_and_dungeon_walls": [
    [
-    430,
+    215,
     0
    ],
    [
-    1536,
+    768,
     0
    ],
    [
-    1536,
-    150
-   ],
-   [
-    1120,
-    150
-   ],
-   [
-    1010,
-    210
-   ],
-   [
-    900,
-    205
-   ],
-   [
-    865,
-    150
-   ],
-   [
-    690,
-    150
-   ],
-   [
-    650,
-    210
+    768,
+    75
    ],
    [
     560,
-    205
+    75
    ],
    [
-    520,
-    150
+    505,
+    105
    ],
    [
-    430,
-    150
+    450,
+    102
+   ],
+   [
+    432,
+    75
+   ],
+   [
+    345,
+    75
+   ],
+   [
+    325,
+    105
+   ],
+   [
+    280,
+    102
+   ],
+   [
+    260,
+    75
+   ],
+   [
+    215,
+    75
    ]
   ],
   "cottage": [
    [
-    155,
-    300
-   ],
-   [
-    190,
-    155
-   ],
-   [
-    330,
-    45
-   ],
-   [
-    455,
+    78,
     150
    ],
    [
-    455,
-    330
+    95,
+    78
    ],
    [
-    390,
-    360
+    165,
+    22
    ],
    [
-    300,
-    350
+    228,
+    75
    ],
    [
-    205,
-    360
+    228,
+    165
+   ],
+   [
+    195,
+    180
+   ],
+   [
+    150,
+    175
+   ],
+   [
+    102,
+    180
    ]
   ],
   "pond_left_of_bridge": [
    [
-    105,
-    690
+    52,
+    345
    ],
    [
-    250,
-    650
+    125,
+    325
    ],
    [
-    255,
-    970
+    128,
+    485
    ],
    [
-    130,
-    985
+    65,
+    492
    ],
    [
-    95,
-    850
+    48,
+    425
    ]
   ],
   "pond_right_of_bridge": [
    [
-    350,
-    650
+    175,
+    325
    ],
    [
-    500,
-    690
+    250,
+    345
    ],
    [
-    540,
-    820
+    270,
+    410
    ],
    [
-    500,
-    960
+    250,
+    480
    ],
    [
-    350,
-    970
+    175,
+    485
    ]
   ],
   "garden_fence_west": [
    [
-    120,
-    360
+    60,
+    180
    ],
    [
-    145,
-    360
+    72,
+    180
    ],
    [
-    145,
-    565
+    72,
+    282
    ],
    [
-    120,
-    565
+    60,
+    282
    ]
   ],
   "garden_fence_south": [
    [
-    145,
-    535
+    72,
+    268
    ],
    [
-    475,
-    535
+    238,
+    268
    ],
    [
-    475,
-    565
+    238,
+    282
    ],
    [
-    145,
-    565
+    72,
+    282
    ]
   ],
   "garden_fence_east": [
    [
-    450,
-    360
+    225,
+    180
    ],
    [
-    475,
-    360
+    238,
+    180
    ],
    [
-    475,
-    565
+    238,
+    282
    ],
    [
-    450,
-    565
+    225,
+    282
    ]
   ]
  },
  "tree_trunk_circles": [
   {
-   "x": 35,
-   "y": 120,
-   "radius": 55
+   "x": 18,
+   "y": 60,
+   "radius": 28
   },
   {
-   "x": 175,
-   "y": 55,
-   "radius": 65
+   "x": 88,
+   "y": 28,
+   "radius": 32
   },
   {
-   "x": 565,
-   "y": 105,
-   "radius": 55
+   "x": 282,
+   "y": 52,
+   "radius": 28
   },
   {
-   "x": 1045,
-   "y": 155,
-   "radius": 55
+   "x": 522,
+   "y": 78,
+   "radius": 28
   },
   {
-   "x": 1220,
+   "x": 610,
+   "y": 88,
+   "radius": 28
+  },
+  {
+   "x": 702,
+   "y": 78,
+   "radius": 28
+  },
+  {
+   "x": 748,
+   "y": 45,
+   "radius": 30
+  },
+  {
+   "x": 18,
+   "y": 150,
+   "radius": 22
+  },
+  {
+   "x": 752,
+   "y": 215,
+   "radius": 25
+  },
+  {
+   "x": 300,
+   "y": 222,
+   "radius": 24
+  },
+  {
+   "x": 572,
+   "y": 165,
+   "radius": 24
+  },
+  {
+   "x": 698,
    "y": 175,
-   "radius": 55
+   "radius": 24
   },
   {
-   "x": 1405,
-   "y": 155,
-   "radius": 55
+   "x": 608,
+   "y": 232,
+   "radius": 24
   },
   {
-   "x": 1495,
-   "y": 90,
-   "radius": 60
+   "x": 702,
+   "y": 268,
+   "radius": 22
   },
   {
-   "x": 35,
-   "y": 300,
-   "radius": 45
+   "x": 312,
+   "y": 410,
+   "radius": 24
   },
   {
-   "x": 1505,
-   "y": 430,
-   "radius": 50
+   "x": 340,
+   "y": 482,
+   "radius": 21
   },
   {
-   "x": 600,
-   "y": 445,
-   "radius": 48
+   "x": 572,
+   "y": 425,
+   "radius": 26
   },
   {
-   "x": 1145,
-   "y": 330,
-   "radius": 48
+   "x": 662,
+   "y": 478,
+   "radius": 24
   },
   {
-   "x": 1395,
-   "y": 350,
-   "radius": 48
+   "x": 725,
+   "y": 485,
+   "radius": 28
   },
   {
-   "x": 1215,
-   "y": 465,
-   "radius": 48
+   "x": 18,
+   "y": 438,
+   "radius": 22
   },
   {
-   "x": 1405,
-   "y": 535,
-   "radius": 45
-  },
-  {
-   "x": 625,
-   "y": 820,
-   "radius": 48
-  },
-  {
-   "x": 680,
-   "y": 965,
-   "radius": 42
-  },
-  {
-   "x": 1145,
-   "y": 850,
-   "radius": 52
-  },
-  {
-   "x": 1325,
-   "y": 955,
-   "radius": 48
-  },
-  {
-   "x": 1450,
-   "y": 970,
-   "radius": 55
-  },
-  {
-   "x": 35,
-   "y": 875,
-   "radius": 45
-  },
-  {
-   "x": 35,
-   "y": 985,
-   "radius": 45
+   "x": 18,
+   "y": 492,
+   "radius": 22
   }
  ],
  "objects": [
   {
    "name": "start",
    "type": "spawn",
-   "x": 762,
-   "y": 668,
+   "x": 381,
+   "y": 334,
    "w": 0,
    "h": 0,
    "props": {
@@ -311,8 +311,8 @@
   {
    "name": "party_spawn_2",
    "type": "spawn",
-   "x": 794,
-   "y": 668,
+   "x": 397,
+   "y": 334,
    "w": 0,
    "h": 0,
    "props": {
@@ -322,8 +322,8 @@
   {
    "name": "party_spawn_3",
    "type": "spawn",
-   "x": 762,
-   "y": 700,
+   "x": 381,
+   "y": 350,
    "w": 0,
    "h": 0,
    "props": {
@@ -333,8 +333,8 @@
   {
    "name": "party_spawn_4",
    "type": "spawn",
-   "x": 794,
-   "y": 700,
+   "x": 397,
+   "y": 350,
    "w": 0,
    "h": 0,
    "props": {
@@ -344,8 +344,8 @@
   {
    "name": "dungeon-door",
    "type": "spawn",
-   "x": 780,
-   "y": 232,
+   "x": 390,
+   "y": 116,
    "w": 0,
    "h": 0,
    "props": {
@@ -355,8 +355,8 @@
   {
    "name": "to-dungeon",
    "type": "door",
-   "x": 780,
-   "y": 182,
+   "x": 390,
+   "y": 91,
    "w": 0,
    "h": 0,
    "props": {
@@ -368,8 +368,8 @@
   {
    "name": "elder",
    "type": "npc",
-   "x": 718,
-   "y": 606,
+   "x": 359,
+   "y": 303,
    "w": 0,
    "h": 0,
    "props": {
@@ -381,8 +381,8 @@
   {
    "name": "shrine-ow",
    "type": "shrine",
-   "x": 1052,
-   "y": 318,
+   "x": 526,
+   "y": 159,
    "w": 0,
    "h": 0,
    "props": {
@@ -392,8 +392,8 @@
   {
    "name": "slime-1",
    "type": "enemy",
-   "x": 880,
-   "y": 470,
+   "x": 525,
+   "y": 240,
    "w": 0,
    "h": 0,
    "props": {
@@ -403,8 +403,8 @@
   {
    "name": "slime-2",
    "type": "enemy",
-   "x": 700,
-   "y": 900,
+   "x": 350,
+   "y": 450,
    "w": 0,
    "h": 0,
    "props": {
@@ -414,8 +414,8 @@
   {
    "name": "pig-1",
    "type": "enemy",
-   "x": 1020,
-   "y": 560,
+   "x": 510,
+   "y": 280,
    "w": 0,
    "h": 0,
    "props": {
@@ -425,8 +425,8 @@
   {
    "name": "pig-2",
    "type": "enemy",
-   "x": 1180,
-   "y": 760,
+   "x": 590,
+   "y": 380,
    "w": 0,
    "h": 0,
    "props": {
@@ -436,8 +436,8 @@
   {
    "name": "bush-1",
    "type": "bush",
-   "x": 661,
-   "y": 555,
+   "x": 330,
+   "y": 278,
    "w": 0,
    "h": 0,
    "props": {}
@@ -445,8 +445,8 @@
   {
    "name": "bush-2",
    "type": "bush",
-   "x": 908,
-   "y": 517,
+   "x": 454,
+   "y": 258,
    "w": 0,
    "h": 0,
    "props": {}
@@ -454,8 +454,8 @@
   {
    "name": "bush-3",
    "type": "bush",
-   "x": 850,
-   "y": 684,
+   "x": 425,
+   "y": 342,
    "w": 0,
    "h": 0,
    "props": {}
@@ -463,8 +463,8 @@
   {
    "name": "bush-4",
    "type": "bush",
-   "x": 1248,
-   "y": 608,
+   "x": 624,
+   "y": 304,
    "w": 0,
    "h": 0,
    "props": {}
