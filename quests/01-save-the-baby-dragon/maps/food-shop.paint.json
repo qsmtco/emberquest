@@ -1,0 +1,180 @@
+{
+ "format": "emberquest-painted",
+ "width_px": 640,
+ "height_px": 384,
+ "tile_px": 32,
+ "background": "res://assets/painted/food-shop.png",
+ "source": "emberquest-village.zip food-shop.png 1600x960 scaled /2.5 to 640x384; border walls with south door gap, counter/furniture collision aligned to painting fractions; keeper behind counter (talk radius 90 reaches over the counter, as in M13 shop interaction).",
+ "collision_polygons": {
+  "wall-north": [
+   [
+    0,
+    0
+   ],
+   [
+    640,
+    0
+   ],
+   [
+    640,
+    32
+   ],
+   [
+    0,
+    32
+   ]
+  ],
+  "wall-west": [
+   [
+    0,
+    0
+   ],
+   [
+    32,
+    0
+   ],
+   [
+    32,
+    384
+   ],
+   [
+    0,
+    384
+   ]
+  ],
+  "wall-east": [
+   [
+    608,
+    0
+   ],
+   [
+    640,
+    0
+   ],
+   [
+    640,
+    384
+   ],
+   [
+    608,
+    384
+   ]
+  ],
+  "wall-south-west": [
+   [
+    0,
+    352
+   ],
+   [
+    296,
+    352
+   ],
+   [
+    296,
+    384
+   ],
+   [
+    0,
+    384
+   ]
+  ],
+  "wall-south-east": [
+   [
+    344,
+    352
+   ],
+   [
+    640,
+    352
+   ],
+   [
+    640,
+    384
+   ],
+   [
+    344,
+    384
+   ]
+  ],
+  "counter": [
+   [
+    141,
+    146
+   ],
+   [
+    512,
+    146
+   ],
+   [
+    512,
+    192
+   ],
+   [
+    141,
+    192
+   ]
+  ],
+  "shelves-back": [
+   [
+    40,
+    32
+   ],
+   [
+    600,
+    32
+   ],
+   [
+    600,
+    92
+   ],
+   [
+    40,
+    92
+   ]
+  ]
+ },
+ "movement_polygons": {},
+ "debug_polygons": {},
+ "tree_trunk_circles": [],
+ "objects": [
+  {
+   "name": "from-village",
+   "type": "spawn",
+   "x": 320,
+   "y": 336,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "from-village"
+   }
+  },
+  {
+   "name": "to-village",
+   "type": "door",
+   "x": 320,
+   "y": 368,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "village",
+    "to_spawn": "stall-front"
+   }
+  },
+  {
+   "name": "food-keeper",
+   "type": "npc",
+   "x": 320,
+   "y": 123,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "id": "food-keeper",
+    "name": "Food Keeper",
+    "dialogue": "food-keeper",
+    "shop": "food-shop",
+    "radius": "90",
+    "sheet": "res://assets/sprites/cast/keeper-food.png"
+   }
+  }
+ ]
+}

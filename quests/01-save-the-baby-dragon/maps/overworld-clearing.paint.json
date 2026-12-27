@@ -468,6 +468,30 @@
    "w": 0,
    "h": 0,
    "props": {}
+  },
+  {
+   "name": "from-village",
+   "type": "spawn",
+   "x": 728,
+   "y": 315,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "from-village"
+   }
+  },
+  {
+   "name": "to-village",
+   "type": "door",
+   "x": 756,
+   "y": 315,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "village",
+    "to_spawn": "from-clearing",
+    "hidden": "1"
+   }
   }
  ]
 }

@@ -1,0 +1,198 @@
+{
+ "format": "emberquest-painted",
+ "width_px": 640,
+ "height_px": 384,
+ "tile_px": 32,
+ "background": "res://assets/painted/weapon-shop.png",
+ "source": "emberquest-village.zip weapon-shop.png 1600x960 scaled /2.5 to 640x384; border walls with south door gap; counter collision = measured counter footprint bbox (painting x416-1168,y261-436 /2.5, L arms inside it); desk/armor-suit rects; keeper behind counter at painting (750,240)/2.5 = (300,96), talk radius 150.",
+ "collision_polygons": {
+  "wall-north": [
+   [
+    0,
+    0
+   ],
+   [
+    640,
+    0
+   ],
+   [
+    640,
+    32
+   ],
+   [
+    0,
+    32
+   ]
+  ],
+  "wall-west": [
+   [
+    0,
+    0
+   ],
+   [
+    32,
+    0
+   ],
+   [
+    32,
+    384
+   ],
+   [
+    0,
+    384
+   ]
+  ],
+  "wall-east": [
+   [
+    608,
+    0
+   ],
+   [
+    640,
+    0
+   ],
+   [
+    640,
+    384
+   ],
+   [
+    608,
+    384
+   ]
+  ],
+  "wall-south-west": [
+   [
+    0,
+    352
+   ],
+   [
+    296,
+    352
+   ],
+   [
+    296,
+    384
+   ],
+   [
+    0,
+    384
+   ]
+  ],
+  "wall-south-east": [
+   [
+    344,
+    352
+   ],
+   [
+    640,
+    352
+   ],
+   [
+    640,
+    384
+   ],
+   [
+    344,
+    384
+   ]
+  ],
+  "desk": [
+   [
+    60,
+    140
+   ],
+   [
+    120,
+    140
+   ],
+   [
+    120,
+    185
+   ],
+   [
+    60,
+    185
+   ]
+  ],
+  "armor-suit": [
+   [
+    520,
+    60
+   ],
+   [
+    580,
+    60
+   ],
+   [
+    580,
+    130
+   ],
+   [
+    520,
+    130
+   ]
+  ],
+  "counter": [
+   [
+    166,
+    104
+   ],
+   [
+    467,
+    104
+   ],
+   [
+    467,
+    174
+   ],
+   [
+    166,
+    174
+   ]
+  ]
+ },
+ "movement_polygons": {},
+ "debug_polygons": {},
+ "tree_trunk_circles": [],
+ "objects": [
+  {
+   "name": "from-village",
+   "type": "spawn",
+   "x": 320,
+   "y": 336,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "from-village"
+   }
+  },
+  {
+   "name": "to-village",
+   "type": "door",
+   "x": 320,
+   "y": 368,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "village",
+    "to_spawn": "weapon-front"
+   }
+  },
+  {
+   "name": "weapon-keeper",
+   "type": "npc",
+   "x": 300,
+   "y": 96,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "id": "weapon-keeper",
+    "name": "Weapon Smith",
+    "dialogue": "weapon-keeper",
+    "shop": "weapon-shop",
+    "radius": "150",
+    "sheet": "res://assets/sprites/cast/keeper-weapon.png"
+   }
+  }
+ ]
+}

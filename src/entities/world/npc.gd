@@ -17,8 +17,7 @@ var _t := 0.0
 
 func _init() -> void:
 	_sprite = Sprite2D.new()
-	_frames = CastSheets.frames_for(TEX)
-	CastSheets.draw(_sprite, _frames, 0, 0, CAST_FEET, CAST_SCALE)
+	_sprite.centered = false
 	add_child(_sprite)
 	_label = Label.new()
 	_label.position = Vector2(-40, -48)
@@ -28,11 +27,13 @@ func _init() -> void:
 	_label.add_theme_color_override("font_color", Color("#e8dfc8"))
 	add_child(_label)
 
-func setup(p_id: String, p_name: String, p_dialogue: String) -> void:
+func setup(p_id: String, p_name: String, p_dialogue: String, p_sheet: String = TEX) -> void:
 	npc_id = p_id
 	npc_name = p_name
 	dialogue_id = p_dialogue
 	_label.text = p_name
+	_frames = CastSheets.frames_for(p_sheet)
+	CastSheets.draw(_sprite, _frames, 0, 0, CAST_FEET, CAST_SCALE)
 
 func _process(delta: float) -> void:
 	_t += delta

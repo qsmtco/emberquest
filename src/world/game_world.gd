@@ -402,11 +402,13 @@ func _build_props() -> void:
 		var o8: Dictionary = o_v
 		var npc := Npc.new()
 		var nid := str(o8.props.get("id", o8.name))
-		npc.setup(nid, str(o8.props.get("name", nid.capitalize())), str(o8.props.get("dialogue", "")))
+		npc.setup(nid, str(o8.props.get("name", nid.capitalize())), str(o8.props.get("dialogue", "")),
+			str(o8.props.get("sheet", "res://assets/sprites/cast/elder.png")))
 		_add_prop(npc, Vector2(o8.x, o8.y))
 		npcs[str(o8.name)] = {
 			"node": npc, "id": nid, "name": npc.npc_name, "dialogue": npc.dialogue_id,
 			"pos": Vector2(o8.x, o8.y),
+			"radius": float(str(o8.props.get("radius", "24"))),
 		}
 	for o_v in room.objects_of("door"):
 		var o9: Dictionary = o_v
@@ -415,14 +417,16 @@ func _build_props() -> void:
 			# the background, so a Door sprite would double-draw at the
 			# threshold (M11). The doors list entry is all logic needs.
 			doors.append({"name": str(o9.name), "to_map": str(o9.props.get("to_map", "")),
-				"to_spawn": str(o9.props.get("to_spawn", "start")), "pos": Vector2(o9.x, o9.y)})
+				"to_spawn": str(o9.props.get("to_spawn", "start")), "pos": Vector2(o9.x, o9.y),
+				"interact": str(o9.props.get("interact", "")) == "1"})
 			continue
 		var dr := Door.new()
 		dr.door_name = str(o9.name)
 		dr.to_map = str(o9.props.get("to_map", ""))
 		dr.to_spawn = str(o9.props.get("to_spawn", "start"))
 		_add_prop(dr, Vector2(o9.x, o9.y))
-		doors.append({"name": dr.door_name, "to_map": dr.to_map, "to_spawn": dr.to_spawn, "pos": Vector2(o9.x, o9.y)})
+		doors.append({"name": dr.door_name, "to_map": dr.to_map, "to_spawn": dr.to_spawn, "pos": Vector2(o9.x, o9.y),
+			"interact": str(o9.props.get("interact", "")) == "1"})
 	for o_v in room.objects_of("decor"):
 		var od: Dictionary = o_v
 		var sp := str(od.props.get("sprite", ""))
@@ -1181,6 +1185,8 @@ func _update_doors() -> bool:
 	var radius := Config.num("touch", "door_radius", 14.0)
 	for dv in doors:
 		var d: Dictionary = dv
+		if bool(d.get("interact", false)):
+			continue  # M12: interact doors (food stall) fire from _try_interact, not on touch
 		var dpos: Vector2 = d.pos
 		for pid in players:
 			var p: Player = players[pid]
@@ -1267,9 +1273,14 @@ func _handle_interacts() -> void:
 			break
 
 func _try_interact(p: Player, radius: float) -> bool:
+	for dv in doors:
+		var d: Dictionary = dv
+		if bool(d.get("interact", false)) and p.position.distance_to(d.pos as Vector2) <= radius:
+			_change_room(str(d.to_map), str(d.to_spawn))
+			return true
 	for nname in npcs:
 		var npc: Dictionary = npcs[nname]
-		if p.position.distance_to(npc.pos as Vector2) <= radius:
+		if p.position.distance_to(npc.pos as Vector2) <= float(npc.get("radius", radius)):
 			Events.npc_talked.emit(str(npc.id))
 			_start_dialogue(str(npc.dialogue))
 			return true
@@ -2078,8 +2089,12 @@ func _make_prompt(me: Player) -> String:
 			return "Press E — or select the Key (Q) and use it (F) — to unlock"
 		return "Locked gate — the party needs a key"
 	var ir := Config.num("touch", "interact_radius", 24.0)
+	for dv in doors:
+		var d: Dictionary = dv
+		if bool(d.get("interact", false)) and me.position.distance_to(d.pos as Vector2) <= ir:
+			return "Press E to enter"
 	for nname in npcs:
-		if me.position.distance_to(npcs[nname].pos as Vector2) <= ir:
+		if me.position.distance_to(npcs[nname].pos as Vector2) <= float(npcs[nname].get("radius", ir)):
 			return "Press E to talk to %s" % str(npcs[nname].name)
 	for cname in chests:
 		var ch: Chest = chests[cname]

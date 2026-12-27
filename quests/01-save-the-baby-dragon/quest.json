@@ -28,10 +28,19 @@
     { "id": "dungeon-bombwall", "kind": "painted", "file": "maps/dungeon-bombwall.paint.json" },
     { "id": "dungeon-pit", "kind": "painted", "file": "maps/dungeon-pit.paint.json" },
     { "id": "dungeon-dark", "kind": "painted", "file": "maps/dungeon-dark.paint.json" },
-    { "id": "dungeon-cage", "kind": "painted", "file": "maps/dungeon-cage.paint.json" }
+    { "id": "dungeon-cage", "kind": "painted", "file": "maps/dungeon-cage.paint.json" },
+    { "id": "village", "kind": "painted", "file": "maps/village.paint.json" },
+    { "id": "inn", "kind": "painted", "file": "maps/inn.paint.json" },
+    { "id": "weapon-shop", "kind": "painted", "file": "maps/weapon-shop.paint.json" },
+    { "id": "armory", "kind": "painted", "file": "maps/armory.paint.json" },
+    { "id": "food-shop", "kind": "painted", "file": "maps/food-shop.paint.json" }
   ],
   "dialogue": [
-    { "id": "elder-hint", "file": "dialogue/elder.json" }
+    { "id": "elder-hint", "file": "dialogue/elder.json" },
+    { "id": "innkeeper", "file": "dialogue/innkeeper.json" },
+    { "id": "weapon-keeper", "file": "dialogue/weapon-keeper.json" },
+    { "id": "blacksmith", "file": "dialogue/blacksmith.json" },
+    { "id": "food-keeper", "file": "dialogue/food-keeper.json" }
   ],
   "sprites": ["sprites/baby-dragon.png"],
   "script": "quest.gd"

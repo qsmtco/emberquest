@@ -179,7 +179,7 @@ func test_painted_room_in_gameworld_camera_scrolls() -> void:
 	assert_bool(world._tile_blocked(Vector2(390, 89))).is_false()
 	# gameplay objects survived the painted load by their legacy names
 	assert_bool(world.npcs.has("elder")).is_true()
-	assert_int(world.doors.size()).is_equal(1)
+	assert_int(world.doors.size()).is_equal(2)  # to-dungeon + to-village (M12)
 	assert_str(str((world.doors[0] as Dictionary).name)).is_equal("to-dungeon")
 	assert_int(world.slimes.size()).is_equal(4)
 	Net.leave_game()
