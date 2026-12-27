@@ -33,6 +33,20 @@ func _process(_delta: float) -> bool:
 		var w: Variant = core.world
 		if w != null and w.hud != null:
 			w.hud.show_victory("Save the Baby Dragon")
+	if _extra == "shop" and _frames == 20:
+		var core2: Node = root.get_node("Core")
+		var w2: Variant = core2.world
+		if w2 != null:
+			var players_d: Dictionary = w2.get("players")
+			if not players_d.is_empty():
+				var me: Variant = players_d.values()[0]
+				me.position = Vector2(300, 200)  # in front of the weapon counter
+				var keeper: Dictionary = w2.call("_near_any_keeper", me.position)
+				w2.set("points", 42)
+				w2.set("_shop_id", str(keeper.get("shop", "weapon-shop")))
+				w2.set("_shop_keeper", keeper)
+				w2.set("_shop_sel", 0)
+				w2.set("_shop_open", true)
 	_frames -= 1
 	if _frames > 0:
 		return false

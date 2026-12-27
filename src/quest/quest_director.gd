@@ -190,7 +190,7 @@ func _finish() -> void:
 	if pts > 0 and world != null:
 		world.award_quest_points(pts)
 	if world != null:
-		world.quest_toast("Quest complete: %s  (+%d PTS)" % [str(manifest.get("title", quest_id)), pts])
+		world.quest_toast("Quest complete: %s  (+%d embers)" % [str(manifest.get("title", quest_id)), pts])
 	state_changed.emit()
 
 func set_flag(qid: String, name: String) -> void:

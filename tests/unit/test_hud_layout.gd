@@ -112,8 +112,8 @@ func test_top_bar_shows_prompt_points_and_revive_cost() -> void:
 	hud.refresh({"1": {"name": "Hostie", "slot": 0}}, {}, 1, 45, 50, 1)
 	hud.set_prompt("Press E to talk to Elder")
 	await get_tree().process_frame
-	assert_str(hud._points.text).is_equal("45")
-	assert_str(hud._revive_lbl.text).is_equal("revive 50")
+	assert_str(hud._points.text).is_equal("45 embers")
+	assert_str(hud._revive_lbl.text).is_equal("revive 50 embers")
 	assert_str(hud._prompt.text).is_equal("Press E to talk to Elder")
 	assert_int(hud._cards.get_child_count()).is_equal(1)
 	sh.free()

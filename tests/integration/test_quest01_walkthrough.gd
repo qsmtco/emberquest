@@ -185,6 +185,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	assert_int(world._proj_nodes.size()).is_greater(0)
 	await _wait_physics(60)
 	assert_bool((world.crystals["d2-crystal"] as LatchSwitch).active).is_true()
+	assert_int(world.ammo_arrows).is_equal(9)  # M13: one arrow spent
 	assert_bool((world.gates["d2-gate"] as Gate).open).is_true()
 	assert_bool(q.obj_done[1]).is_true()          # bow-room
 	await _enter_door("to-03", "dungeon-bombwall.paint.json")
@@ -201,6 +202,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	_intent(bomber, {"u": true})
 	await _wait_physics(115)                      # fuse 1.5 s (90 ticks) + margin
 	assert_bool(wall.destroyed).is_true()
+	assert_int(world.ammo_bombs).is_equal(3)  # M13: one bomb spent
 	assert_bool(q.obj_done[2]).is_true()          # bomb-wall
 	await _enter_door("to-04", "dungeon-pit.paint.json")
 
@@ -226,6 +228,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	_intent(bowman2, {"u": true})
 	await _wait_physics(40)
 	assert_bool((world.crystals["d4-crystal"] as LatchSwitch).active).is_true()
+	assert_int(world.ammo_arrows).is_equal(8)
 	assert_bool((world.gates["d4-gate"] as Gate).open).is_true()
 	await _enter_door("to-05", "dungeon-dark.paint.json")
 
@@ -244,6 +247,7 @@ func _run_walkthrough(party_size: int, port: int) -> void:
 	_intent(bowman3, {"u": true})
 	await _wait_physics(45)
 	assert_bool((world.crystals["d5-crystal"] as LatchSwitch).active).is_true()
+	assert_int(world.ammo_arrows).is_equal(7)
 	assert_bool((world.gates["d5-gate"] as Gate).open).is_true()
 	await _enter_door("to-06", "dungeon-cage.paint.json")
 

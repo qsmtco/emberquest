@@ -48,6 +48,38 @@ var pickups: Dictionary = {}       # host: uid -> Pickup; client: replicas
 
 # party wallet (host authoritative; clients mirror from snapshots)
 var points: int = 0
+# M13: party-shared finite ammo + upgrade tiers (host-authoritative,
+# synced in snapshots; durability wear arrives in M14).
+var ammo_arrows: int = 10
+var ammo_bombs: int = 4
+var sword_tier: int = 1
+var armor_tier: int = 0
+var shield_tier: int = 0
+var _inn_save: Dictionary = {}
+
+const SHOP_DEFS := {
+	"weapon-shop": [
+		{"id": "arrows", "name": "Arrows x5", "price": 5},
+		{"id": "bombs", "name": "Bombs x2", "price": 8},
+		{"id": "sword2", "name": "Iron Sword (tier 2)", "price": 40},
+		{"id": "sword3", "name": "Steel Sword (tier 3)", "price": 100},
+	],
+	"food-shop": [
+		{"id": "bread", "name": "Bread (+1 HP)", "price": 3},
+		{"id": "stew", "name": "Stew (+3 HP)", "price": 8},
+		{"id": "feast", "name": "Feast (party +2 HP)", "price": 20},
+	],
+	"inn": [
+		{"id": "rest", "name": "Rest (full heal + save)", "price": 10},
+	],
+	"armory": [
+		{"id": "leather", "name": "Leather Armor", "price": 25},
+		{"id": "chain", "name": "Chain Armor", "price": 60},
+		{"id": "shield", "name": "Shield", "price": 40},
+	],
+}
+const ARROW_PACK_PRICE := 5
+const BOMB_PACK_PRICE := 8
 var revives_done: int = 0
 var keys: int = 0
 
@@ -124,6 +156,13 @@ var _menu_partner := 0
 var _menu_give := 0
 var _menu_get := 0
 var _menu_lines: Array[String] = []
+
+# local shop menu (M13; host-local or client, buys validated by host)
+var _shop_open := false
+var _shop_id := ""
+var _shop_sel := 0
+var _shop_keeper: Dictionary = {}
+var _shop_lines: Array[String] = []
 
 func _ready() -> void:
 	name = "GameWorld"
@@ -409,6 +448,7 @@ func _build_props() -> void:
 			"node": npc, "id": nid, "name": npc.npc_name, "dialogue": npc.dialogue_id,
 			"pos": Vector2(o8.x, o8.y),
 			"radius": float(str(o8.props.get("radius", "24"))),
+			"shop": str(o8.props.get("shop", "")),
 		}
 	for o_v in room.objects_of("door"):
 		var o9: Dictionary = o_v
@@ -585,6 +625,7 @@ func _map_id_of(path: String) -> String:
 
 func _refresh_hud() -> void:
 	if hud != null:
+		hud.set_ammo(ammo_arrows, ammo_bombs)
 		hud.refresh(Net.roster, players, Net.local_peer_id, points, Balance.revive_cost(revives_done), keys)
 		if not client_mode:
 			hud.set_dialogue(dialogue_text())
@@ -600,6 +641,12 @@ func _near_shrine(pos: Vector2) -> bool:
 
 func _setup_host() -> void:
 	points = Balance.start_points()
+	ammo_arrows = 10
+	ammo_bombs = 4
+	sword_tier = 1
+	armor_tier = 0
+	shield_tier = 0
+	_inn_save = {}
 	_load_room(room_path)
 	_collect_enemy_spawns()
 	_spawn_room_enemies()
@@ -721,6 +768,10 @@ func _late_join_spawn() -> Vector2:
 		if anchor != null:
 			break
 	if anchor == null:
+		# M13: inn rest set a save point — prefer it over the room-centre fallback
+		if not _inn_save.is_empty() and str(_inn_save.get("room", "")) == room_path:
+			print("EMBER_LATE_JOIN inn save point ", _inn_save.get("pos"))
+			return _inn_save.get("pos") as Vector2
 		print("EMBER_LATE_JOIN no living anchor (players=", players.size(), ")")
 		return Vector2.INF
 	for o_v in [Vector2(14, 8), Vector2(-14, 8), Vector2(0, 16), Vector2(14, -8), Vector2(-14, -8)]:
@@ -857,6 +908,9 @@ func _on_intent(peer_id: int, intent: Dictionary) -> void:
 	var sw: Variant = intent.get("swap", null)
 	if typeof(sw) == TYPE_DICTIONARY:
 		_try_swap(peer_id, sw)
+	var sh: Variant = intent.get("shop", null)
+	if typeof(sh) == TYPE_DICTIONARY:
+		_host_shop_buy(peer_id, str((sh as Dictionary).get("shop", "")), str((sh as Dictionary).get("item", "")))
 
 ## Host: validate + apply a shrine tool swap requested by `requester`.
 func _try_swap(requester: int, d: Dictionary) -> void:
@@ -875,8 +929,98 @@ func _try_swap(requester: int, d: Dictionary) -> void:
 		b.fix_active_tool()
 		hud.toast("%s and %s swapped tools" % [a.display_name, b.display_name])
 
+## Host: validate + apply a shop purchase (intent {"shop": {shop, item}}).
+## All-or-nothing: proximity to that shop's keeper, item owned-tier rules,
+## and ember balance are checked before anything changes.
+func _host_shop_buy(peer_id: int, shop: String, item: String) -> void:
+	if client_mode:
+		return
+	var p: Player = players.get(peer_id)
+	if p == null or p.dead:
+		return
+	var defs: Variant = SHOP_DEFS.get(shop, null)
+	if typeof(defs) != TYPE_ARRAY:
+		return
+	var item_def: Dictionary = {}
+	for it_v in (defs as Array):
+		if str((it_v as Dictionary).get("id", "")) == item:
+			item_def = it_v
+			break
+	if item_def.is_empty():
+		return
+	var keeper := _near_shop_keeper(p.position, shop, 20.0)
+	if keeper.is_empty():
+		return
+	# tier ownership rules (sequential upgrades)
+	match item:
+		"sword2":
+			if sword_tier != 1:
+				return
+		"sword3":
+			if sword_tier != 2:
+				return
+		"leather":
+			if armor_tier >= 1:
+				return
+		"chain":
+			if armor_tier >= 2:
+				return
+		"shield":
+			if shield_tier >= 1:
+				return
+	var price := int(item_def.get("price", 0))
+	if points < price:
+		hud.toast("Not enough embers for %s" % str(item_def.get("name", item)))
+		return
+	points -= price
+	match item:
+		"arrows":
+			ammo_arrows += 5
+		"bombs":
+			ammo_bombs += 2
+		"sword2":
+			sword_tier = 2
+		"sword3":
+			sword_tier = 3
+		"bread":
+			p.hp = mini(p.max_hp, p.hp + 1)
+		"stew":
+			p.hp = mini(p.max_hp, p.hp + 3)
+		"feast":
+			for pid2 in players:
+				var p2: Player = players[pid2]
+				if not p2.dead:
+					p2.hp = mini(p2.max_hp, p2.hp + 2)
+		"rest":
+			for pid2 in players:
+				var p2: Player = players[pid2]
+				if not p2.dead:
+					p2.hp = p2.max_hp
+			_inn_save = {"room": "village", "pos": Vector2(192, 182)}
+		"leather":
+			armor_tier = 1
+		"chain":
+			armor_tier = 2
+		"shield":
+			shield_tier = 1
+	_play_sfx("pickup")
+	hud.toast("Bought %s (-%d embers)" % [str(item_def.get("name", item)), price])
+	if item == "rest":
+		hud.toast("Rested — the inn is your save point now")
+
+
+## The keeper NPC entry for `shop` within their talk radius (+ slack) of pos.
+func _near_shop_keeper(pos: Vector2, shop: String, slack: float) -> Dictionary:
+	for nname in npcs:
+		var npc: Dictionary = npcs[nname]
+		if str(npc.get("shop", "")) == shop:
+			if pos.distance_to(npc.pos as Vector2) <= float(npc.get("radius", 24.0)) + slack:
+				return npc
+	return {}
+
+
 func _on_player_died(p: Player) -> void:
-	hud.toast("%s is down — hold E near their ghost (%d PTS)" % [p.display_name, Balance.revive_cost(revives_done)])
+	hud.toast("%s is down — hold E near their ghost (%d embers)" % [p.display_name, Balance.revive_cost(revives_done)])
 
 func _on_player_pinged(_p: Player) -> void:
 	_play_sfx("ping")
@@ -887,7 +1031,7 @@ func _on_player_swung(p: Player, _facing: int) -> void:
 		if s.dead or not s.is_simulated:
 			continue
 		if p.swing_hits(s.position):
-			_damage_enemy(s, 1)
+			_damage_enemy(s, sword_tier)
 	for bname in bushes:
 		var b: Bush = bushes[bname]
 		if b.is_cut:
@@ -911,7 +1055,7 @@ func _damage_enemy(s: Slime, dmg: int) -> void:
 		var gain := Balance.earn(s.points_kind())
 		if gain > 0:
 			points += gain
-			hud.toast("%s defeated  +%d PTS" % [_enemy_label(s.kind), gain])
+			hud.toast("%s defeated  +%d embers" % [_enemy_label(s.kind), gain])
 		Events.enemy_defeated.emit(s.kind, "")
 	else:
 		_play_sfx("hit")
@@ -921,6 +1065,7 @@ func _spawn_pickup(kind: String, pos: Vector2) -> Pickup:
 	pk.uid = _uid_next
 	_uid_next += 1
 	pk.kind = kind
+	pk.set_kind(kind)
 	pk.position = pos
 	entities.add_child(pk)
 	pickups[pk.uid] = pk
@@ -944,17 +1089,46 @@ func _use_tool(p: Player) -> void:
 	var dirv := Player.facing_to_vec(p.facing)
 	match p.active_tool:
 		"bow":
-			_spawn_projectile("arrow", p.position + dirv * 10.0, dirv, p.peer_id)
+			if _consume_ammo("arrow"):
+				_spawn_projectile("arrow", p.position + dirv * 10.0, dirv, p.peer_id)
 		"boomerang":
 			_spawn_projectile("boomerang", p.position + dirv * 10.0, dirv, p.peer_id)
 		"bombs":
-			_spawn_projectile("bomb", p.position + dirv * 12.0, Vector2.ZERO, p.peer_id)
+			if _consume_ammo("bomb"):
+				_spawn_projectile("bomb", p.position + dirv * 12.0, Vector2.ZERO, p.peer_id)
 		"hookshot":
 			_fire_hookshot(p)
 		"lantern":
 			hud.toast("The lantern is lit")
 		"hammer":
 			hud.toast("The hammer is too heavy for now")
+
+## M13 finite ammo: spend one shared arrow/bomb. At zero, an emergency
+## cache refills one pack when the party cannot afford the shop pack
+## (anti-softlock at bow/bomb gates); otherwise the shot is refused.
+func _consume_ammo(kind: String) -> bool:
+	if kind == "arrow":
+		if ammo_arrows > 0:
+			ammo_arrows -= 1
+			return true
+		if points < ARROW_PACK_PRICE:
+			ammo_arrows += 5
+			hud.toast("No arrows! The elder's emergency cache: +5 arrows")
+			ammo_arrows -= 1
+			return true
+		hud.toast("No arrows — buy a pack at the weapon shop")
+		return false
+	if ammo_bombs > 0:
+		ammo_bombs -= 1
+		return true
+	if points < BOMB_PACK_PRICE:
+		ammo_bombs += 2
+		hud.toast("No bombs! The elder's emergency cache: +2 bombs")
+		ammo_bombs -= 1
+		return true
+	hud.toast("No bombs — buy a pack at the weapon shop")
+	return false
+
 
 ## F pressed with the key selected: unlock the locked gate you are standing at.
 func _use_key(p: Player) -> void:
@@ -1281,6 +1455,8 @@ func _try_interact(p: Player, radius: float) -> bool:
 	for nname in npcs:
 		var npc: Dictionary = npcs[nname]
 		if p.position.distance_to(npc.pos as Vector2) <= float(npc.get("radius", radius)):
+			if str(npc.get("shop", "")) != "":
+				return true  # M13: keeper E is handled by the local shop menu
 			Events.npc_talked.emit(str(npc.id))
 			_start_dialogue(str(npc.dialogue))
 			return true
@@ -1329,10 +1505,18 @@ func _update_pickups() -> void:
 			continue
 		for pid in players:
 			var p: Player = players[pid]
-			if p.dead or p.hp >= p.max_hp:
+			if p.dead:
+				continue
+			if pk.kind == "heart" and p.hp >= p.max_hp:
 				continue
 			if p.position.distance_to(pk.position) <= PICKUP_RADIUS:
-				p.hp = mini(p.max_hp, p.hp + heal)
+				match pk.kind:
+					"arrow":
+						ammo_arrows += 1
+					"bomb":
+						ammo_bombs += 1
+					_:
+						p.hp = mini(p.max_hp, p.hp + heal)
 				_play_sfx("pickup")
 				pickups.erase(uid)
 				pk.queue_free()
@@ -1366,7 +1550,7 @@ func _update_revives(delta: float, alive: Array) -> void:
 			revives_done += 1
 			g.revive()
 			_play_sfx("revive")
-			hud.toast("%s revived!  -%d PTS" % [g.display_name, cost])
+			hud.toast("%s revived!  -%d embers" % [g.display_name, cost])
 
 func _maybe_sandbox_respawn(delta: float) -> void:
 	if room_path != Core.DEV_ROOM:
@@ -1389,7 +1573,7 @@ func _host_local_input() -> void:
 	var p: Player = players.get(1)
 	if p == null:
 		return
-	if _menu_open or Core.input_blocked():
+	if _menu_open or _shop_open or Core.input_blocked():
 		p.intent_move = Vector2.ZERO
 		p.intent_interact = false
 		p.intent_interact_edge = false
@@ -1446,6 +1630,7 @@ func _host_snapshot() -> Dictionary:
 		"lt": lt, "ch": chm, "cw": cwm, "bu": bum, "cg": cgm,
 		"ky": keys, "pj": pj, "dlg": dialogue_text(),
 		"pts": points, "rv": revives_done,
+		"am": [ammo_arrows, ammo_bombs], "tr": [sword_tier, armor_tier, shield_tier],
 		"q": director.snapshot_state() if director != null else [],
 	}
 
@@ -1492,6 +1677,13 @@ func _host_tick(delta: float) -> void:
 			slimes.erase(s)
 			slimes_by_id.erase(s.eid)
 			var dr := s.drop()
+			if dr == "heart":
+				# M13: enemies occasionally drop BONUS ammo alongside the heart
+				var roll := randf()
+				if roll < 0.18:
+					_spawn_pickup("arrow", s.position)
+				elif roll < 0.26:
+					_spawn_pickup("bomb", s.position)
 			if dr != "":
 				_spawn_pickup(dr, s.position)
 			s.queue_free()
@@ -1613,6 +1805,15 @@ func _on_snapshot(snap: Dictionary) -> void:
 	points = int(snap.get("pts", points))
 	revives_done = int(snap.get("rv", revives_done))
 	keys = int(snap.get("ky", keys))
+	var am_v: Variant = snap.get("am", null)
+	if typeof(am_v) == TYPE_ARRAY and (am_v as Array).size() == 2:
+		ammo_arrows = int((am_v as Array)[0])
+		ammo_bombs = int((am_v as Array)[1])
+	var tr_v: Variant = snap.get("tr", null)
+	if typeof(tr_v) == TYPE_ARRAY and (tr_v as Array).size() == 3:
+		sword_tier = int((tr_v as Array)[0])
+		armor_tier = int((tr_v as Array)[1])
+		shield_tier = int((tr_v as Array)[2])
 	var q_v: Variant = snap.get("q", [])
 	_client_quest_state = q_v if typeof(q_v) == TYPE_ARRAY else []
 	_refresh_quest_tracker()
@@ -1702,6 +1903,7 @@ func _apply_pickups(pk_list: Variant) -> void:
 			pk = Pickup.new()
 			pk.uid = uid
 			pk.kind = str(pkd.get("k", "heart"))
+			pk.set_kind(pk.kind)
 			pk.position = Vector2(float(pkd.get("x", 0.0)), float(pkd.get("y", 0.0)))
 			entities.add_child(pk)
 			pickups[uid] = pk
@@ -1915,7 +2117,7 @@ func _client_audio(snap: Dictionary, q_state: Array) -> void:
 		_prev_q_comp = comp
 
 func _client_input() -> void:
-	if _menu_open or Core.input_blocked():
+	if _menu_open or _shop_open or Core.input_blocked():
 		if _last_client_mv.length() > 0.01 or _last_client_i:
 			Net.send_intent({"m": [0.0, 0.0], "a": false, "i": false})
 			_last_client_mv = Vector2.ZERO
@@ -1974,13 +2176,27 @@ func _local_menu_and_prompt() -> void:
 	var me := _local_player()
 	if me == null or hud == null:
 		_menu_open = false
+		_shop_open = false
 		hud.set_shrine_menu(false, [])
 		hud.set_prompt("")
 		hud.set_tool("")
 		return
 	if Core.input_blocked():
 		return
-	if not _menu_open and not me.dead and Input.is_action_just_pressed("interact") and _near_shrine(me.position):
+	if not _shop_open and not _menu_open and not me.dead and Input.is_action_just_pressed("interact"):
+		var keeper := _near_any_keeper(me.position)
+		if not keeper.is_empty():
+			_shop_open = true
+			_shop_id = str(keeper.get("shop", ""))
+			_shop_keeper = keeper
+			_shop_sel = 0
+	if _shop_open:
+		var kpos: Vector2 = _shop_keeper.get("pos", Vector2.INF)
+		if me.dead or me.position.distance_to(kpos) > float(_shop_keeper.get("radius", 24.0)) + 60.0:
+			_shop_open = false
+		else:
+			_shop_menu_input(me)
+	if not _menu_open and not _shop_open and not me.dead and Input.is_action_just_pressed("interact") and _near_shrine(me.position):
 		_menu_open = true
 		_menu_row = 0
 		_menu_partner = 0
@@ -1991,8 +2207,12 @@ func _local_menu_and_prompt() -> void:
 			_menu_open = false
 		else:
 			_menu_input(me)
-	_rebuild_menu_lines(me)
-	hud.set_shrine_menu(_menu_open, _menu_lines)
+	if _shop_open:
+		_rebuild_shop_lines(me)
+		hud.set_shrine_menu(true, _shop_lines)
+	else:
+		_rebuild_menu_lines(me)
+		hud.set_shrine_menu(_menu_open, _menu_lines)
 	hud.set_prompt(_make_prompt(me))
 	if me.dead:
 		hud.set_tool("")
@@ -2044,6 +2264,73 @@ func _menu_input(me: Player) -> void:
 			else:
 				_try_swap(me.peer_id, {"to": partner.peer_id, "give": give, "get": get})
 
+## Any keeper NPC (shop != "") within their talk radius of pos, else {}.
+func _near_any_keeper(pos: Vector2) -> Dictionary:
+	for nname in npcs:
+		var npc: Dictionary = npcs[nname]
+		if str(npc.get("shop", "")) != "" and pos.distance_to(npc.pos as Vector2) <= float(npc.get("radius", 24.0)):
+			return npc
+	return {}
+
+
+func _shop_item_owned(item: String) -> bool:
+	match item:
+		"sword2": return sword_tier >= 2
+		"sword3": return sword_tier >= 3
+		"leather": return armor_tier >= 1
+		"chain": return armor_tier >= 2
+		"shield": return shield_tier >= 1
+	return false
+
+
+func _shop_menu_input(me: Player) -> void:
+	var defs: Array = SHOP_DEFS.get(_shop_id, [])
+	if Input.is_action_just_pressed("pause"):
+		_shop_open = false
+		return
+	if defs.is_empty():
+		_shop_open = false
+		return
+	if Input.is_action_just_pressed("move_up"):
+		_shop_sel = wrapi(_shop_sel - 1, 0, defs.size())
+	if Input.is_action_just_pressed("move_down"):
+		_shop_sel = wrapi(_shop_sel + 1, 0, defs.size())
+	_shop_sel = clampi(_shop_sel, 0, defs.size() - 1)
+	if Input.is_action_just_pressed("attack"):
+		var item := str((defs[_shop_sel] as Dictionary).get("id", ""))
+		if not _shop_item_owned(item):
+			if client_mode:
+				Net.send_intent({"m": [0.0, 0.0], "a": false, "i": false,
+					"shop": {"shop": _shop_id, "item": item}})
+			else:
+				_host_shop_buy(me.peer_id, _shop_id, item)
+
+
+func _rebuild_shop_lines(_me: Player) -> void:
+	_shop_lines.clear()
+	if not _shop_open:
+		return
+	var defs: Array = SHOP_DEFS.get(_shop_id, [])
+	_shop_lines.append("%s — embers: %d" % [str(_shop_keeper.get("name", "SHOP")), points])
+	if _shop_id == "weapon-shop":
+		_shop_lines[0] += " · stock %d arrows / %d bombs" % [ammo_arrows, ammo_bombs]
+	for i in defs.size():
+		var d: Dictionary = defs[i]
+		var item := str(d.get("id", ""))
+		var cur := ">" if i == _shop_sel else " "
+		if _shop_item_owned(item):
+			_shop_lines.append("%s %s — owned (%d)" % [cur, str(d.get("name", item)), int(d.get("price", 0))])
+		else:
+			_shop_lines.append("%s %s — %d embers" % [cur, str(d.get("name", item)), int(d.get("price", 0))])
+	var sel_price := 0
+	if not defs.is_empty() and _shop_sel < defs.size():
+		sel_price = int((defs[_shop_sel] as Dictionary).get("price", 0))
+	var rcost := Balance.revive_cost(revives_done)
+	if sel_price > 0 and points - sel_price < rcost:
+		_shop_lines.append("Warning: a revive costs %d embers" % rcost)
+	_shop_lines.append("W/S select · Attack buy · Esc leave")
+
+
 func _rebuild_menu_lines(me: Player) -> void:
 	_menu_lines.clear()
 	if not _menu_open:
@@ -2079,8 +2366,8 @@ func _make_prompt(me: Player) -> String:
 			continue
 		if g.position.distance_to(me.position) <= radius:
 			if points >= cost:
-				return "Hold E to revive %s — %d PTS (%d%%)" % [g.display_name, cost, roundi(g.revive_progress * 100.0)]
-			return "Need %d PTS to revive %s (party has %d)" % [cost, g.display_name, points]
+				return "Hold E to revive %s — %d embers (%d%%)" % [g.display_name, cost, roundi(g.revive_progress * 100.0)]
+			return "Need %d embers to revive %s (party has %d)" % [cost, g.display_name, points]
 	if _near_shrine(me.position):
 		return "Press E at the shrine to swap tools"
 	var kg := _nearest_key_gate(me.position, KEY_GATE_USE)
@@ -2095,6 +2382,8 @@ func _make_prompt(me: Player) -> String:
 			return "Press E to enter"
 	for nname in npcs:
 		if me.position.distance_to(npcs[nname].pos as Vector2) <= float(npcs[nname].get("radius", ir)):
+			if str(npcs[nname].get("shop", "")) != "":
+				return "Press E to shop with %s" % str(npcs[nname].name)
 			return "Press E to talk to %s" % str(npcs[nname].name)
 	for cname in chests:
 		var ch: Chest = chests[cname]

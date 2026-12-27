@@ -26,6 +26,8 @@ var _prompt_raw: String = ""
 var _place: String = ""
 var _kit_box: Control
 var _points: Label
+var _ammo_arrows: int = -1
+var _ammo_bombs: int = -1
 var _revive_lbl: Label
 var _cards: VBoxContainer
 var _slots: GridContainer
@@ -154,7 +156,7 @@ func _build_top_bar() -> void:
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.name = "Prompt"
 	_icon(top, _icons.get("gem", null) as Texture2D, 692, 6, 14, 14)
-	_points = _label(top, "0", 710, 10, 50, 12, 9, GOLD)
+	_points = _label(top, "0 embers", 708, 10, 74, 12, 9, GOLD)
 	_points.name = "Points"
 	_icon(top, _tex_hearts[1] if _tex_hearts.size() > 1 else null, 780, 8, 12, 12)
 	_revive_lbl = _label(top, "revive 0", 796, 10, 120, 12, 8, MUTED)
@@ -322,7 +324,7 @@ func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points
 	var me: Player = players.get(local_peer_id)
 	var me_tools := ",".join(me.tools) if me != null else ""
 	var me_active := me.active_tool if me != null else ""
-	var sig := "w%d:%d:k%d|%s|%s;" % [points, cost, keys, me_tools, me_active]
+	var sig := "w%d:%d:k%d:a%d:%d|%s|%s;" % [points, cost, keys, _ammo_arrows, _ammo_bombs, me_tools, me_active]
 	for pid in ids:
 		var info: Dictionary = roster[pid]
 		var p: Player = players.get(pid)
@@ -334,8 +336,8 @@ func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points
 	if sig == _sig:
 		return
 	_sig = sig
-	_points.text = str(points)
-	_revive_lbl.text = "revive %d" % cost
+	_points.text = "%d embers" % points
+	_revive_lbl.text = "revive %d embers" % cost
 	for c in _cards.get_children():
 		_cards.remove_child(c)
 		c.queue_free()
@@ -354,7 +356,16 @@ func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points
 			list.append("key")
 		for t_v in list:
 			var t := str(t_v)
-			_slots.add_child(_make_slot(_icons.get(t, null) as Texture2D, t == me.active_tool, keys if t == "key" else 0))
+			var cnt := keys if t == "key" else (_ammo_arrows if t == "bow" else (_ammo_bombs if t == "bombs" else 0))
+			_slots.add_child(_make_slot(_icons.get(t, null) as Texture2D, t == me.active_tool, cnt))
+
+## M13: shared ammo counts shown as kit-slot badges (bow/bombs).
+func set_ammo(a: int, b: int) -> void:
+	if a != _ammo_arrows or b != _ammo_bombs:
+		_ammo_arrows = a
+		_ammo_bombs = b
+		_sig = ""
+
 
 func set_quest(lines: Array) -> void:
 	var key := "\n".join(lines)
