@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 func test_pause_panel_has_resume_mute_leave_buttons() -> void:
 	var p := PausePanel.new()
-	p.size = Vector2(928, 484)
+	p.size = Vector2(1120, 624)
 	add_child(p)
 	await get_tree().process_frame
 	assert_object(p._resume).is_not_null()
@@ -15,7 +15,7 @@ func test_pause_panel_has_resume_mute_leave_buttons() -> void:
 
 func test_pause_panel_visibility_toggle() -> void:
 	var p := PausePanel.new()
-	p.size = Vector2(928, 484)
+	p.size = Vector2(1120, 624)
 	add_child(p)
 	await get_tree().process_frame
 	assert_bool(p.visible).is_false()
@@ -27,7 +27,7 @@ func test_pause_panel_visibility_toggle() -> void:
 
 func test_pause_panel_mute_button_toggles_label() -> void:
 	var p := PausePanel.new()
-	p.size = Vector2(928, 484)
+	p.size = Vector2(1120, 624)
 	add_child(p)
 	await get_tree().process_frame
 	p.show_panel(false)
@@ -40,7 +40,7 @@ func test_pause_panel_mute_button_toggles_label() -> void:
 
 func test_pause_panel_emits_signals_on_button_press() -> void:
 	var p := PausePanel.new()
-	p.size = Vector2(928, 484)
+	p.size = Vector2(1120, 624)
 	add_child(p)
 	await get_tree().process_frame
 	var got_resume := [false]
@@ -59,7 +59,7 @@ func test_pause_panel_emits_signals_on_button_press() -> void:
 
 func test_pause_panel_layout_keeps_buttons_centre() -> void:
 	var p := PausePanel.new()
-	p.size = Vector2(928, 484)
+	p.size = Vector2(1120, 624)
 	add_child(p)
 	await get_tree().process_frame
 	var cx := p.size.x * 0.5

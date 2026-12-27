@@ -1,25 +1,27 @@
 class_name GameShell
 extends Control
-## Root scene while a game runs (M7 revamp + M8 frame): the 640×360 game lives
-## in a SubViewport at (120, 28) and EVERYTHING else is a themed frame around
-## it — nothing is overlaid on the game view:
-##   top bar  (928×28)   logo · prompt · gems + revive cost      (Hud)
-##   left     (120×456)  PARTY cards + YOUR KIT slots            (Hud)
-##   right    (168×456)  QUEST scroll with checkbox checklist    (Hud)
-##   bottom   (640×96)   chat strip + toasts + modal panels      (ChatBox)
-##   overlay  (full)     pause menu (M8)                         (PausePanel)
-## Canvas 928×484, window 2× = 1856×968 (game area 1280×720).
+## Root scene while a game runs (M7 revamp + M8 frame + M8c resize):
+## the 832×500 game lives in a SubViewport at (120, 28) so a 640×384 room
+## fits entirely at camera zoom 1.3× (was 640×360 / zoom 1.3× lost 28%
+## of the room vertically — option A would have shrunk the hero, option
+## B underzoomed; C grows the window).
+##   top bar  (1120×28)  logo · prompt · gems + revive cost     (Hud)
+##   left     (120×596)  PARTY cards + YOUR KIT slots           (Hud)
+##   right    (168×596)  QUEST scroll with checkbox checklist   (Hud)
+##   bottom   (832×96)   chat strip + toasts + modal panels     (ChatBox)
+##   overlay  (full)     pause menu (M8)                        (PausePanel)
+## Canvas 1120×624, window 2× = 2240×1248 (game area 1664×1000).
 
-const CANVAS_W := 928.0
-const CANVAS_H := 484.0
+const CANVAS_W := 1120.0
+const CANVAS_H := 624.0
 const TOP_H := 28.0
 const GAME_X := 120.0
 const GAME_Y := 28.0
-const GAME_W := 640.0
-const GAME_H := 360.0
+const GAME_W := 832.0
+const GAME_H := 500.0
 const LEFT_W := 120.0
 const RIGHT_W := 168.0
-const RIGHT_X := 760.0
+const RIGHT_X := 952.0
 const CHAT_H := 96.0
 
 var game_container: SubViewportContainer

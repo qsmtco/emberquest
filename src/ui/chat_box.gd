@@ -8,7 +8,7 @@ extends Control
 ## Enter (or a click) opens the chat input, Enter sends, Esc cancels. While
 ## typing, Core.input_blocked() makes the game ignore gameplay keys.
 
-const WIDTH := 640.0
+const WIDTH := 832.0
 const CHAT_H := 96.0
 const MAX_CLOSED := 4
 const MAX_OPEN := 2

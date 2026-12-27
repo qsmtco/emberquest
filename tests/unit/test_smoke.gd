@@ -7,8 +7,7 @@ func test_project_settings() -> void:
 
 
 func test_viewport_and_stretch() -> void:
-	# M7 revamp: the 640×360 game sits inside a themed frame (top bar, side
-	# panels, chat below) — canvas 928×484, window 2× = 1856×968
+	# M8c resize: canvas 1120×624, window 2× = 2240×1248 (was 928×484 / 1856×968)
 	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_width"))).is_equal(int(GameShell.CANVAS_W))
 	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_height"))).is_equal(int(GameShell.CANVAS_H))
 	assert_int(int(ProjectSettings.get_setting("display/window/size/window_width_override"))).is_equal(2 * int(GameShell.CANVAS_W))

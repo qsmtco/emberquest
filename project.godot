@@ -21,10 +21,10 @@ Audio="*res://src/autoload/audio.gd"
 
 [display]
 
-window/size/viewport_width=928
-window/size/viewport_height=484
-window/size/window_width_override=1856
-window/size/window_height_override=968
+window/size/viewport_width=1120
+window/size/viewport_height=624
+window/size/window_width_override=2240
+window/size/window_height_override=1248
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/stretch/scale_mode="integer"
