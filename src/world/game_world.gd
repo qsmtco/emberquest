@@ -157,6 +157,7 @@ func _setup_world_nodes() -> void:
 # ── room loading ───────────────────────────────────────────────────────────
 
 func _load_room(path: String) -> void:
+	_clear_room()
 	room_path = path
 	var kind := _map_kind_of(path)
 	if kind == "":
@@ -324,6 +325,19 @@ func _build_props() -> void:
 		b.bush_name = str(o6.name)
 		_add_prop(b, Vector2(o6.x, o6.y))
 		bushes[b.bush_name] = b
+	# M8a: dungeon-only decor (torches, cobwebs, rune altars, moss patches).
+	# Each entry has a "kind" property pointing to a sprite in
+	# assets/sprites/dungeon_decor/ — ignored on overworld maps.
+	for o_v in room.objects_of("dungeon_decor"):
+		var od: Dictionary = o_v
+		var kind := str(od.props.get("kind", "torch"))
+		var path := "res://assets/sprites/dungeon_decor/%s.png" % kind
+		var tex_d: Texture2D = load(path) if ResourceLoader.exists(path) else null
+		if tex_d == null:
+			continue
+		var dd := Decor.new()
+		dd.setup(tex_d)
+		_add_prop(dd, Vector2(od.x, od.y))
 	for o_v in room.objects_of("cage"):
 		var o7: Dictionary = o_v
 		var cg := Cage.new()
