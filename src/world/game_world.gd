@@ -76,10 +76,37 @@ const SHOP_DEFS := {
 		{"id": "leather", "name": "Leather Armor", "price": 25},
 		{"id": "chain", "name": "Chain Armor", "price": 60},
 		{"id": "shield", "name": "Shield", "price": 40},
+		{"id": "oil", "name": "Lantern Oil (full refill)", "price": 5},
+		{"id": "repair", "name": "Repair All", "price": 0},
 	],
 }
 const ARROW_PACK_PRICE := 5
 const BOMB_PACK_PRICE := 8
+
+# M14: party-shared durability pools (snapshot field "du"). Wear: sword
+# per enemy hit landed, boomerang per throw, hookshot per use, armor/
+# shield per damage instance reaching them, lantern oil per 2s in the
+# dark. Repair cost per pool: ceil(missing/max * full_price * 0.5).
+const SWORD_MAX := [100, 200, 400]
+const SWORD_REPAIR_FULL := [25, 40, 100]
+const BOOMERANG_MAX := 30
+const BOOMERANG_REPAIR_FULL := 15
+const HOOKSHOT_MAX := 50
+const HOOKSHOT_REPAIR_FULL := 30
+const ARMOR_MAX := [0, 50, 100]
+const ARMOR_REPAIR_FULL := [0, 25, 60]
+const SHIELD_MAX := 40
+const SHIELD_REPAIR_FULL := 40
+const OIL_MAX := 100
+const OIL_PRICE := 5
+var sword_dur: int = 100
+var boomerang_dur: int = 30
+var hookshot_dur: int = 50
+var armor_dur: int = 0
+var shield_dur: int = 0
+var lantern_oil: int = 100
+var _oil_t: float = 0.0
+var _warned: Dictionary = {}
 var revives_done: int = 0
 var keys: int = 0
 
@@ -522,6 +549,11 @@ func _build_props() -> void:
 		bridges[br.bridge_name] = br
 	for o_v in room.objects_of("darkness"):
 		_room_dark = true
+		# M14 anti-softlock: entering the dark with no oil and no way to
+		# pay for a refill grants a starter amount (host only).
+		if not client_mode and lantern_oil == 0 and points < OIL_PRICE:
+			lantern_oil = 20
+			hud.toast("The elder left oil by the door: +20 lantern oil")
 
 func _quest_sprite(needle: String) -> Texture2D:
 	for qid in Quests.manifests:
@@ -542,7 +574,7 @@ func _apply_lighting() -> void:
 	_darkness_node.color = Color(0.13, 0.15, 0.27) if _room_dark else Color(1, 1, 1)
 	for pid in players:
 		var p: Player = players[pid]
-		p.set_lantern_light(_room_dark and ("lantern" in p.tools))
+		p.set_lantern_light(_room_dark and lantern_oil > 0 and ("lantern" in p.tools))
 
 ## Host: cached wall-collision grid for projectile rays / line checks.
 func _scan_blocked() -> void:
@@ -626,6 +658,7 @@ func _map_id_of(path: String) -> String:
 func _refresh_hud() -> void:
 	if hud != null:
 		hud.set_ammo(ammo_arrows, ammo_bombs)
+		hud.set_durability(boomerang_dur, hookshot_dur, lantern_oil)
 		hud.refresh(Net.roster, players, Net.local_peer_id, points, Balance.revive_cost(revives_done), keys)
 		if not client_mode:
 			hud.set_dialogue(dialogue_text())
@@ -646,6 +679,14 @@ func _setup_host() -> void:
 	sword_tier = 1
 	armor_tier = 0
 	shield_tier = 0
+	sword_dur = SWORD_MAX[0]
+	boomerang_dur = BOOMERANG_MAX
+	hookshot_dur = HOOKSHOT_MAX
+	armor_dur = 0
+	shield_dur = 0
+	lantern_oil = OIL_MAX
+	_oil_t = 0.0
+	_warned = {}
 	_inn_save = {}
 	_load_room(room_path)
 	_collect_enemy_spawns()
@@ -969,6 +1010,11 @@ func _host_shop_buy(peer_id: int, shop: String, item: String) -> void:
 			if shield_tier >= 1:
 				return
 	var price := int(item_def.get("price", 0))
+	if item == "repair":
+		price = _repair_cost()
+		if price == 0:
+			hud.toast("Nothing needs repairing")
+			return
 	if points < price:
 		hud.toast("Not enough embers for %s" % str(item_def.get("name", item)))
 		return
@@ -980,8 +1026,10 @@ func _host_shop_buy(peer_id: int, shop: String, item: String) -> void:
 			ammo_bombs += 2
 		"sword2":
 			sword_tier = 2
+			sword_dur = int(SWORD_MAX[1])
 		"sword3":
 			sword_tier = 3
+			sword_dur = int(SWORD_MAX[2])
 		"bread":
 			p.hp = mini(p.max_hp, p.hp + 1)
 		"stew":
@@ -999,10 +1047,24 @@ func _host_shop_buy(peer_id: int, shop: String, item: String) -> void:
 			_inn_save = {"room": "village", "pos": Vector2(192, 182)}
 		"leather":
 			armor_tier = 1
+			armor_dur = int(ARMOR_MAX[1])
 		"chain":
 			armor_tier = 2
+			armor_dur = int(ARMOR_MAX[2])
 		"shield":
 			shield_tier = 1
+			shield_dur = SHIELD_MAX
+		"oil":
+			lantern_oil = OIL_MAX
+			_apply_lighting()
+		"repair":
+			sword_dur = int(SWORD_MAX[sword_tier - 1])
+			boomerang_dur = BOOMERANG_MAX
+			hookshot_dur = HOOKSHOT_MAX
+			if armor_tier >= 1:
+				armor_dur = int(ARMOR_MAX[armor_tier])
+			if shield_tier >= 1:
+				shield_dur = SHIELD_MAX
 	_play_sfx("pickup")
 	hud.toast("Bought %s (-%d embers)" % [str(item_def.get("name", item)), price])
 	if item == "rest":
@@ -1022,6 +1084,31 @@ func _near_shop_keeper(pos: Vector2, shop: String, slack: float) -> Dictionary:
 func _on_player_died(p: Player) -> void:
 	hud.toast("%s is down — hold E near their ghost (%d embers)" % [p.display_name, Balance.revive_cost(revives_done)])
 
+## M14: one damage instance reaching a player — shield front-block,
+## then armor chance-block (halved below half durability), minus wear.
+func _apply_player_damage(p: Player, dmg: int, src_pos: Vector2) -> void:
+	if p.dead or dmg <= 0:
+		return
+	if shield_tier >= 1 and shield_dur > 0:
+		var to_src := src_pos - p.position
+		if to_src.length() > 0.01 and Player.facing_to_vec(p.facing).dot(to_src.normalized()) > 0.0:
+			shield_dur -= 1
+			_dur_warn("shield", shield_dur, 5)
+			_play_sfx("hit")
+			return
+	var final := dmg
+	if armor_tier >= 1 and armor_dur > 0:
+		var base_red := 0.25 if armor_tier == 1 else 0.5
+		var mx := int(ARMOR_MAX[armor_tier])
+		var red := base_red if armor_dur * 2 >= mx else base_red * 0.5
+		armor_dur -= 1
+		_dur_warn("armor", armor_dur, 10)
+		if randf() < red:
+			final = 0
+	if final > 0:
+		p.take_damage(final)
+
+
 func _on_player_pinged(_p: Player) -> void:
 	_play_sfx("ping")
 
@@ -1031,7 +1118,13 @@ func _on_player_swung(p: Player, _facing: int) -> void:
 		if s.dead or not s.is_simulated:
 			continue
 		if p.swing_hits(s.position):
-			_damage_enemy(s, sword_tier)
+			_damage_enemy(s, sword_tier if sword_dur > 0 else 1)
+			if sword_dur > 0:
+				sword_dur -= 1
+				if sword_dur == 0:
+					hud.toast("Your sword broke! It fights like a stick — repair it at the armory")
+				else:
+					_dur_warn("sword", sword_dur, 20)
 	for bname in bushes:
 		var b: Bush = bushes[bname]
 		if b.is_cut:
@@ -1092,12 +1185,14 @@ func _use_tool(p: Player) -> void:
 			if _consume_ammo("arrow"):
 				_spawn_projectile("arrow", p.position + dirv * 10.0, dirv, p.peer_id)
 		"boomerang":
-			_spawn_projectile("boomerang", p.position + dirv * 10.0, dirv, p.peer_id)
+			if _consume_tool_dur("boomerang"):
+				_spawn_projectile("boomerang", p.position + dirv * 10.0, dirv, p.peer_id)
 		"bombs":
 			if _consume_ammo("bomb"):
 				_spawn_projectile("bomb", p.position + dirv * 12.0, Vector2.ZERO, p.peer_id)
 		"hookshot":
-			_fire_hookshot(p)
+			if _consume_tool_dur("hookshot"):
+				_fire_hookshot(p)
 		"lantern":
 			hud.toast("The lantern is lit")
 		"hammer":
@@ -1128,6 +1223,74 @@ func _consume_ammo(kind: String) -> bool:
 		return true
 	hud.toast("No bombs — buy a pack at the weapon shop")
 	return false
+
+
+## M14 tool durability: spend one boomerang throw / hookshot use. At
+## zero, an emergency repair grants 10 when the party cannot afford
+## that pool's full repair (anti-softlock); otherwise refused.
+func _consume_tool_dur(kind: String) -> bool:
+	if kind == "boomerang":
+		if boomerang_dur > 0:
+			boomerang_dur -= 1
+			_dur_warn("boomerang", boomerang_dur, 5)
+			return true
+		if points < _pool_repair_cost(0, BOOMERANG_MAX, BOOMERANG_REPAIR_FULL):
+			boomerang_dur += 10
+			hud.toast("Boomerang broken! The elder's emergency repair: 10 throws")
+			boomerang_dur -= 1
+			return true
+		hud.toast("Boomerang broken — repair it at the armory")
+		return false
+	if hookshot_dur > 0:
+		hookshot_dur -= 1
+		_dur_warn("hookshot", hookshot_dur, 5)
+		return true
+	if points < _pool_repair_cost(0, HOOKSHOT_MAX, HOOKSHOT_REPAIR_FULL):
+		hookshot_dur += 10
+		hud.toast("Hookshot broken! The elder's emergency repair: 10 uses")
+		hookshot_dur -= 1
+		return true
+	hud.toast("Hookshot broken — repair it at the armory")
+	return false
+
+
+func _pool_repair_cost(cur: int, mx: int, full: int) -> int:
+	if mx <= 0 or cur >= mx:
+		return 0
+	return maxi(1, int(ceil(float(mx - cur) / float(mx) * float(full) * 0.5)))
+
+
+func _repair_cost() -> int:
+	var c := _pool_repair_cost(sword_dur, int(SWORD_MAX[sword_tier - 1]), int(SWORD_REPAIR_FULL[sword_tier - 1]))
+	c += _pool_repair_cost(boomerang_dur, BOOMERANG_MAX, BOOMERANG_REPAIR_FULL)
+	c += _pool_repair_cost(hookshot_dur, HOOKSHOT_MAX, HOOKSHOT_REPAIR_FULL)
+	if armor_tier >= 1:
+		c += _pool_repair_cost(armor_dur, int(ARMOR_MAX[armor_tier]), int(ARMOR_REPAIR_FULL[armor_tier]))
+	if shield_tier >= 1:
+		c += _pool_repair_cost(shield_dur, SHIELD_MAX, SHIELD_REPAIR_FULL)
+	return c
+
+
+func _dur_warn(key: String, left: int, threshold: int) -> void:
+	if left > threshold:
+		_warned[key] = false
+		return
+	if left <= 0 or bool(_warned.get(key, false)):
+		return
+	_warned[key] = true
+	match key:
+		"boomerang":
+			hud.toast("Boomerang is cracking! (%d throws left) — repairs at the armory" % left)
+		"hookshot":
+			hud.toast("Hookshot is worn (%d uses left) — repairs at the armory" % left)
+		"sword":
+			hud.toast("Sword durability low (%d) — repair it at the armory" % left)
+		"armor":
+			hud.toast("Armor is worn thin (%d) — repair it at the armory" % left)
+		"shield":
+			hud.toast("Shield is splintering (%d) — repair it at the armory" % left)
+		"oil":
+			hud.toast("Lantern oil low (%d) — buy oil at the armory" % left)
 
 
 ## F pressed with the key selected: unlock the locked gate you are standing at.
@@ -1631,6 +1794,7 @@ func _host_snapshot() -> Dictionary:
 		"ky": keys, "pj": pj, "dlg": dialogue_text(),
 		"pts": points, "rv": revives_done,
 		"am": [ammo_arrows, ammo_bombs], "tr": [sword_tier, armor_tier, shield_tier],
+		"du": [sword_dur, boomerang_dur, hookshot_dur, armor_dur, shield_dur, lantern_oil],
 		"q": director.snapshot_state() if director != null else [],
 	}
 
@@ -1670,7 +1834,7 @@ func _host_tick(delta: float) -> void:
 			if p2.dead or p2.invuln > 0.0:
 				continue
 			if p2.position.distance_to(s.position) < CONTACT_DIST:
-				p2.take_damage(dmg)
+				_apply_player_damage(p2, dmg, s.position)
 	for s_v in slimes.duplicate():
 		var s: Slime = s_v
 		if s.dead:
@@ -1697,6 +1861,18 @@ func _host_tick(delta: float) -> void:
 	_update_pickups()
 	_update_revives(delta, alive)
 	_maybe_sandbox_respawn(delta)
+	# M14: lantern oil burns only in dark rooms (1 unit per 2 s)
+	if _room_dark:
+		_oil_t += delta
+		if _oil_t >= 2.0:
+			_oil_t -= 2.0
+			if lantern_oil > 0:
+				lantern_oil -= 1
+				if lantern_oil == 0:
+					hud.toast("Lantern oil empty — buy oil at the armory")
+					_apply_lighting()
+				else:
+					_dur_warn("oil", lantern_oil, 10)
 	_frame += 1
 	_snap_tick += 1
 	if Net.has_clients() and _snap_tick >= SNAPSHOT_EVERY:
@@ -1814,6 +1990,14 @@ func _on_snapshot(snap: Dictionary) -> void:
 		sword_tier = int((tr_v as Array)[0])
 		armor_tier = int((tr_v as Array)[1])
 		shield_tier = int((tr_v as Array)[2])
+	var du_v: Variant = snap.get("du", null)
+	if typeof(du_v) == TYPE_ARRAY and (du_v as Array).size() == 6:
+		sword_dur = int((du_v as Array)[0])
+		boomerang_dur = int((du_v as Array)[1])
+		hookshot_dur = int((du_v as Array)[2])
+		armor_dur = int((du_v as Array)[3])
+		shield_dur = int((du_v as Array)[4])
+		lantern_oil = int((du_v as Array)[5])
 	var q_v: Variant = snap.get("q", [])
 	_client_quest_state = q_v if typeof(q_v) == TYPE_ARRAY else []
 	_refresh_quest_tracker()
@@ -2318,17 +2502,20 @@ func _rebuild_shop_lines(_me: Player) -> void:
 		var d: Dictionary = defs[i]
 		var item := str(d.get("id", ""))
 		var cur := ">" if i == _shop_sel else " "
+		var disp_price := _repair_cost() if item == "repair" else int(d.get("price", 0))
 		if _shop_item_owned(item):
-			_shop_lines.append("%s %s — owned (%d)" % [cur, str(d.get("name", item)), int(d.get("price", 0))])
+			_shop_lines.append("%s %s — owned (%d)" % [cur, str(d.get("name", item)), disp_price])
 		else:
-			_shop_lines.append("%s %s — %d embers" % [cur, str(d.get("name", item)), int(d.get("price", 0))])
+			_shop_lines.append("%s %s — %d embers" % [cur, str(d.get("name", item)), disp_price])
 	var sel_price := 0
 	if not defs.is_empty() and _shop_sel < defs.size():
-		sel_price = int((defs[_shop_sel] as Dictionary).get("price", 0))
+		var sel_d: Dictionary = defs[_shop_sel]
+		sel_price = _repair_cost() if str(sel_d.get("id", "")) == "repair" else int(sel_d.get("price", 0))
 	var rcost := Balance.revive_cost(revives_done)
 	if sel_price > 0 and points - sel_price < rcost:
 		_shop_lines.append("Warning: a revive costs %d embers" % rcost)
-	_shop_lines.append("W/S select · Attack buy · Esc leave")
+	if _shop_lines.size() < 7:
+		_shop_lines.append("W/S select · Attack buy · Esc leave")
 
 
 func _rebuild_menu_lines(me: Player) -> void:

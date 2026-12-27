@@ -28,6 +28,9 @@ var _kit_box: Control
 var _points: Label
 var _ammo_arrows: int = -1
 var _ammo_bombs: int = -1
+var _dur_boomerang: int = -1
+var _dur_hookshot: int = -1
+var _dur_oil: int = -1
 var _revive_lbl: Label
 var _cards: VBoxContainer
 var _slots: GridContainer
@@ -324,7 +327,7 @@ func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points
 	var me: Player = players.get(local_peer_id)
 	var me_tools := ",".join(me.tools) if me != null else ""
 	var me_active := me.active_tool if me != null else ""
-	var sig := "w%d:%d:k%d:a%d:%d|%s|%s;" % [points, cost, keys, _ammo_arrows, _ammo_bombs, me_tools, me_active]
+	var sig := "w%d:%d:k%d:a%d:%d:d%d:%d:%d|%s|%s;" % [points, cost, keys, _ammo_arrows, _ammo_bombs, _dur_boomerang, _dur_hookshot, _dur_oil, me_tools, me_active]
 	for pid in ids:
 		var info: Dictionary = roster[pid]
 		var p: Player = players.get(pid)
@@ -356,7 +359,7 @@ func refresh(roster: Dictionary, players: Dictionary, local_peer_id: int, points
 			list.append("key")
 		for t_v in list:
 			var t := str(t_v)
-			var cnt := keys if t == "key" else (_ammo_arrows if t == "bow" else (_ammo_bombs if t == "bombs" else 0))
+			var cnt := keys if t == "key" else (_ammo_arrows if t == "bow" else (_ammo_bombs if t == "bombs" else (_dur_boomerang if t == "boomerang" else (_dur_hookshot if t == "hookshot" else (_dur_oil if t == "lantern" else 0)))))
 			_slots.add_child(_make_slot(_icons.get(t, null) as Texture2D, t == me.active_tool, cnt))
 
 ## M13: shared ammo counts shown as kit-slot badges (bow/bombs).
@@ -364,6 +367,15 @@ func set_ammo(a: int, b: int) -> void:
 	if a != _ammo_arrows or b != _ammo_bombs:
 		_ammo_arrows = a
 		_ammo_bombs = b
+		_sig = ""
+
+
+## M14: durability badges for boomerang throws, hookshot uses, lantern oil.
+func set_durability(bm: int, hs: int, oil: int) -> void:
+	if bm != _dur_boomerang or hs != _dur_hookshot or oil != _dur_oil:
+		_dur_boomerang = bm
+		_dur_hookshot = hs
+		_dur_oil = oil
 		_sig = ""
 
 

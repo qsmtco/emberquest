@@ -38,15 +38,23 @@ func _process(_delta: float) -> bool:
 		var w2: Variant = core2.world
 		if w2 != null:
 			var players_d: Dictionary = w2.get("players")
-			if not players_d.is_empty():
+			var npcs_d: Dictionary = w2.get("npcs")
+			var keeper2: Dictionary = {}
+			for nk in npcs_d:
+				if str((npcs_d[nk] as Dictionary).get("shop", "")) != "":
+					keeper2 = npcs_d[nk]
+					break
+			if not players_d.is_empty() and not keeper2.is_empty():
 				var me: Variant = players_d.values()[0]
-				me.position = Vector2(300, 200)  # in front of the weapon counter
-				var keeper: Dictionary = w2.call("_near_any_keeper", me.position)
-				w2.set("points", 42)
-				w2.set("_shop_id", str(keeper.get("shop", "weapon-shop")))
-				w2.set("_shop_keeper", keeper)
+				me.position = (keeper2.get("pos") as Vector2) + Vector2(0, 80)
+				w2.set("points", 60)
+				w2.set("_shop_id", str(keeper2.get("shop", "")))
+				w2.set("_shop_keeper", keeper2)
 				w2.set("_shop_sel", 0)
 				w2.set("_shop_open", true)
+				if _room.contains("armory"):
+					w2.set("sword_dur", 40)
+					w2.set("boomerang_dur", 3)
 	_frames -= 1
 	if _frames > 0:
 		return false
