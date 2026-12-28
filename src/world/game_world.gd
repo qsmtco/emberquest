@@ -144,6 +144,7 @@ var _prev_q_comp := false
 
 # M4: room state
 var _prop_nodes: Array = []
+var _puff_texture: Texture2D = null  # shared soft round particle texture (smoke/spray)
 var _room_dark := false
 var _darkness_node: CanvasModulate = null
 var _door_cd := 0
@@ -404,6 +405,112 @@ func _add_prop(node: Node, pos: Vector2) -> void:
 	entities.add_child(node)
 	_prop_nodes.append(node)
 
+## Ambient particle fx from object props: smoke="dx,dy" (chimney smoke,
+## building/decor) and spray="dx,dy" (fountain droplets, decor/building).
+## Offsets are world px from the object pos (bottom-center anchor).
+func _add_fx_from_props(props: Dictionary, base: Vector2) -> void:
+	for key in ["smoke", "spray"]:
+		var s := str(props.get(key, ""))
+		if not s.contains(","):
+			continue
+		var parts := s.split(",")
+		var at := base + Vector2(float(parts[0]), float(parts[1]))
+		if key == "smoke":
+			_add_smoke(at)
+		else:
+			_add_spray(at)
+
+
+func _soft_puff_texture() -> Texture2D:
+	if _puff_texture != null:
+		return _puff_texture
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	grad.add_point(0.55, Color(1, 1, 1, 0.45))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.width = 64
+	tex.height = 64
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	_puff_texture = tex
+	return tex
+
+
+func _fx_ramp(points: Array) -> GradientTexture1D:
+	var grad := Gradient.new()
+	grad.set_color(0, points[0][1])
+	grad.set_color(1, points[points.size() - 1][1])
+	for i in range(1, points.size() - 1):
+		grad.add_point(points[i][0], points[i][1])
+	var tex := GradientTexture1D.new()
+	tex.gradient = grad
+	return tex
+
+
+## Gentle chimney smoke: slow puffs that rise, drift, grow and fade.
+func _add_smoke(pos: Vector2) -> void:
+	var p := GPUParticles2D.new()
+	p.amount = 24
+	p.lifetime = 3.5
+	p.preprocess = 3.5
+	p.local_coords = false
+	p.texture = _soft_puff_texture()
+	p.z_index = 1
+	p.visibility_rect = Rect2(-90, -170, 180, 190)
+	var m := ParticleProcessMaterial.new()
+	m.particle_flag_disable_z = true
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 2.0
+	m.direction = Vector3(0.25, -1, 0)
+	m.spread = 12.0
+	m.gravity = Vector3(0, -6, 0)
+	m.initial_velocity_min = 9.0
+	m.initial_velocity_max = 14.0
+	m.scale_min = 0.10
+	m.scale_max = 0.16
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.45))
+	grow.add_point(Vector2(1.0, 1.6))
+	var grow_tex := CurveTexture.new()
+	grow_tex.curve = grow
+	m.scale_curve = grow_tex
+	m.color_ramp = _fx_ramp([[0.0, Color(0.92, 0.90, 0.88, 0.0)],
+		[0.18, Color(0.92, 0.90, 0.88, 0.5)],
+		[1.0, Color(0.95, 0.94, 0.93, 0.0)]])
+	p.process_material = m
+	_add_prop(p, pos)
+
+
+## Fountain spray: blue-white droplets arcing up, falling back to the basin.
+func _add_spray(pos: Vector2) -> void:
+	var p := GPUParticles2D.new()
+	p.amount = 70
+	p.lifetime = 0.75
+	p.preprocess = 0.75
+	p.local_coords = false
+	p.texture = _soft_puff_texture()
+	p.z_index = 1
+	p.visibility_rect = Rect2(-60, -80, 120, 100)
+	var m := ParticleProcessMaterial.new()
+	m.particle_flag_disable_z = true
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 1.5
+	m.direction = Vector3(0, -1, 0)
+	m.spread = 16.0
+	m.gravity = Vector3(0, 220, 0)
+	m.initial_velocity_min = 68.0
+	m.initial_velocity_max = 86.0
+	m.scale_min = 0.025
+	m.scale_max = 0.045
+	m.color_ramp = _fx_ramp([[0.0, Color(0.85, 0.95, 1.0, 0.95)],
+		[0.7, Color(0.75, 0.90, 1.0, 0.8)],
+		[1.0, Color(0.75, 0.90, 1.0, 0.0)]])
+	p.process_material = m
+	_add_prop(p, pos)
+
 func _build_props() -> void:
 	for o_v in room.objects_of("gate"):
 		var o: Dictionary = o_v
@@ -580,9 +687,11 @@ func _build_props() -> void:
 		else:
 			dec.setup(load(path) as Texture2D, sw, sh, sy, str(od.props.get("sway", "")) == "1")
 		_add_prop(dec, Vector2(od.x, od.y))
+		_add_fx_from_props(od.props, Vector2(od.x, od.y))
 	# Building sprites (inn proof): picture + solid base + transition door
 	# in one placeable object. props: sprite, scale, solid "w,h,yoff",
-	# to_map, to_spawn, door_dx/door_dy (offset from object pos), interact.
+	# to_map, to_spawn, door_dx/door_dy (offset from object pos), interact,
+# smoke="dx,dy" chimney-smoke offset (see _add_fx_from_props).
 	for o_v in room.objects_of("building"):
 		var ob: Dictionary = o_v
 		var bsp := str(ob.props.get("sprite", ""))
@@ -604,6 +713,7 @@ func _build_props() -> void:
 		var bdec := Decor.new()
 		bdec.setup_scaled(load(bpath) as Texture2D, float(str(ob.props.get("scale", "1"))), bw, bh, by)
 		_add_prop(bdec, Vector2(ob.x, ob.y))
+		_add_fx_from_props(ob.props, Vector2(ob.x, ob.y))
 		if str(ob.props.get("to_map", "")) != "":
 			doors.append({"name": str(ob.name), "to_map": str(ob.props.get("to_map", "")),
 				"to_spawn": str(ob.props.get("to_spawn", "start")),

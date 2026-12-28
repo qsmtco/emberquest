@@ -697,7 +697,8 @@
     "to_map": "inn",
     "to_spawn": "from-village",
     "door_dx": "24",
-    "door_dy": "-17"
+    "door_dy": "-17",
+    "smoke": "27,-141"
    }
   },
   {
@@ -710,7 +711,8 @@
    "props": {
     "sprite": "res://assets/sprites/world/fountain.png",
     "scale": "0.1234",
-    "solid": "88,60,-38"
+    "solid": "88,60,-38",
+    "spray": "0,-76"
    }
   }
  ]
