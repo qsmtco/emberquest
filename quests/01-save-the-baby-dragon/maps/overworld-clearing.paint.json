@@ -4,7 +4,7 @@
  "height_px": 512,
  "tile_px": 32,
  "background": "res://assets/painted/overworld-background.png",
- "source": "art_src/refs/emberquest-overworld.zip (overworld-collision.json polygons/circles authored at native 1536x1024, uniformly scaled 0.5x to the shipped 768x512 world in M9b so hero/enemy sprites match the landmarks' proportions; tree circles are canopy-footprint blockers centered on trunk ground position per pack overlay)",
+ "source": "packs/emberquest-overworld/ (overworld-collision.json polygons/circles authored at native 1536x1024, uniformly scaled 0.5x to the shipped 768x512 world in M9b so hero/enemy sprites match the landmarks' proportions; tree circles are canopy-footprint blockers centered on trunk ground position per pack overlay)",
  "collision_polygons": {
   "cliff_and_dungeon_walls": [
    [

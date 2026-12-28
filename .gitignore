@@ -3,3 +3,6 @@ reports/
 *.tmp
 art_out/
 build/
+# asset-pack zips duplicate the extracted packs/ tree
+art_src/refs/*.zip
+.DS_Store
