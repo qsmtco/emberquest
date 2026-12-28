@@ -25,6 +25,7 @@ func _init() -> void:
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_font_size_override("font_size", 8)
 	_label.add_theme_color_override("font_color", Color("#e8dfc8"))
+	_label.visible = false  # no floating name tags
 	add_child(_label)
 
 func setup(p_id: String, p_name: String, p_dialogue: String, p_sheet: String = TEX) -> void:

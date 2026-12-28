@@ -10,8 +10,9 @@ extends RefCounted
 ## feet-anchored: `draw()` sets centered=false, a uniform scale and an
 ## offset of (-128, -feet_y) in cell pixels, so the figure's feet stay
 ## planted at the entity origin (the Y-sort / trigger point) while the
-## head/squash height varies per frame. Filtering is nearest-neighbour
-## (also the project default for canvas textures).
+## head/squash height varies per frame. Filtering is linear with mipmaps so the painterly figures blend
+## into the painted backgrounds instead of reading as jagged cutouts,
+## and draw() adds a soft ellipse shadow under the feet.
 ##
 ## Display scales are chosen per entity so each figure lands near its
 ## legacy on-screen size against the 768x512 painted clearing and the
@@ -85,4 +86,23 @@ static func draw(sprite: Sprite2D, frames: Array, row: int, col: int, feet_y: fl
 	sprite.centered = false
 	sprite.scale = Vector2(scl, scl)
 	sprite.offset = Vector2(-CELL * 0.5, -feet_y)
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_ensure_shadow(sprite)
+
+## Soft ground shadow so figures sit in the painted scene. Child of the
+## sprite (inherits its scale; offset is draw-only), ellipse centred on
+## the feet origin, drawn behind the figure.
+static func _ensure_shadow(sprite: Sprite2D) -> void:
+	if sprite.has_meta("cast_shadow"):
+		return
+	sprite.set_meta("cast_shadow", true)
+	var shadow := Polygon2D.new()
+	shadow.name = "CastShadow"
+	var pts := PackedVector2Array()
+	for i in 24:
+		var a := TAU * float(i) / 24.0
+		pts.append(Vector2(cos(a) * 58.0, sin(a) * 15.0))
+	shadow.polygon = pts
+	shadow.color = Color(0.05, 0.08, 0.04, 0.35)
+	shadow.z_index = -1
+	sprite.add_child(shadow)
