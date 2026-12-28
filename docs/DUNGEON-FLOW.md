@@ -1,6 +1,6 @@
 Current dungeon quest flow, exactly as implemented (quest 01-save-the-baby-dragon, 6 objectives in quest.json order: enter-dungeon, bow-room, bomb-wall, cross-pit, dark-gallery, free-dragon). No changes made — read-only dump.
 
-M11 note: the six dungeon rooms are now painted-background rooms (maps/dungeon-*.paint.json, paintings from art_src/refs/emberquest-dungeon-v2.zip at 640x384). Every name, tag, position and mechanic below is unchanged; only the tile backgrounds were replaced. Door sprites are suppressed in painted rooms (the painted arch is the door) and gate sprites are offset to sit inside the painted gate openings.
+M11 note: the six dungeon rooms are now painted-background rooms (maps/dungeon-*.paint.json, paintings from packs/emberquest-dungeon-v2/ at 640x384). Every name, tag, position and mechanic below is unchanged; only the tile backgrounds were replaced. Door sprites are suppressed in painted rooms (the painted arch is the door) and gate sprites are offset to sit inside the painted gate openings.
 
 Entry context (not a dungeon room):
 - Clearing (painted, id "clearing"): party spawns at the crossing — spawn tags start (381,334), party_spawn_2 (397,334), party_spawn_3 (381,350), party_spawn_4 (397,350); return spawn dungeon-door (390,116).
