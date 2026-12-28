@@ -97,6 +97,7 @@ func _init() -> void:
 	_label.size = Vector2(80, 10)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_font_size_override("font_size", 8)
+	_label.visible = false  # no floating name tags
 	add_child(_label)
 
 	_ping = Sprite2D.new()

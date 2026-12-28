@@ -58,6 +58,7 @@ func _init() -> void:
 	_label.add_theme_color_override("font_color", Color("#e8dfc8"))
 	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_label.add_theme_constant_override("outline_size", 3)
+	_label.visible = false  # name tags off; quest marker still shows
 	add_child(_label)
 	_t = randf() * 10.0
 	_idle_t = randf_range(0.5, 2.5)
@@ -90,9 +91,8 @@ func setup(cfg: Dictionary) -> void:
 
 
 func set_marker(on: bool) -> void:
-	var want := _base_label + " (!)" if on else _base_label
-	if _label.text != want:
-		_label.text = want
+	_label.text = "(!)"
+	_label.visible = on
 
 
 func pet() -> void:
