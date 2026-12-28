@@ -41,6 +41,12 @@ func set_dragon_texture(tex: Texture2D) -> void:
 		_dragon.position = Vector2.ZERO
 	_refresh()
 
+## M15: hide/show the baby dragon sprite inside the cage (the cutscene
+## takes it away; it must not reappear in the smashed room).
+func set_dragon_visible(v: bool) -> void:
+	_dragon.visible = v and dragon_tex != null
+
+
 func set_open(v: bool) -> void:
 	if is_open == v:
 		return

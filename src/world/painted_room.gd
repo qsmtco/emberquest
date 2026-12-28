@@ -10,6 +10,13 @@ extends Room
 ## Limitation (accepted for a flat painting): actors always draw over the
 ## baked canopy/roof art — there is no true pass-behind for painted trees.
 
+
+## M15: swap the background painting (big-dragon crash -> smashed cage room).
+func set_background(path: String) -> void:
+	var bg := get_node_or_null("PaintedBackground") as Sprite2D
+	if bg != null and ResourceLoader.exists(path):
+		bg.texture = load(path) as Texture2D
+
 static func from_painted(path: String) -> PaintedRoom:
 	var r := PaintedRoom.new()
 	r.name = "Room"

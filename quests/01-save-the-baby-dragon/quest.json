@@ -1,47 +1,214 @@
 {
-  "format": 1,
-  "id": "01-save-the-baby-dragon",
-  "title": "Save the Baby Dragon",
-  "order": 1,
-  "prerequisites": [],
-  "briefing": "A dragon stole the village's baby dragon and fled into the cliff dungeon. Bring the little one home.",
-  "start": { "map": "clearing", "spawn": "start" },
-  "objectives": [
-    { "id": "enter-dungeon", "text": "Enter the cliff dungeon",
-      "when": { "event": "map_entered", "map": "dungeon-entry" } },
-    { "id": "bow-room", "text": "Light the crystal with an arrow",
-      "when": { "event": "switch_activated", "tag": "d2-gate" } },
-    { "id": "bomb-wall", "text": "Blast the cracked wall with a bomb",
-      "when": { "event": "object_destroyed", "kind": "cracked_wall", "tag": "d3-wall" } },
-    { "id": "cross-pit", "text": "Hook the ring to raise the bridge",
-      "when": { "event": "switch_activated", "tag": "d4-bridge" } },
-    { "id": "dark-gallery", "text": "Cross the dark gallery",
-      "when": { "event": "map_entered", "map": "dungeon-dark" } },
-    { "id": "free-dragon", "text": "Free the baby dragon from its cage",
-      "when": { "event": "flag", "name": "dragon-freed" } }
-  ],
-  "rewards": { "points": 150 },
-  "maps": [
-    { "id": "clearing", "kind": "painted", "file": "maps/overworld-clearing.paint.json" },
-    { "id": "dungeon-entry", "kind": "painted", "file": "maps/dungeon-entry.paint.json" },
-    { "id": "dungeon-bow", "kind": "painted", "file": "maps/dungeon-bow.paint.json" },
-    { "id": "dungeon-bombwall", "kind": "painted", "file": "maps/dungeon-bombwall.paint.json" },
-    { "id": "dungeon-pit", "kind": "painted", "file": "maps/dungeon-pit.paint.json" },
-    { "id": "dungeon-dark", "kind": "painted", "file": "maps/dungeon-dark.paint.json" },
-    { "id": "dungeon-cage", "kind": "painted", "file": "maps/dungeon-cage.paint.json" },
-    { "id": "village", "kind": "painted", "file": "maps/village.paint.json" },
-    { "id": "inn", "kind": "painted", "file": "maps/inn.paint.json" },
-    { "id": "weapon-shop", "kind": "painted", "file": "maps/weapon-shop.paint.json" },
-    { "id": "armory", "kind": "painted", "file": "maps/armory.paint.json" },
-    { "id": "food-shop", "kind": "painted", "file": "maps/food-shop.paint.json" }
-  ],
-  "dialogue": [
-    { "id": "elder-hint", "file": "dialogue/elder.json" },
-    { "id": "innkeeper", "file": "dialogue/innkeeper.json" },
-    { "id": "weapon-keeper", "file": "dialogue/weapon-keeper.json" },
-    { "id": "blacksmith", "file": "dialogue/blacksmith.json" },
-    { "id": "food-keeper", "file": "dialogue/food-keeper.json" }
-  ],
-  "sprites": ["sprites/baby-dragon.png"],
-  "script": "quest.gd"
+ "format": 1,
+ "id": "01-save-the-baby-dragon",
+ "title": "Save the Baby Dragon",
+ "order": 1,
+ "prerequisites": [],
+ "briefing": "A dragon stole the village's baby dragon and fled into the cliff dungeon. Bring the little one home.",
+ "start": {
+  "map": "clearing",
+  "spawn": "start"
+ },
+ "objectives": [
+  {
+   "id": "enter-dungeon",
+   "text": "Enter the cliff dungeon",
+   "when": {
+    "event": "map_entered",
+    "map": "dungeon-entry"
+   }
+  },
+  {
+   "id": "bow-room",
+   "text": "Light the crystal with an arrow",
+   "when": {
+    "event": "switch_activated",
+    "tag": "d2-gate"
+   }
+  },
+  {
+   "id": "bomb-wall",
+   "text": "Blast the cracked wall with a bomb",
+   "when": {
+    "event": "object_destroyed",
+    "kind": "cracked_wall",
+    "tag": "d3-wall"
+   }
+  },
+  {
+   "id": "cross-pit",
+   "text": "Hook the ring to raise the bridge",
+   "when": {
+    "event": "switch_activated",
+    "tag": "d4-bridge"
+   }
+  },
+  {
+   "id": "dark-gallery",
+   "text": "Cross the dark gallery",
+   "when": {
+    "event": "map_entered",
+    "map": "dungeon-dark"
+   }
+  },
+  {
+   "id": "free-dragon",
+   "text": "Free the baby dragon from its cage",
+   "when": {
+    "event": "flag",
+    "name": "dragon-freed"
+   }
+  }
+ ],
+ "rewards": {
+  "points": 150
+ },
+ "maps": [
+  {
+   "id": "clearing",
+   "kind": "painted",
+   "file": "maps/overworld-clearing.paint.json"
+  },
+  {
+   "id": "dungeon-entry",
+   "kind": "painted",
+   "file": "maps/dungeon-entry.paint.json"
+  },
+  {
+   "id": "dungeon-bow",
+   "kind": "painted",
+   "file": "maps/dungeon-bow.paint.json"
+  },
+  {
+   "id": "dungeon-bombwall",
+   "kind": "painted",
+   "file": "maps/dungeon-bombwall.paint.json"
+  },
+  {
+   "id": "dungeon-pit",
+   "kind": "painted",
+   "file": "maps/dungeon-pit.paint.json"
+  },
+  {
+   "id": "dungeon-dark",
+   "kind": "painted",
+   "file": "maps/dungeon-dark.paint.json"
+  },
+  {
+   "id": "dungeon-cage",
+   "kind": "painted",
+   "file": "maps/dungeon-cage.paint.json"
+  },
+  {
+   "id": "village",
+   "kind": "painted",
+   "file": "maps/village.paint.json"
+  },
+  {
+   "id": "inn",
+   "kind": "painted",
+   "file": "maps/inn.paint.json"
+  },
+  {
+   "id": "weapon-shop",
+   "kind": "painted",
+   "file": "maps/weapon-shop.paint.json"
+  },
+  {
+   "id": "armory",
+   "kind": "painted",
+   "file": "maps/armory.paint.json"
+  },
+  {
+   "id": "food-shop",
+   "kind": "painted",
+   "file": "maps/food-shop.paint.json"
+  }
+ ],
+ "dialogue": [
+  {
+   "id": "elder-hint",
+   "file": "dialogue/elder.json"
+  },
+  {
+   "id": "innkeeper",
+   "file": "dialogue/innkeeper.json"
+  },
+  {
+   "id": "weapon-keeper",
+   "file": "dialogue/weapon-keeper.json"
+  },
+  {
+   "id": "blacksmith",
+   "file": "dialogue/blacksmith.json"
+  },
+  {
+   "id": "food-keeper",
+   "file": "dialogue/food-keeper.json"
+  },
+  {
+   "id": "elder-after",
+   "file": "dialogue/elder-after.json"
+  },
+  {
+   "id": "merchant",
+   "file": "dialogue/merchant.json"
+  },
+  {
+   "id": "merchant-after",
+   "file": "dialogue/merchant-after.json"
+  },
+  {
+   "id": "homeless",
+   "file": "dialogue/homeless.json"
+  },
+  {
+   "id": "homeless-after",
+   "file": "dialogue/homeless-after.json"
+  },
+  {
+   "id": "homeless-done",
+   "file": "dialogue/homeless-done.json"
+  },
+  {
+   "id": "farmer",
+   "file": "dialogue/farmer.json"
+  },
+  {
+   "id": "woman",
+   "file": "dialogue/woman.json"
+  },
+  {
+   "id": "kid",
+   "file": "dialogue/kid.json"
+  },
+  {
+   "id": "kid2",
+   "file": "dialogue/kid2.json"
+  },
+  {
+   "id": "old-woman",
+   "file": "dialogue/old-woman.json"
+  },
+  {
+   "id": "guard",
+   "file": "dialogue/guard.json"
+  },
+  {
+   "id": "bard",
+   "file": "dialogue/bard.json"
+  },
+  {
+   "id": "hunter",
+   "file": "dialogue/hunter.json"
+  },
+  {
+   "id": "fighter",
+   "file": "dialogue/fighter.json"
+  }
+ ],
+ "sprites": [
+  "sprites/baby-dragon.png"
+ ],
+ "script": "quest.gd"
 }

@@ -683,6 +683,219 @@
     "to_spawn": "from-village",
     "interact": "1"
    }
+  },
+  {
+   "name": "merchant",
+   "type": "villager",
+   "x": 455,
+   "y": 205,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "merchant",
+    "name": "Merchant",
+    "mode": "wander",
+    "wander_r": "18",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "homeless",
+   "type": "villager",
+   "x": 360,
+   "y": 262,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "homeless",
+    "name": "Homeless Man",
+    "mode": "sit",
+    "wander_r": "10",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "priest",
+   "type": "villager",
+   "x": 465,
+   "y": 185,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "priest",
+    "name": "Priest",
+    "mode": "sit",
+    "wander_r": "10",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "guard",
+   "type": "villager",
+   "x": 400,
+   "y": 125,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "guard",
+    "name": "Guard",
+    "mode": "patrol",
+    "wander_r": "0",
+    "speed": "30",
+    "waypoints": "400,125;495,220;400,315;305,220"
+   }
+  },
+  {
+   "name": "dog",
+   "type": "villager",
+   "x": 445,
+   "y": 185,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "dog",
+    "name": "Dog",
+    "mode": "wander",
+    "wander_r": "45",
+    "speed": "34"
+   }
+  },
+  {
+   "name": "kid",
+   "type": "villager",
+   "x": 400,
+   "y": 142,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "kid",
+    "name": "Kid",
+    "mode": "chase",
+    "wander_r": "0",
+    "speed": "58",
+    "orbit_a": "0"
+   }
+  },
+  {
+   "name": "kid2",
+   "type": "villager",
+   "x": 400,
+   "y": 298,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "kid2",
+    "name": "Kid",
+    "mode": "chase",
+    "wander_r": "0",
+    "speed": "58",
+    "orbit_a": "3.14159"
+   }
+  },
+  {
+   "name": "fighter1",
+   "type": "villager",
+   "x": 235,
+   "y": 332,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "fighter1",
+    "name": "Fighter",
+    "mode": "spar",
+    "wander_r": "0",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "fighter2",
+   "type": "villager",
+   "x": 267,
+   "y": 332,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "fighter2",
+    "name": "Fighter",
+    "mode": "spar",
+    "wander_r": "0",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "bard",
+   "type": "villager",
+   "x": 250,
+   "y": 240,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "bard",
+    "name": "Bard",
+    "mode": "wander",
+    "wander_r": "35",
+    "speed": "24"
+   }
+  },
+  {
+   "name": "hunter",
+   "type": "villager",
+   "x": 560,
+   "y": 220,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "hunter",
+    "name": "Hunter",
+    "mode": "wander",
+    "wander_r": "50",
+    "speed": "26"
+   }
+  },
+  {
+   "name": "farmer",
+   "type": "villager",
+   "x": 240,
+   "y": 300,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "farmer",
+    "name": "Farmer",
+    "mode": "wander",
+    "wander_r": "55",
+    "speed": "24"
+   }
+  },
+  {
+   "name": "woman",
+   "type": "villager",
+   "x": 520,
+   "y": 300,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "woman",
+    "name": "Woman",
+    "mode": "wander",
+    "wander_r": "45",
+    "speed": "24"
+   }
+  },
+  {
+   "name": "old-woman",
+   "type": "villager",
+   "x": 185,
+   "y": 200,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "old-woman",
+    "name": "Old Woman",
+    "mode": "wander",
+    "wander_r": "35",
+    "speed": "18"
+   }
   }
  ]
 }

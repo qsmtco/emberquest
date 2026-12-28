@@ -191,6 +191,23 @@ var _shop_sel := 0
 var _shop_keeper: Dictionary = {}
 var _shop_lines: Array[String] = []
 
+# M15: villagers + big-dragon cutscene + quest-02 stub hook
+var villagers: Array = []
+var _homeless_villager: Villager = null
+var _quest02_started: bool = false
+var _cutscene_stage: int = 0  # 0 none, 1 playing, 2 done (smashed room)
+var _cutscene_active: bool = false
+var _cutscene_t: float = 0.0
+var _cs_swapped: bool = false
+var _cs_knocked: bool = false
+var _dragon_node: Sprite2D = null
+var _baby_node: Sprite2D = null
+var _big_dragon_frames: Array = []
+var _baby_frames: Array = []
+const SMASHED_BG := "res://assets/painted/dungeon-cage-smashed.png"
+const BIG_DRAGON_TEX := "res://assets/sprites/cast/big-dragon.png"
+const BIG_FEET := [232.0, 236.0, 224.0, 216.0]
+
 func _ready() -> void:
 	name = "GameWorld"
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -252,6 +269,8 @@ func _load_room(path: String) -> void:
 		camera.limit_right = int(room.size_px.x)
 		camera.limit_bottom = int(room.size_px.y)
 	_build_props()
+	if _cutscene_stage == 2:
+		_swap_smashed_bg()
 	if client_mode:
 		_apply_lighting()
 	else:
@@ -322,6 +341,10 @@ func _free_now(node: Variant) -> void:
 
 
 func _clear_room() -> void:
+	if _cutscene_active:
+		_finish_cutscene(false)
+	villagers.clear()
+	_homeless_villager = null
 	if room != null and is_instance_valid(room):
 		# Free the old room NOW, not via queue_free: a pending-free room's
 		# collision stays live until end of frame, and _change_room loads
@@ -462,13 +485,51 @@ func _build_props() -> void:
 		var tex := _quest_sprite("baby-dragon")
 		if tex != null:
 			cg.set_dragon_texture(tex)
+			if _cutscene_stage >= 1:
+				cg.set_dragon_visible(false)  # M15: baby was taken by the big dragon
 		_add_prop(cg, Vector2(o7.x, o7.y))
 		cages[str(o7.name)] = cg
+	for o_v in room.objects_of("villager"):
+		var ov: Dictionary = o_v
+		var vprops: Dictionary = ov.props
+		var vkind := str(vprops.get("kind", ""))
+		var wps: Array = []
+		for part_v in str(vprops.get("waypoints", "")).split(";"):
+			var part := str(part_v)
+			if part == "":
+				continue
+			var xy := part.split(",")
+			if xy.size() == 2:
+				wps.append(Vector2(float(xy[0]), float(xy[1])))
+		var sc_str := str(vprops.get("scale", ""))
+		var vsc := float(sc_str) if sc_str != "" else (0.085 if vkind == "dog" else (0.11 if vkind.begins_with("kid") else 0.15))
+		var v := Villager.new()
+		v.setup({
+			"name": str(ov.name), "kind": vkind,
+			"display": str(vprops.get("name", str(ov.name).capitalize())),
+			"dialogue": str(vprops.get("dialogue", "")),
+			"sheet": str(vprops.get("sheet", "res://assets/sprites/cast/villager-%s.png" % vkind)),
+			"mode": str(vprops.get("mode", "wander")),
+			"anchor": Vector2(ov.x, ov.y),
+			"wander_r": float(str(vprops.get("wander_r", "60"))),
+			"speed": float(str(vprops.get("speed", "26"))),
+			"waypoints": wps,
+			"scale": vsc,
+			"orbit_a": float(str(vprops.get("orbit_a", "0"))),
+		})
+		v.is_simulated = not client_mode
+		_add_prop(v, Vector2(ov.x, ov.y))
+		villagers.append(v)
+		if vkind == "homeless":
+			_homeless_villager = v
 	for o_v in room.objects_of("npc"):
 		var o8: Dictionary = o_v
 		var npc := Npc.new()
 		var nid := str(o8.props.get("id", o8.name))
-		npc.setup(nid, str(o8.props.get("name", nid.capitalize())), str(o8.props.get("dialogue", "")),
+		var dlg := str(o8.props.get("dialogue", ""))
+		if nid == "elder" and _cutscene_stage == 2:
+			dlg = "elder-after"  # M15: post-dragon elder sends the party east to town
+		npc.setup(nid, str(o8.props.get("name", nid.capitalize())), dlg,
 			str(o8.props.get("sheet", "res://assets/sprites/cast/elder.png")))
 		_add_prop(npc, Vector2(o8.x, o8.y))
 		npcs[str(o8.name)] = {
@@ -657,6 +718,8 @@ func _map_id_of(path: String) -> String:
 
 func _refresh_hud() -> void:
 	if hud != null:
+		if _homeless_villager != null and is_instance_valid(_homeless_villager):
+			_homeless_villager.set_marker(_cutscene_stage == 2 and not _quest02_started)
 		hud.set_ammo(ammo_arrows, ammo_bombs)
 		hud.set_durability(boomerang_dur, hookshot_dur, lantern_oil)
 		hud.refresh(Net.roster, players, Net.local_peer_id, points, Balance.revive_cost(revives_done), keys)
@@ -695,6 +758,7 @@ func _setup_host() -> void:
 	Net.roster_changed.connect(_sync_roster)
 	Net.peer_left.connect(_on_peer_left)
 	Net.intent_received.connect(_on_intent)
+	Events.dialogue_finished.connect(_on_dialogue_finished)
 	_sync_roster()
 
 func _collect_enemy_spawns() -> void:
@@ -856,6 +920,8 @@ func _start_quest_for_room() -> void:
 	var qid := Quests.quest_starting_at(room_path)
 	if qid == "":
 		return
+	if director != null and not director.completed:
+		return  # M15: never replace a running quest (quest-02 stub guard)
 	director = QuestDirector.new()
 	director.name = "QuestDirector"
 	add_child(director)
@@ -897,7 +963,11 @@ func _refresh_quest_tracker() -> void:
 		st = _client_quest_state
 	elif director != null:
 		st = director.snapshot_state()
-	hud.set_quest(Quests.tracker_lines(st))
+	var lines := Quests.tracker_lines(st)
+	if _quest02_started:
+		lines.append("QUEST: Follow the Dragon")
+		lines.append("[ ] Follow the dragon")
+	hud.set_quest(lines)
 
 func _on_quest_state_changed() -> void:
 	_refresh_quest_tracker()
@@ -931,6 +1001,9 @@ func _on_peer_left(pid: int) -> void:
 	_notified.erase(pid)
 
 func _on_intent(peer_id: int, intent: Dictionary) -> void:
+	if bool(intent.get("e", false)) and _cutscene_active and not client_mode:
+		_finish_cutscene(true)
+		return
 	var p: Player = players.get(peer_id)
 	if p == null:
 		return
@@ -1079,6 +1152,119 @@ func _near_shop_keeper(pos: Vector2, shop: String, slack: float) -> Dictionary:
 			if pos.distance_to(npc.pos as Vector2) <= float(npc.get("radius", 24.0)) + slack:
 				return npc
 	return {}
+
+
+## M15: big-dragon cutscene (deterministic local phases from _cutscene_t;
+## stage synced via snapshot "cs": 0 none, 1 playing (+t), 2 done/smashed).
+func _swap_smashed_bg() -> void:
+	if room != null and room is PaintedRoom:
+		(room as PaintedRoom).set_background(SMASHED_BG)
+
+
+func _start_cutscene(t0: float = 0.0) -> void:
+	if _cutscene_active:
+		return
+	_cutscene_active = true
+	_cutscene_t = t0
+	_cs_swapped = t0 >= 2.0
+	_cs_knocked = t0 >= 2.05
+	if _cs_swapped:
+		_swap_smashed_bg()
+	_big_dragon_frames = CastSheets.frames_for(BIG_DRAGON_TEX)
+	for gname in cages:
+		(cages[gname] as Cage).set_dragon_visible(false)  # cutscene baby replaces the cage's
+	var baby_tex := _quest_sprite("baby-dragon")
+	_baby_frames = CastSheets.frames_for_texture(baby_tex) if baby_tex != null else []
+	_dragon_node = Sprite2D.new()
+	_dragon_node.centered = false
+	_dragon_node.visible = false
+	entities.add_child(_dragon_node)
+	_baby_node = Sprite2D.new()
+	_baby_node.centered = false
+	_baby_node.position = Vector2(336, 127)
+	entities.add_child(_baby_node)
+
+
+func _finish_cutscene(play_toast: bool) -> void:
+	if not _cutscene_active and _dragon_node == null:
+		return
+	_cutscene_active = false
+	if camera != null:
+		camera.offset = Vector2.ZERO
+	if _dragon_node != null and is_instance_valid(_dragon_node):
+		_dragon_node.queue_free()
+	if _baby_node != null and is_instance_valid(_baby_node):
+		_baby_node.queue_free()
+	_dragon_node = null
+	_baby_node = null
+	if not client_mode:
+		_cutscene_stage = 2
+		if play_toast:
+			hud.toast("The big dragon snatched the baby and flew east!")
+			hud.toast("New objective: Go talk to the elder")
+
+
+func _cutscene_step(delta: float) -> void:
+	_cutscene_t += delta
+	var t := _cutscene_t
+	var amp := 0.0
+	if t < 2.0:
+		amp = lerpf(1.0, 3.0, clampf(t / 2.0, 0.0, 1.0))
+	elif t < 2.7:
+		amp = 9.0
+	elif t < 9.5:
+		amp = 1.2
+	if camera != null:
+		camera.offset = Vector2(randf_range(-amp, amp), randf_range(-amp, amp)) if amp > 0.0 else Vector2.ZERO
+	if t >= 2.0 and not _cs_swapped:
+		_cs_swapped = true
+		_swap_smashed_bg()
+		_play_sfx("explosion")
+	if t >= 2.05 and not _cs_knocked:
+		_cs_knocked = true
+		if not client_mode:
+			for pid in players:
+				var p: Player = players[pid]
+				if p.dead:
+					continue
+				for i in 3:
+					var cand: Vector2 = p.position + Vector2(0, 7)
+					if not _tile_blocked(cand):
+						p.position = cand
+					else:
+						break
+	if _dragon_node != null and is_instance_valid(_dragon_node):
+		var dpos := Vector2(320, -30)
+		var row := 0
+		if t < 5.0:
+			var k := clampf((t - 1.7) / 3.3, 0.0, 1.0)
+			dpos = Vector2(320, lerpf(-30.0, 78.0, k * k * (3.0 - 2.0 * k)))
+		elif t < 6.2:
+			dpos = Vector2(320, 78)
+		else:
+			var k2 := clampf((t - 6.2) / 3.3, 0.0, 1.0)
+			dpos = Vector2(320, 78).lerp(Vector2(440, -50), k2 * k2)
+			row = 1
+		_dragon_node.visible = t >= 1.7
+		_dragon_node.position = dpos
+		CastSheets.draw(_dragon_node, _big_dragon_frames, row, int(t * 8.0) % 4, float(BIG_FEET[row]), 0.5)
+	if _baby_node != null and is_instance_valid(_baby_node):
+		if t < 5.4:
+			_baby_node.position = Vector2(336, 127)
+			CastSheets.draw(_baby_node, _baby_frames, 0, int(t * 2.0) % 4, 231.0, 0.15)
+		elif _dragon_node != null and is_instance_valid(_dragon_node):
+			var wig := sin(t * 18.0) * 2.0
+			_baby_node.position = _dragon_node.position + Vector2(wig - 6.0, 34)
+			CastSheets.draw(_baby_node, _baby_frames, 0, int(t * 10.0) % 4, 231.0, 0.15)
+	if t >= 9.5:
+		_finish_cutscene(not client_mode)
+
+
+func _on_dialogue_finished(did: String) -> void:
+	if did == "homeless-after" and not client_mode and not _quest02_started:
+		_quest02_started = true
+		hud.toast("New objective: Follow the dragon")
+		_refresh_quest_tracker()
 
 
 func _on_player_died(p: Player) -> void:
@@ -1623,6 +1809,39 @@ func _try_interact(p: Player, radius: float) -> bool:
 			Events.npc_talked.emit(str(npc.id))
 			_start_dialogue(str(npc.dialogue))
 			return true
+	var vil_best: Villager = null
+	var vil_best_d := 26.0
+	for v_v in villagers:
+		var vil_c: Villager = v_v
+		var vd := p.position.distance_to(vil_c.position)
+		if vd <= vil_best_d:
+			vil_best_d = vd
+			vil_best = vil_c
+	if vil_best != null:
+		var vil: Villager = vil_best
+		match vil.kind:
+			"priest":
+				if points >= 3:
+					points -= 3
+					p.hp = mini(p.max_hp, p.hp + 1)
+					hud.toast("The priest blesses you (+1 HP, -3 embers)")
+				else:
+					hud.toast("The priest needs 3 embers for a blessing")
+				return true
+			"dog":
+				vil.follow_pos = p.position
+				vil.follow_t = 3.0
+				vil.pet()
+				hud.toast("Woof.")
+				return true
+		var did := vil.dialogue_id
+		if vil.kind == "homeless":
+			did = "homeless-after" if (_cutscene_stage == 2 and not _quest02_started) else ("homeless-done" if _quest02_started else "homeless")
+		elif vil.kind == "merchant":
+			did = "merchant-after" if _quest02_started else "merchant"
+		Events.npc_talked.emit(vil.vid)
+		_start_dialogue(did)
+		return true
 	for cname in chests:
 		var ch: Chest = chests[cname]
 		if ch.is_open:
@@ -1655,6 +1874,9 @@ func _try_interact(p: Player, radius: float) -> bool:
 			_play_sfx("chest")
 			Events.object_used.emit(cg.cage_id)
 			hud.toast("The cage opens!")
+			if _cutscene_stage == 0:
+				_cutscene_stage = 1
+				_start_cutscene()
 			return true
 	return false
 
@@ -1787,6 +2009,10 @@ func _host_snapshot() -> Dictionary:
 	var pj: Array = []
 	for pj_v in projectiles:
 		pj.append(SnapCodec.encode_projectile(pj_v as Dictionary))
+	var vil_arr: Array = []
+	if _frame % 3 == 0:
+		for v_v in villagers:
+			vil_arr.append((v_v as Villager).pack_pos())
 	return {
 		"f": _frame, "room": room_path, "pl": ps, "sl": es,
 		"ga": gd, "pt": pd, "pk": pu,
@@ -1795,6 +2021,8 @@ func _host_snapshot() -> Dictionary:
 		"pts": points, "rv": revives_done,
 		"am": [ammo_arrows, ammo_bombs], "tr": [sword_tier, armor_tier, shield_tier],
 		"du": [sword_dur, boomerang_dur, hookshot_dur, armor_dur, shield_dur, lantern_oil],
+		"vil": vil_arr, "q2": 1 if _quest02_started else 0,
+		"cs": [_cutscene_stage, int(_cutscene_t * 10.0) if _cutscene_active else 0],
 		"q": director.snapshot_state() if director != null else [],
 	}
 
@@ -1802,6 +2030,14 @@ func _host_tick(delta: float) -> void:
 	_host_local_input()
 	for pid in players:
 		var pe: Player = players[pid]
+		if _cutscene_active:
+			pe.intent_move = Vector2.ZERO
+			pe.intent_attack = false
+			pe.intent_use = false
+			pe.intent_cycle = false
+			pe.intent_interact = false
+			pe.intent_interact_edge = false
+			continue
 		if pe.dead:
 			pe.intent_use = false
 			pe.intent_cycle = false
@@ -1822,6 +2058,30 @@ func _host_tick(delta: float) -> void:
 		var s: Slime = s_v
 		if not s.dead:
 			s.step(delta, alive)
+	# M15: host-simulated villagers (clients mirror packed positions)
+	if not villagers.is_empty():
+		var ppos: Array = []
+		for pid2 in players:
+			ppos.append((players[pid2] as Player).position)
+		var kid_pos: Array = []
+		var f1_pos := Vector2.INF
+		var f2_pos := Vector2.INF
+		for v_v in villagers:
+			var vv: Villager = v_v
+			if vv.kind.begins_with("kid"):
+				kid_pos.append(vv.position)
+			elif vv.kind == "fighter1":
+				f1_pos = vv.position
+			elif vv.kind == "fighter2":
+				f2_pos = vv.position
+		for v_v in villagers:
+			var vv2: Villager = v_v
+			var opp := Vector2.INF
+			if vv2.kind == "fighter1":
+				opp = f2_pos
+			elif vv2.kind == "fighter2":
+				opp = f1_pos
+			vv2.step_host(delta, ppos, Callable(self, "_tile_blocked"), {"kids": kid_pos, "opponent": opp})
 	for s_v in slimes:
 		var s: Slime = s_v
 		if s.dead:
@@ -1998,6 +2258,24 @@ func _on_snapshot(snap: Dictionary) -> void:
 		armor_dur = int((du_v as Array)[3])
 		shield_dur = int((du_v as Array)[4])
 		lantern_oil = int((du_v as Array)[5])
+	var vil_v: Variant = snap.get("vil", null)
+	if typeof(vil_v) == TYPE_ARRAY:
+		var vil_list: Array = vil_v
+		for vi in mini(vil_list.size(), villagers.size()):
+			var unpacked: Array = Villager.unpack_pos(int(vil_list[vi]))
+			(villagers[vi] as Villager).net_apply_data(unpacked[0] as Vector2, bool(unpacked[1]))
+	_quest02_started = int(snap.get("q2", 0)) == 1
+	var cs_v: Variant = snap.get("cs", null)
+	if typeof(cs_v) == TYPE_ARRAY and (cs_v as Array).size() == 2:
+		var cst := int((cs_v as Array)[0])
+		if cst == 1 and _cutscene_stage == 0:
+			_cutscene_stage = 1
+			_start_cutscene(float(int((cs_v as Array)[1])) / 10.0)
+		elif cst == 2 and _cutscene_stage != 2:
+			_cutscene_stage = 2
+			if _cutscene_active:
+				_finish_cutscene(false)
+			_swap_smashed_bg()
 	var q_v: Variant = snap.get("q", [])
 	_client_quest_state = q_v if typeof(q_v) == TYPE_ARRAY else []
 	_refresh_quest_tracker()
@@ -2572,6 +2850,24 @@ func _make_prompt(me: Player) -> String:
 			if str(npcs[nname].get("shop", "")) != "":
 				return "Press E to shop with %s" % str(npcs[nname].name)
 			return "Press E to talk to %s" % str(npcs[nname].name)
+	var vil2_best: Villager = null
+	var vil2_best_d := 26.0
+	for v_v in villagers:
+		var vil2_c: Villager = v_v
+		var vd2 := me.position.distance_to(vil2_c.position)
+		if vd2 <= vil2_best_d:
+			vil2_best_d = vd2
+			vil2_best = vil2_c
+	if vil2_best != null:
+		var vil2: Villager = vil2_best
+		match vil2.kind:
+			"priest":
+				return "Press E for a blessing (3 embers)"
+			"dog":
+				return "Press E to pet the dog"
+		if vil2.kind == "homeless" and _cutscene_stage == 2 and not _quest02_started:
+			return "Press E to talk to %s (!)" % vil2.display_name
+		return "Press E to talk to %s" % vil2.display_name
 	for cname in chests:
 		var ch: Chest = chests[cname]
 		if not ch.is_open and me.position.distance_to(ch.position) <= ir:
@@ -2602,6 +2898,10 @@ func _process(delta: float) -> void:
 		var now_muted := Audio.toggle_mute()
 		if hud != null:
 			hud.toast("Sound off (press M to unmute)" if now_muted else "Sound on")
+	if _cutscene_active:
+		_cutscene_step(delta)
+		if not typing and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack")):
+			_finish_cutscene(not client_mode)
 	if not get_tree().paused:
 		_local_menu_and_prompt()
 		if hud != null and hud.is_victory_visible() and not typing:

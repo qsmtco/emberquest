@@ -8,6 +8,7 @@ var _out := "map.png"
 var _frames := 40
 var _extra := ""
 var _started := false
+var _cs_started := false
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -33,6 +34,20 @@ func _process(_delta: float) -> bool:
 		var w: Variant = core.world
 		if w != null and w.hud != null:
 			w.hud.show_victory("Save the Baby Dragon")
+	if _extra == "cutscene":
+		# _frames now means target cutscene time x10: wait until reached
+		var core4: Node = root.get_node("Core")
+		var w4: Variant = core4.world
+		if not _cs_started and w4 != null:
+			_cs_started = true
+			w4.set("_cutscene_stage", 1)
+			w4.call("_start_cutscene")
+		elif _cs_started and w4 != null and float(w4.get("_cutscene_t")) * 10.0 >= float(_frames):
+			var img2 := root.get_texture().get_image()
+			var err2 := img2.save_png(_out)
+			print("shoot_maps: %s -> %s (%dx%d) err=%d" % [_room.get_file(), _out, img2.get_width(), img2.get_height(), err2])
+			return true
+		return false
 	if _extra == "shop" and _frames == 20:
 		var core2: Node = root.get_node("Core")
 		var w2: Variant = core2.world

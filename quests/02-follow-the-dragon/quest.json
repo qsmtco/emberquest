@@ -1,0 +1,37 @@
+{
+ "format": 1,
+ "id": "02-follow-the-dragon",
+ "title": "Follow the Dragon",
+ "order": 2,
+ "prerequisites": [
+  "01-save-the-baby-dragon"
+ ],
+ "briefing": "A big dragon snatched the baby and flew east. Follow it toward the mountains. (Stub \u2014 quest 02 content comes later as its own plugin.)",
+ "start": {
+  "map": "village",
+  "spawn": "from-clearing"
+ },
+ "objectives": [
+  {
+   "id": "follow-dragon",
+   "text": "Follow the dragon",
+   "when": {
+    "event": "map_entered",
+    "map": "village"
+   }
+  }
+ ],
+ "rewards": {
+  "points": 0
+ },
+ "maps": [
+  {
+   "id": "village",
+   "kind": "painted",
+   "file": "maps/village.paint.json"
+  }
+ ],
+ "dialogue": [],
+ "sprites": [],
+ "script": "quest.gd"
+}
