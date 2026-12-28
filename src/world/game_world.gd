@@ -407,8 +407,9 @@ func _add_prop(node: Node, pos: Vector2) -> void:
 	entities.add_child(node)
 	_prop_nodes.append(node)
 
-## Ambient fx from object props: smoke="dx,dy" (chimney smoke,
-## building/decor), spray="dx,dy" (fountain droplets, decor/building),
+## Ambient fx from object props: smoke="dx,dy" (light chimney smoke,
+## building/decor) or smoke="dx,dy,dark" (heavy black coal smoke, e.g.
+## the armory), spray="dx,dy" (fountain droplets, decor/building),
 ## glow="dx,dy" (flickering warm lamp glow, decor/building).
 ## Offsets are world px from the object pos (bottom-center anchor).
 func _add_fx_from_props(props: Dictionary, base: Vector2) -> void:
@@ -419,7 +420,7 @@ func _add_fx_from_props(props: Dictionary, base: Vector2) -> void:
 		var parts := s.split(",")
 		var at := base + Vector2(float(parts[0]), float(parts[1]))
 		if key == "smoke":
-			_add_smoke(at)
+			_add_smoke(at, parts.size() >= 3 and parts[2].strip_edges() == "dark")
 		elif key == "spray":
 			_add_spray(at)
 		else:
@@ -455,36 +456,43 @@ func _fx_ramp(points: Array) -> GradientTexture1D:
 	return tex
 
 
-## Gentle chimney smoke: slow puffs that rise, drift, grow and fade.
-func _add_smoke(pos: Vector2) -> void:
+## Chimney smoke: slow puffs that rise, drift, grow and fade. The dark
+## variant is heavy black coal smoke: more, bigger, darker puffs.
+func _add_smoke(pos: Vector2, dark: bool = false) -> void:
 	var p := GPUParticles2D.new()
-	p.amount = 24
-	p.lifetime = 3.5
-	p.preprocess = 3.5
+	p.amount = 64 if dark else 24
+	p.lifetime = 4.5 if dark else 3.5
+	p.preprocess = p.lifetime
 	p.local_coords = false
 	p.texture = _soft_puff_texture()
 	p.z_index = 1
-	p.visibility_rect = Rect2(-90, -170, 180, 190)
+	p.visibility_rect = Rect2(-110, -220, 220, 240) if dark else Rect2(-90, -170, 180, 190)
 	var m := ParticleProcessMaterial.new()
 	m.particle_flag_disable_z = true
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	m.emission_sphere_radius = 2.0
+	m.emission_sphere_radius = 3.0 if dark else 2.0
 	m.direction = Vector3(0.25, -1, 0)
-	m.spread = 12.0
-	m.gravity = Vector3(0, -6, 0)
-	m.initial_velocity_min = 9.0
-	m.initial_velocity_max = 14.0
-	m.scale_min = 0.10
-	m.scale_max = 0.16
+	m.spread = 16.0 if dark else 12.0
+	m.gravity = Vector3(0, -9, 0) if dark else Vector3(0, -6, 0)
+	m.initial_velocity_min = 13.0 if dark else 9.0
+	m.initial_velocity_max = 20.0 if dark else 14.0
+	m.scale_min = 0.16 if dark else 0.10
+	m.scale_max = 0.26 if dark else 0.16
 	var grow := Curve.new()
 	grow.add_point(Vector2(0.0, 0.45))
 	grow.add_point(Vector2(1.0, 1.6))
 	var grow_tex := CurveTexture.new()
 	grow_tex.curve = grow
 	m.scale_curve = grow_tex
-	m.color_ramp = _fx_ramp([[0.0, Color(0.92, 0.90, 0.88, 0.0)],
-		[0.18, Color(0.92, 0.90, 0.88, 0.5)],
-		[1.0, Color(0.95, 0.94, 0.93, 0.0)]])
+	if dark:
+		m.color_ramp = _fx_ramp([[0.0, Color(0.05, 0.05, 0.06, 0.0)],
+			[0.15, Color(0.08, 0.08, 0.09, 0.78)],
+			[0.6, Color(0.16, 0.16, 0.17, 0.55)],
+			[1.0, Color(0.25, 0.25, 0.26, 0.0)]])
+	else:
+		m.color_ramp = _fx_ramp([[0.0, Color(0.92, 0.90, 0.88, 0.0)],
+			[0.18, Color(0.92, 0.90, 0.88, 0.5)],
+			[1.0, Color(0.95, 0.94, 0.93, 0.0)]])
 	p.process_material = m
 	_add_prop(p, pos)
 
@@ -729,7 +737,8 @@ func _build_props() -> void:
 	# Building sprites (inn proof): picture + solid base + transition door
 	# in one placeable object. props: sprite, scale, solid "w,h,yoff",
 	# to_map, to_spawn, door_dx/door_dy (offset from object pos), interact,
-# smoke="dx,dy" chimney-smoke offset (see _add_fx_from_props).
+# smoke="dx,dy" chimney-smoke offset, or "dx,dy,dark" for heavy black
+# coal smoke (see _add_fx_from_props).
 	for o_v in room.objects_of("building"):
 		var ob: Dictionary = o_v
 		var bsp := str(ob.props.get("sprite", ""))

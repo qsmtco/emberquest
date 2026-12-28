@@ -506,7 +506,8 @@
     "to_map": "armory",
     "to_spawn": "from-village",
     "door_dx": "42",
-    "door_dy": "-46"
+    "door_dy": "-46",
+    "smoke": "-14,-149,dark"
    }
   },
   {

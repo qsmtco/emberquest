@@ -420,7 +420,8 @@
    "props": {
     "sprite": "res://assets/sprites/world/building-blacksmith.png",
     "scale": "0.3333",
-    "solid": "128,55,-45"
+    "solid": "128,55,-45",
+    "smoke": "-14,-149,dark"
    }
   },
   {
