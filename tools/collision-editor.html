@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>EmberQuest collision editor — village</title>
 <style>body{background:#1a1a1a;color:#eee;font-family:sans-serif;margin:12px}canvas{border:1px solid #555;cursor:crosshair;max-width:100%}button{margin:4px;padding:6px 12px}</style></head><body>
 <h3>Village collision editor</h3>
-<p>Drag points to move them. Click a building name to select it. Drag yellow points. Click near the outline to add a point. Right-click a point to delete it. Red fill = solid, cannot walk there. <b>Click an edge to delete it — that is the door.</b> It turns green; click again to restore. Drag points to shape the building. Download converts each deleted edge into the notch the game needs. When it looks right, hit Download and replace <code>quests/01-save-the-baby-dragon/maps/village.paint.json</code>, then rebuild.</p>
+<p>Drag points to move them. Click a building name to select it. Drag yellow points. Click near the outline to add a point. Right-click a point to delete it. Red fill = solid, cannot walk there. <b>Hold Alt and click an edge to delete it — that is the door.</b> It turns green; Alt+click it again to recreate the edge. Drag points to shape the building. Download converts each deleted edge into the notch the game needs. When it looks right, hit Download and replace <code>quests/01-save-the-baby-dragon/maps/village.paint.json</code>, then rebuild.</p>
 <div id="names"></div>
 <canvas id="c" width="1600" height="960"></canvas><br>
 <button onclick="download()">Download village.paint.json</button>
@@ -16,9 +16,11 @@ function draw(){ctx.drawImage(img,0,0,1600,960);for(const k in polys){const p=po
 function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*1600/r.width/2,(e.clientY-r.top)*960/r.height/2]}
 cv.onmousedown=e=>{const[x,y]=pos(e);const p=polys[sel];
  for(let i=0;i<p.length;i++)if(Math.hypot(p[i][0]-x,p[i][1]-y)<8){if(e.button===2){p.splice(i,1);draw()}else drag=i;return}
- // click an edge to delete it (door gap); click again to restore
+ // Alt+click an edge to delete it (door gap); Alt+click again to restore
+ if(e.altKey){
  for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];const dx=b[0]-a[0],dy=b[1]-a[1];const L2=dx*dx+dy*dy||1;let tt=((x-a[0])*dx+(y-a[1])*dy)/L2;tt=Math.max(0,Math.min(1,tt));const d=Math.hypot(x-(a[0]+tt*dx),y-(a[1]+tt*dy));
-  if(d<6){deleted[sel]=deleted[sel]||new Set();deleted[sel].has(i)?deleted[sel].delete(i):deleted[sel].add(i);draw();return}}
+  if(d<6){deleted[sel]=deleted[sel]||new Set();deleted[sel].has(i)?deleted[sel].delete(i):deleted[sel].add(i);draw();return}}}
+
  let best=0,bd=1e9;p.forEach((pt,i)=>{const d=Math.hypot(pt[0]-x,pt[1]-y);if(d<bd){bd=d;best=i}});
  p.splice(best+1,0,[Math.round(x),Math.round(y)]);drag=best+1;draw()};
 cv.onmousemove=e=>{if(drag===null)return;const[x,y]=pos(e);polys[sel][drag]=[Math.round(x),Math.round(y)];draw()};
