@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>EmberQuest collision editor — village</title>
 <style>body{background:#1a1a1a;color:#eee;font-family:sans-serif;margin:12px}canvas{border:1px solid #555;cursor:crosshair;max-width:100%}button{margin:4px;padding:6px 12px}</style></head><body>
 <h3>Village collision editor</h3>
-<p>Drag points to move them. Click a building name to select it. Drag yellow points. Click near the outline to add a point. Right-click a point to delete it. Red fill = solid, cannot walk there. <b>Hold Alt and click an edge to delete it — that is the door.</b> It turns green; Alt+click it again to recreate the edge. Drag points to shape the building. Download converts each deleted edge into the notch the game needs. When it looks right, hit Download and replace <code>quests/01-save-the-baby-dragon/maps/village.paint.json</code>, then rebuild. Sprites mode: <b>actual sprites are drawn at game size — drag anywhere on the picture to move it</b> (selected sprite gets a yellow outline; Delete sprite removes it). <b>+ building (inn)</b> includes <code>smoke:'27,-141'</code> (animated chimney smoke, offset in world px from the object) and <b>+ fountain (decor)</b> includes <code>spray:'0,-76'</code> (animated water droplets); edit those offsets in the downloaded .paint.json if you move/rescale them.</p>
+<p>Drag points to move them. Click a building name to select it. Drag yellow points. Click near the outline to add a point. Right-click a point to delete it. Red fill = solid, cannot walk there. <b>Hold Alt and click an edge to delete it — that is the door.</b> It turns green; Alt+click it again to recreate the edge. Drag points to shape the building. Download converts each deleted edge into the notch the game needs. When it looks right, hit Download and replace <code>quests/01-save-the-baby-dragon/maps/village.paint.json</code>, then rebuild. Sprites mode: <b>actual sprites are drawn at game size — drag anywhere on the picture to move it</b> (selected sprite gets a yellow outline; Delete sprite removes it). <b>+ building (inn)</b> includes <code>smoke:'27,-141'</code> (animated chimney smoke, offset in world px from the object) and <b>+ fountain (decor)</b> includes <code>spray:'0,-76'</code> (animated water droplets); edit those offsets in the downloaded .paint.json if you move/rescale them. The village background is now ground only (grass/paths/plaza): every building, stall, well, lamppost, tree, fence, flower patch and prop is a sprite you can drag in Sprites mode, and the palette/side list can place more of each (buildings carry their solid base and, where enterable, their transition).</p>
 <div id="names"></div>
 <div style="display:flex;gap:10px;align-items:flex-start"><canvas id="c" width="1600" height="960" style="flex:1;min-width:0"></canvas><div id="sidelist" style="display:none;width:190px;max-height:960px;overflow:auto;background:#222;padding:8px"></div></div><br>
 <label style="margin:4px;padding:6px 12px;background:#444;cursor:pointer">Open any .paint.json file<input type="file" accept=".json" style="display:none" onchange="loadFile(this)"></label><button id="modeBtn" onclick="toggleMode()">Mode: Collision</button><span id="palette" style="display:none"></span><span id="paintbar" style="display:none">Brush <input type="range" id="brush" min="4" max="80" value="24"> <button onclick="pickMode()">Pick color (then click floor)</button><button onclick="undoPaint()">Undo</button><button onclick="downloadBg()">Download background PNG</button></span><button onclick="newShape()">+ New shape</button><button onclick="deleteShape()">Delete shape</button><button onclick="download()">Download village.paint.json</button>
@@ -12,7 +12,7 @@ const DATA={
  "height_px": 480,
  "tile_px": 32,
  "background": "res://assets/painted/village.png",
- "source": "emberquest-village.zip village.png 1600x960 scaled /2 to 800x480; collision aligned to painting (building footprints with door gaps cut at inn/weapon/armory doors, fountain shrunk to basin, well recentered, stall rects shrunk to counters); west entrance gap at y196-244. | collision footprints slanted to match three-quarter painted buildings (PR art/angled-collision)",
+ "source": "Ground-only village plate (grass/paths/plaza) + every building/stall/well/lamppost/tree/fence/flower/prop as a placed sprite object (softened cutouts from the original painting). Collision rides on sprite solid rects; wall polygons remain.",
  "collision_polygons": {
   "wall-north": [
    [
@@ -127,464 +127,6 @@ const DATA={
     1,
     204
    ]
-  ],
-  "weapon-shop": [
-   [
-    583,
-    0
-   ],
-   [
-    632,
-    18
-   ],
-   [
-    707,
-    64
-   ],
-   [
-    709,
-    132
-   ],
-   [
-    687,
-    139
-   ],
-   [
-    665,
-    161
-   ],
-   [
-    622,
-    167
-   ],
-   [
-    599,
-    152
-   ],
-   [
-    601,
-    132
-   ],
-   [
-    601,
-    116
-   ],
-   [
-    592,
-    109
-   ],
-   [
-    581,
-    120
-   ],
-   [
-    561,
-    131
-   ],
-   [
-    563,
-    132
-   ],
-   [
-    574,
-    110
-   ],
-   [
-    545,
-    96
-   ],
-   [
-    534,
-    119
-   ],
-   [
-    531,
-    117
-   ],
-   [
-    536,
-    97
-   ],
-   [
-    539,
-    77
-   ],
-   [
-    555,
-    72
-   ],
-   [
-    567,
-    73
-   ],
-   [
-    555,
-    42
-   ]
-  ],
-  "blacksmith": [
-   [
-    85,
-    229
-   ],
-   [
-    117,
-    237
-   ],
-   [
-    143,
-    250
-   ],
-   [
-    163,
-    235
-   ],
-   [
-    183,
-    255
-   ],
-   [
-    178,
-    274
-   ],
-   [
-    206,
-    296
-   ],
-   [
-    203,
-    315
-   ],
-   [
-    187,
-    315
-   ],
-   [
-    189,
-    325
-   ],
-   [
-    205,
-    329
-   ],
-   [
-    202,
-    322
-   ],
-   [
-    186,
-    330
-   ],
-   [
-    200,
-    359
-   ],
-   [
-    216,
-    351
-   ],
-   [
-    218,
-    356
-   ],
-   [
-    208,
-    362
-   ],
-   [
-    183,
-    352
-   ],
-   [
-    153,
-    366
-   ],
-   [
-    163,
-    386
-   ],
-   [
-    123,
-    403
-   ],
-   [
-    110,
-    389
-   ],
-   [
-    93,
-    391
-   ],
-   [
-    60,
-    377
-   ],
-   [
-    48,
-    291
-   ],
-   [
-    58,
-    268
-   ],
-   [
-    75,
-    243
-   ]
-  ],
-  "cottage-purple": [
-   [
-    678,
-    232
-   ],
-   [
-    707,
-    218
-   ],
-   [
-    738,
-    269
-   ],
-   [
-    732,
-    302
-   ],
-   [
-    668,
-    336
-   ],
-   [
-    671,
-    320
-   ],
-   [
-    640,
-    304
-   ],
-   [
-    626,
-    312
-   ],
-   [
-    618,
-    274
-   ]
-  ],
-  "cottage-green": [
-   [
-    632,
-    339
-   ],
-   [
-    663,
-    383
-   ],
-   [
-    659,
-    422
-   ],
-   [
-    604,
-    458
-   ],
-   [
-    585,
-    447
-   ],
-   [
-    589,
-    431
-   ],
-   [
-    578,
-    424
-   ],
-   [
-    566,
-    434
-   ],
-   [
-    554,
-    442
-   ],
-   [
-    537,
-    431
-   ],
-   [
-    544,
-    389
-   ],
-   [
-    599,
-    349
-   ]
-  ],
-  "well": [
-   [
-    514,
-    162
-   ],
-   [
-    513,
-    178
-   ],
-   [
-    503,
-    184
-   ],
-   [
-    493,
-    189
-   ],
-   [
-    476,
-    187
-   ],
-   [
-    465,
-    180
-   ],
-   [
-    463,
-    163
-   ],
-   [
-    467,
-    147
-   ],
-   [
-    463,
-    129
-   ],
-   [
-    480,
-    107
-   ],
-   [
-    498,
-    120
-   ],
-   [
-    515,
-    135
-   ],
-   [
-    507,
-    152
-   ]
-  ],
-  "stall-red": [
-   [
-    245,
-    154
-   ],
-   [
-    286,
-    132
-   ],
-   [
-    309,
-    145
-   ],
-   [
-    319,
-    189
-   ],
-   [
-    296,
-    207
-   ],
-   [
-    298,
-    207
-   ],
-   [
-    294,
-    185
-   ],
-   [
-    263,
-    191
-   ],
-   [
-    267,
-    212
-   ],
-   [
-    268,
-    212
-   ],
-   [
-    252,
-    207
-   ]
-  ],
-  "stall-yellow": [
-   [
-    301,
-    118
-   ],
-   [
-    348,
-    99
-   ],
-   [
-    364,
-    122
-   ],
-   [
-    377,
-    152
-   ],
-   [
-    337,
-    177
-   ],
-   [
-    318,
-    165
-   ],
-   [
-    306,
-    135
-   ]
-  ],
-  "stall-purple": [
-   [
-    452,
-    264
-   ],
-   [
-    508,
-    254
-   ],
-   [
-    512,
-    298
-   ],
-   [
-    458,
-    310
-   ]
-  ],
-  "stall-green": [
-   [
-    500,
-    230
-   ],
-   [
-    556,
-    220
-   ],
-   [
-    560,
-    264
-   ],
-   [
-    506,
-    276
-   ]
   ]
  },
  "movement_polygons": {},
@@ -594,8 +136,8 @@ const DATA={
   {
    "name": "from-clearing",
    "type": "spawn",
-   "x": 30,
-   "y": 220,
+   "x": 28,
+   "y": 191,
    "w": 0,
    "h": 0,
    "props": {
@@ -605,8 +147,8 @@ const DATA={
   {
    "name": "inn-front",
    "type": "spawn",
-   "x": 192,
-   "y": 182,
+   "x": 204,
+   "y": 170,
    "w": 0,
    "h": 0,
    "props": {
@@ -616,8 +158,8 @@ const DATA={
   {
    "name": "weapon-front",
    "type": "spawn",
-   "x": 532,
-   "y": 110,
+   "x": 579,
+   "y": 142,
    "w": 0,
    "h": 0,
    "props": {
@@ -627,8 +169,8 @@ const DATA={
   {
    "name": "armory-front",
    "type": "spawn",
-   "x": 222,
-   "y": 341,
+   "x": 177,
+   "y": 372,
    "w": 0,
    "h": 0,
    "props": {
@@ -638,8 +180,8 @@ const DATA={
   {
    "name": "stall-front",
    "type": "spawn",
-   "x": 280,
-   "y": 236,
+   "x": 332,
+   "y": 186,
    "w": 0,
    "h": 0,
    "props": {
@@ -649,8 +191,8 @@ const DATA={
   {
    "name": "to-clearing",
    "type": "door",
-   "x": 10,
-   "y": 220,
+   "x": 8,
+   "y": 172,
    "w": 0,
    "h": 0,
    "props": {
@@ -660,34 +202,10 @@ const DATA={
    }
   },
   {
-   "name": "to-weapon",
-   "type": "door",
-   "x": 556,
-   "y": 110,
-   "w": 0,
-   "h": 0,
-   "props": {
-    "to_map": "weapon-shop",
-    "to_spawn": "from-village"
-   }
-  },
-  {
-   "name": "to-armory",
-   "type": "door",
-   "x": 200,
-   "y": 341,
-   "w": 0,
-   "h": 0,
-   "props": {
-    "to_map": "armory",
-    "to_spawn": "from-village"
-   }
-  },
-  {
    "name": "food-stall",
    "type": "door",
-   "x": 280,
-   "y": 196,
+   "x": 322,
+   "y": 172,
    "w": 0,
    "h": 0,
    "props": {
@@ -699,8 +217,8 @@ const DATA={
   {
    "name": "merchant",
    "type": "villager",
-   "x": 455,
-   "y": 205,
+   "x": 494,
+   "y": 229,
    "w": 0,
    "h": 0,
    "props": {
@@ -714,8 +232,8 @@ const DATA={
   {
    "name": "homeless",
    "type": "villager",
-   "x": 360,
-   "y": 262,
+   "x": 329,
+   "y": 253,
    "w": 0,
    "h": 0,
    "props": {
@@ -807,8 +325,8 @@ const DATA={
   {
    "name": "fighter1",
    "type": "villager",
-   "x": 235,
-   "y": 332,
+   "x": 301,
+   "y": 421,
    "w": 0,
    "h": 0,
    "props": {
@@ -822,8 +340,8 @@ const DATA={
   {
    "name": "fighter2",
    "type": "villager",
-   "x": 267,
-   "y": 332,
+   "x": 341,
+   "y": 425,
    "w": 0,
    "h": 0,
    "props": {
@@ -867,8 +385,8 @@ const DATA={
   {
    "name": "farmer",
    "type": "villager",
-   "x": 240,
-   "y": 300,
+   "x": 292,
+   "y": 306,
    "w": 0,
    "h": 0,
    "props": {
@@ -897,8 +415,8 @@ const DATA={
   {
    "name": "old-woman",
    "type": "villager",
-   "x": 185,
-   "y": 200,
+   "x": 211,
+   "y": 249,
    "w": 0,
    "h": 0,
    "props": {
@@ -912,8 +430,8 @@ const DATA={
   {
    "name": "campfire",
    "type": "decor",
-   "x": 222,
-   "y": 196,
+   "x": 322,
+   "y": 407,
    "w": 0,
    "h": 0,
    "props": {
@@ -925,8 +443,8 @@ const DATA={
   {
    "name": "inn",
    "type": "building",
-   "x": 168,
-   "y": 175,
+   "x": 173,
+   "y": 177,
    "w": 0,
    "h": 0,
    "props": {
@@ -944,7 +462,7 @@ const DATA={
    "name": "fountain",
    "type": "decor",
    "x": 402,
-   "y": 262,
+   "y": 265,
    "w": 0,
    "h": 0,
    "props": {
@@ -952,6 +470,1223 @@ const DATA={
     "scale": "0.1234",
     "solid": "88,60,-38",
     "spray": "0,-76"
+   }
+  },
+  {
+   "name": "slime-1",
+   "type": "enemy",
+   "x": 477,
+   "y": 455,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "core:slime"
+   }
+  },
+  {
+   "name": "weapon-shop",
+   "type": "building",
+   "x": 624,
+   "y": 166,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/building-weapon-shop.png",
+    "scale": "0.3333",
+    "solid": "120,48,-40",
+    "to_map": "weapon-shop",
+    "to_spawn": "from-village",
+    "door_dx": "-32",
+    "door_dy": "-42"
+   }
+  },
+  {
+   "name": "blacksmith",
+   "type": "building",
+   "x": 126,
+   "y": 402,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/building-blacksmith.png",
+    "scale": "0.3333",
+    "solid": "128,55,-45",
+    "to_map": "armory",
+    "to_spawn": "from-village",
+    "door_dx": "42",
+    "door_dy": "-46"
+   }
+  },
+  {
+   "name": "cottage-purple",
+   "type": "building",
+   "x": 678,
+   "y": 342,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/building-cottage-purple.png",
+    "scale": "0.3333",
+    "solid": "104,45,-35"
+   }
+  },
+  {
+   "name": "cottage-green",
+   "type": "building",
+   "x": 603,
+   "y": 456,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/building-cottage-green.png",
+    "scale": "0.3333",
+    "solid": "100,45,-35"
+   }
+  },
+  {
+   "name": "well",
+   "type": "decor",
+   "x": 490,
+   "y": 193,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/well.png",
+    "scale": "0.3333",
+    "solid": "52,30,-22"
+   }
+  },
+  {
+   "name": "stall-red-1",
+   "type": "decor",
+   "x": 280,
+   "y": 213,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/stall-red.png",
+    "scale": "0.3333",
+    "solid": "62,34,-24"
+   }
+  },
+  {
+   "name": "stall-yellow-1",
+   "type": "decor",
+   "x": 336,
+   "y": 181,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/stall-yellow.png",
+    "scale": "0.3333",
+    "solid": "62,34,-24"
+   }
+  },
+  {
+   "name": "stall-purple-1",
+   "type": "decor",
+   "x": 482,
+   "y": 346,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/stall-purple.png",
+    "scale": "0.3333",
+    "solid": "70,36,-26"
+   }
+  },
+  {
+   "name": "stall-green-1",
+   "type": "decor",
+   "x": 545,
+   "y": 313,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/stall-green.png",
+    "scale": "0.3333",
+    "solid": "66,36,-26"
+   }
+  },
+  {
+   "name": "lamppost-1",
+   "type": "decor",
+   "x": 297,
+   "y": 128,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/lamppost.png",
+    "scale": "0.3333",
+    "solid": "12,8,-4"
+   }
+  },
+  {
+   "name": "lamppost-2",
+   "type": "decor",
+   "x": 437,
+   "y": 128,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/lamppost.png",
+    "scale": "0.3333",
+    "solid": "12,8,-4"
+   }
+  },
+  {
+   "name": "lamppost-3",
+   "type": "decor",
+   "x": 567,
+   "y": 204,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/lamppost.png",
+    "scale": "0.3333",
+    "solid": "12,8,-4"
+   }
+  },
+  {
+   "name": "lamppost-4",
+   "type": "decor",
+   "x": 238,
+   "y": 262,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/lamppost.png",
+    "scale": "0.3333",
+    "solid": "12,8,-4"
+   }
+  },
+  {
+   "name": "lamppost-5",
+   "type": "decor",
+   "x": 572,
+   "y": 262,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/lamppost.png",
+    "scale": "0.3333",
+    "solid": "12,8,-4"
+   }
+  },
+  {
+   "name": "lamppost-6",
+   "type": "decor",
+   "x": 348,
+   "y": 330,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/lamppost.png",
+    "scale": "0.3333",
+    "solid": "12,8,-4"
+   }
+  },
+  {
+   "name": "tree-pine-1",
+   "type": "decor",
+   "x": 35,
+   "y": 156,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.3333",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-2",
+   "type": "decor",
+   "x": 112,
+   "y": 82,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.3",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-3",
+   "type": "decor",
+   "x": 218,
+   "y": 92,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.3",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-4",
+   "type": "decor",
+   "x": 660,
+   "y": 58,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.28",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-5",
+   "type": "decor",
+   "x": 782,
+   "y": 150,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.3333",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-6",
+   "type": "decor",
+   "x": 16,
+   "y": 302,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.26",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-7",
+   "type": "decor",
+   "x": 10,
+   "y": 436,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.24",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-8",
+   "type": "decor",
+   "x": 128,
+   "y": 492,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.2",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-9",
+   "type": "decor",
+   "x": 228,
+   "y": 494,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.2",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-10",
+   "type": "decor",
+   "x": 792,
+   "y": 486,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.26",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-pine-11",
+   "type": "decor",
+   "x": 792,
+   "y": 320,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-pine.png",
+    "scale": "0.3",
+    "solid": "20,14,-7"
+   }
+  },
+  {
+   "name": "tree-round-1",
+   "type": "decor",
+   "x": 747,
+   "y": 292,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-round.png",
+    "scale": "0.3333",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "tree-round-2",
+   "type": "decor",
+   "x": 288,
+   "y": 98,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-round.png",
+    "scale": "0.3",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "tree-round-3",
+   "type": "decor",
+   "x": 522,
+   "y": 82,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-round.png",
+    "scale": "0.3",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "tree-round-4",
+   "type": "decor",
+   "x": 252,
+   "y": 478,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-round.png",
+    "scale": "0.32",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "tree-round-5",
+   "type": "decor",
+   "x": 742,
+   "y": 258,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/tree-round.png",
+    "scale": "0.26",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "bush-round-1",
+   "type": "decor",
+   "x": 148,
+   "y": 90,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.3333",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-2",
+   "type": "decor",
+   "x": 168,
+   "y": 288,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.3",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-3",
+   "type": "decor",
+   "x": 332,
+   "y": 72,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.28",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-4",
+   "type": "decor",
+   "x": 566,
+   "y": 58,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.28",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-5",
+   "type": "decor",
+   "x": 212,
+   "y": 140,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.26",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-6",
+   "type": "decor",
+   "x": 622,
+   "y": 392,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.3",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-7",
+   "type": "decor",
+   "x": 678,
+   "y": 348,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.28",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-8",
+   "type": "decor",
+   "x": 612,
+   "y": 330,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.26",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-9",
+   "type": "decor",
+   "x": 118,
+   "y": 428,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.28",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-10",
+   "type": "decor",
+   "x": 540,
+   "y": 382,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.28",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-11",
+   "type": "decor",
+   "x": 700,
+   "y": 300,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.24",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "bush-round-12",
+   "type": "decor",
+   "x": 300,
+   "y": 330,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/bush-round.png",
+    "scale": "0.24",
+    "solid": "34,16,-10"
+   }
+  },
+  {
+   "name": "fence-vertical-1",
+   "type": "decor",
+   "x": 71,
+   "y": 168,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-vertical.png",
+    "scale": "0.3333",
+    "solid": "14,64,-32"
+   }
+  },
+  {
+   "name": "fence-seg-ne-1",
+   "type": "decor",
+   "x": 118,
+   "y": 92,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-seg-ne.png",
+    "scale": "0.24",
+    "solid": "92,14,-10"
+   }
+  },
+  {
+   "name": "fence-seg-se-1",
+   "type": "decor",
+   "x": 93,
+   "y": 453,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-seg-se.png",
+    "scale": "0.3333",
+    "solid": "110,14,-10"
+   }
+  },
+  {
+   "name": "fence-seg-se-2",
+   "type": "decor",
+   "x": 258,
+   "y": 352,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-seg-se.png",
+    "scale": "0.3",
+    "solid": "110,14,-10"
+   }
+  },
+  {
+   "name": "fence-seg-ne-2",
+   "type": "decor",
+   "x": 688,
+   "y": 192,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-seg-ne.png",
+    "scale": "0.3333",
+    "solid": "92,14,-10"
+   }
+  },
+  {
+   "name": "fence-seg-se-3",
+   "type": "decor",
+   "x": 752,
+   "y": 332,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-seg-se.png",
+    "scale": "0.3",
+    "solid": "110,14,-10"
+   }
+  },
+  {
+   "name": "fence-seg-se-4",
+   "type": "decor",
+   "x": 522,
+   "y": 432,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-seg-se.png",
+    "scale": "0.28",
+    "solid": "110,14,-10"
+   }
+  },
+  {
+   "name": "fence-seg-ne-3",
+   "type": "decor",
+   "x": 688,
+   "y": 462,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-seg-ne.png",
+    "scale": "0.3",
+    "solid": "92,14,-10"
+   }
+  },
+  {
+   "name": "fence-vertical-2",
+   "type": "decor",
+   "x": 548,
+   "y": 372,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-vertical.png",
+    "scale": "0.26",
+    "solid": "14,64,-32"
+   }
+  },
+  {
+   "name": "fence-vertical-3",
+   "type": "decor",
+   "x": 278,
+   "y": 378,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-vertical.png",
+    "scale": "0.26",
+    "solid": "14,64,-32"
+   }
+  },
+  {
+   "name": "fence-seg-ne-4",
+   "type": "decor",
+   "x": 640,
+   "y": 420,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-seg-ne.png",
+    "scale": "0.24",
+    "solid": "92,14,-10"
+   }
+  },
+  {
+   "name": "fence-vertical-4",
+   "type": "decor",
+   "x": 650,
+   "y": 432,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fence-vertical.png",
+    "scale": "0.24",
+    "solid": "14,64,-32"
+   }
+  },
+  {
+   "name": "flower-patch-1",
+   "type": "decor",
+   "x": 114,
+   "y": 189,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.3333"
+   }
+  },
+  {
+   "name": "flower-patch-2",
+   "type": "decor",
+   "x": 238,
+   "y": 152,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.3"
+   }
+  },
+  {
+   "name": "flower-patch-3",
+   "type": "decor",
+   "x": 262,
+   "y": 122,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.26"
+   }
+  },
+  {
+   "name": "flower-patch-4",
+   "type": "decor",
+   "x": 505,
+   "y": 112,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.26"
+   }
+  },
+  {
+   "name": "flower-patch-5",
+   "type": "decor",
+   "x": 712,
+   "y": 326,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.28"
+   }
+  },
+  {
+   "name": "flower-patch-6",
+   "type": "decor",
+   "x": 662,
+   "y": 438,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.3"
+   }
+  },
+  {
+   "name": "flower-patch-7",
+   "type": "decor",
+   "x": 606,
+   "y": 472,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.3"
+   }
+  },
+  {
+   "name": "flower-patch-8",
+   "type": "decor",
+   "x": 738,
+   "y": 420,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.28"
+   }
+  },
+  {
+   "name": "flower-patch-9",
+   "type": "decor",
+   "x": 288,
+   "y": 326,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.26"
+   }
+  },
+  {
+   "name": "flower-patch-10",
+   "type": "decor",
+   "x": 128,
+   "y": 300,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.24"
+   }
+  },
+  {
+   "name": "flower-patch-11",
+   "type": "decor",
+   "x": 520,
+   "y": 300,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/flower-patch.png",
+    "scale": "0.22"
+   }
+  },
+  {
+   "name": "barrel-1",
+   "type": "decor",
+   "x": 710,
+   "y": 148,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.3333",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "barrel-2",
+   "type": "decor",
+   "x": 548,
+   "y": 140,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.3",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "barrel-3",
+   "type": "decor",
+   "x": 562,
+   "y": 120,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.28",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "barrel-4",
+   "type": "decor",
+   "x": 606,
+   "y": 164,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.3",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "barrel-5",
+   "type": "decor",
+   "x": 656,
+   "y": 158,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.3",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "barrel-6",
+   "type": "decor",
+   "x": 252,
+   "y": 204,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.3",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "barrel-7",
+   "type": "decor",
+   "x": 358,
+   "y": 160,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.28",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "barrel-8",
+   "type": "decor",
+   "x": 462,
+   "y": 340,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.3",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "barrel-9",
+   "type": "decor",
+   "x": 524,
+   "y": 336,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.28",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "barrel-10",
+   "type": "decor",
+   "x": 126,
+   "y": 404,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/barrel.png",
+    "scale": "0.28",
+    "solid": "18,12,-6"
+   }
+  },
+  {
+   "name": "crate-1",
+   "type": "decor",
+   "x": 298,
+   "y": 214,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/crate.png",
+    "scale": "0.3333",
+    "solid": "20,12,-6"
+   }
+  },
+  {
+   "name": "crate-2",
+   "type": "decor",
+   "x": 322,
+   "y": 206,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/crate.png",
+    "scale": "0.3",
+    "solid": "20,12,-6"
+   }
+  },
+  {
+   "name": "crate-3",
+   "type": "decor",
+   "x": 500,
+   "y": 330,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/crate.png",
+    "scale": "0.3",
+    "solid": "20,12,-6"
+   }
+  },
+  {
+   "name": "crate-4",
+   "type": "decor",
+   "x": 572,
+   "y": 306,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/crate.png",
+    "scale": "0.28",
+    "solid": "20,12,-6"
+   }
+  },
+  {
+   "name": "crate-5",
+   "type": "decor",
+   "x": 632,
+   "y": 162,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/crate.png",
+    "scale": "0.28",
+    "solid": "20,12,-6"
+   }
+  },
+  {
+   "name": "signpost-1",
+   "type": "decor",
+   "x": 170,
+   "y": 207,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/signpost-village.png",
+    "scale": "0.3333",
+    "solid": "10,6,-3"
+   }
+  },
+  {
+   "name": "rock-1",
+   "type": "decor",
+   "x": 454,
+   "y": 57,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/rock.png",
+    "scale": "0.3333",
+    "solid": "18,10,-5"
+   }
+  },
+  {
+   "name": "rock-2",
+   "type": "decor",
+   "x": 112,
+   "y": 208,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/rock.png",
+    "scale": "0.3",
+    "solid": "18,10,-5"
+   }
+  },
+  {
+   "name": "rock-3",
+   "type": "decor",
+   "x": 186,
+   "y": 54,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/rock.png",
+    "scale": "0.28",
+    "solid": "18,10,-5"
+   }
+  },
+  {
+   "name": "rock-4",
+   "type": "decor",
+   "x": 342,
+   "y": 458,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/rock.png",
+    "scale": "0.26",
+    "solid": "18,10,-5"
+   }
+  },
+  {
+   "name": "rock-5",
+   "type": "decor",
+   "x": 432,
+   "y": 462,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/rock.png",
+    "scale": "0.26",
+    "solid": "18,10,-5"
+   }
+  },
+  {
+   "name": "garden-bed-1",
+   "type": "decor",
+   "x": 728,
+   "y": 372,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/garden-bed.png",
+    "scale": "0.3333",
+    "solid": "64,30,-18"
+   }
+  },
+  {
+   "name": "garden-bed-2",
+   "type": "decor",
+   "x": 764,
+   "y": 340,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/garden-bed.png",
+    "scale": "0.3",
+    "solid": "64,30,-18"
+   }
+  },
+  {
+   "name": "garden-bed-3",
+   "type": "decor",
+   "x": 724,
+   "y": 402,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/garden-bed.png",
+    "scale": "0.3",
+    "solid": "64,30,-18"
+   }
+  },
+  {
+   "name": "garden-bed-4",
+   "type": "decor",
+   "x": 688,
+   "y": 372,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/garden-bed.png",
+    "scale": "0.28",
+    "solid": "64,30,-18"
+   }
+  },
+  {
+   "name": "wood-pile-1",
+   "type": "decor",
+   "x": 186,
+   "y": 442,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/wood-pile.png",
+    "scale": "0.3333",
+    "solid": "28,14,-7"
+   }
+  },
+  {
+   "name": "anvil-1",
+   "type": "decor",
+   "x": 217,
+   "y": 366,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/anvil.png",
+    "scale": "0.3333",
+    "solid": "26,14,-7"
    }
   }
  ]
@@ -964,15 +1699,17 @@ function buttons(){names.innerHTML='';for(const k in polys){const b=document.cre
 // Side list: every sprite already in the game (assets/sprites/world),
 // with its picture. Click one to place it as decor; real interactable
 // objects are the palette buttons above.
-const WORLD_SPRITES=['arrow','bomb','boomerang','bridge','bush','cage','cage-open','campfire','chest','chest-open','cracked-wall','cracked-wall-broken','crystal','crystal-lit','crystal-switch','door','gate','gate-open','hook_target','hookshot-post','npc','ping','plate','shrine','shrine-unlit','signpost','building-inn','fountain'];
+const WORLD_SPRITES=['arrow','bomb','boomerang','bridge','bush','cage','cage-open','campfire','chest','chest-open','cracked-wall','cracked-wall-broken','crystal','crystal-lit','crystal-switch','door','gate','gate-open','hook_target','hookshot-post','npc','ping','plate','shrine','shrine-unlit','signpost','building-inn','fountain','building-weapon-shop','building-blacksmith','building-cottage-purple','building-cottage-green','well','stall-red','stall-yellow','stall-purple','stall-green','tree-pine','tree-round','bush-round','lamppost','fence-seg-ne','fence-seg-se','fence-vertical','flower-patch','barrel','crate','signpost-village','rock','garden-bed','wood-pile','anvil'];
+const SPRITE_DEFAULTS={"building-weapon-shop": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-weapon-shop.png", "scale": "0.3333", "solid": "120,48,-40", "to_map": "weapon-shop", "to_spawn": "from-village", "door_dx": "-32", "door_dy": "-42"}}, "building-blacksmith": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-blacksmith.png", "scale": "0.3333", "solid": "128,55,-45", "to_map": "armory", "to_spawn": "from-village", "door_dx": "42", "door_dy": "-46"}}, "building-cottage-purple": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-cottage-purple.png", "scale": "0.3333", "solid": "104,45,-35"}}, "building-cottage-green": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-cottage-green.png", "scale": "0.3333", "solid": "100,45,-35"}}, "well": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/well.png", "scale": "0.3333", "solid": "52,30,-22"}}, "stall-red": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-red.png", "scale": "0.3333", "solid": "62,34,-24"}}, "stall-yellow": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-yellow.png", "scale": "0.3333", "solid": "62,34,-24"}}, "stall-purple": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-purple.png", "scale": "0.3333", "solid": "70,36,-26"}}, "stall-green": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-green.png", "scale": "0.3333", "solid": "66,36,-26"}}, "tree-pine": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-pine.png", "scale": "0.3333", "solid": "20,14,-7"}}, "tree-round": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-round.png", "scale": "0.3333", "solid": "18,12,-6"}}, "bush-round": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/bush-round.png", "scale": "0.3333", "solid": "34,16,-10"}}, "lamppost": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/lamppost.png", "scale": "0.3333", "solid": "12,8,-4"}}, "fence-seg-ne": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/fence-seg-ne.png", "scale": "0.3333", "solid": "92,14,-10"}}, "fence-seg-se": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/fence-seg-se.png", "scale": "0.3333", "solid": "110,14,-10"}}, "fence-vertical": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/fence-vertical.png", "scale": "0.3333", "solid": "14,64,-32"}}, "flower-patch": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/flower-patch.png", "scale": "0.3333"}}, "barrel": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/barrel.png", "scale": "0.3333", "solid": "18,12,-6"}}, "crate": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/crate.png", "scale": "0.3333", "solid": "20,12,-6"}}, "signpost-village": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/signpost-village.png", "scale": "0.3333", "solid": "10,6,-3"}}, "rock": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/rock.png", "scale": "0.3333", "solid": "18,10,-5"}}, "garden-bed": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/garden-bed.png", "scale": "0.3333", "solid": "64,30,-18"}}, "wood-pile": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/wood-pile.png", "scale": "0.3333", "solid": "28,14,-7"}}, "anvil": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/anvil.png", "scale": "0.3333", "solid": "26,14,-7"}}, "building-inn": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-inn.png", "scale": "0.20", "solid": "120,44,-42", "to_map": "inn", "to_spawn": "from-village", "door_dx": "24", "door_dy": "-17", "smoke": "27,-141"}}, "fountain": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/fountain.png", "scale": "0.1234", "solid": "88,60,-38", "spray": "0,-76"}}};
 const side=document.getElementById('sidelist');
 side.innerHTML='<b>Sprites in the game</b><br><small>Click to place (decor). For a chest that opens etc., use the + buttons above.</small>';
 WORLD_SPRITES.forEach(n=>{const d=document.createElement('div');
  d.style.cssText='display:flex;align-items:center;gap:8px;padding:4px;cursor:pointer';
  d.innerHTML='<img src="../assets/sprites/world/'+n+'.png" style="width:40px;height:40px;object-fit:contain;background:#333"> '+n;
  d.onclick=()=>{DATA.objects=DATA.objects||[];let i=1;while(DATA.objects.some(o=>o.name===n+'-'+i))i++;
-  DATA.objects.push({name:n+'-'+i,type:'decor',x:Math.round((DATA.width_px||800)/2),y:Math.round((DATA.height_px||480)/2),w:0,h:0,
-   props:{sprite:'res://assets/sprites/world/'+n+'.png',scale:'0.15'}});selObj=DATA.objects[DATA.objects.length-1];draw()};
+  const df=SPRITE_DEFAULTS[n];
+  DATA.objects.push({name:n+'-'+i,type:df?df.type:'decor',x:Math.round((DATA.width_px||800)/2),y:Math.round((DATA.height_px||480)/2),w:0,h:0,
+   props:df?JSON.parse(JSON.stringify(df.props)):{sprite:'res://assets/sprites/world/'+n+'.png',scale:'0.15'}});selObj=DATA.objects[DATA.objects.length-1];draw()};
  side.appendChild(d)});
 // Monsters the engine can spawn (SnapCodec.ENEMY_KINDS) — full pack wired.
 // Click to place a real enemy; drag it where it belongs.
@@ -1039,6 +1776,30 @@ const PALETTE=[
  ['campfire (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/campfire.png',scale:'0.1226',solid:'18,6,0'}})],
  ['fountain (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/fountain.png',scale:'0.1234',solid:'88,60,-38',spray:'0,-76'}})],
  ['building (inn)',n=>({type:'building',props:{sprite:'res://assets/sprites/world/building-inn.png',scale:'0.20',solid:'120,44,-42',to_map:'inn',to_spawn:'from-village',door_dx:'24',door_dy:'-17',smoke:'27,-141'}})],
+ ['building (weapon-shop)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-weapon-shop.png", "scale": "0.3333", "solid": "120,48,-40", "to_map": "weapon-shop", "to_spawn": "from-village", "door_dx": "-32", "door_dy": "-42"}})],
+ ['building (blacksmith)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-blacksmith.png", "scale": "0.3333", "solid": "128,55,-45", "to_map": "armory", "to_spawn": "from-village", "door_dx": "42", "door_dy": "-46"}})],
+ ['building (cottage-purple)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-cottage-purple.png", "scale": "0.3333", "solid": "104,45,-35"}})],
+ ['building (cottage-green)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-cottage-green.png", "scale": "0.3333", "solid": "100,45,-35"}})],
+ ['well (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/well.png", "scale": "0.3333", "solid": "52,30,-22"}})],
+ ['stall-red (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/stall-red.png", "scale": "0.3333", "solid": "62,34,-24"}})],
+ ['stall-yellow (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/stall-yellow.png", "scale": "0.3333", "solid": "62,34,-24"}})],
+ ['stall-purple (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/stall-purple.png", "scale": "0.3333", "solid": "70,36,-26"}})],
+ ['stall-green (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/stall-green.png", "scale": "0.3333", "solid": "66,36,-26"}})],
+ ['tree-pine (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/tree-pine.png", "scale": "0.3333", "solid": "20,14,-7"}})],
+ ['tree-round (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/tree-round.png", "scale": "0.3333", "solid": "18,12,-6"}})],
+ ['bush-round (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/bush-round.png", "scale": "0.3333", "solid": "34,16,-10"}})],
+ ['lamppost (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/lamppost.png", "scale": "0.3333", "solid": "12,8,-4"}})],
+ ['fence-seg-ne (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/fence-seg-ne.png", "scale": "0.3333", "solid": "92,14,-10"}})],
+ ['fence-seg-se (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/fence-seg-se.png", "scale": "0.3333", "solid": "110,14,-10"}})],
+ ['fence-vertical (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/fence-vertical.png", "scale": "0.3333", "solid": "14,64,-32"}})],
+ ['flower-patch (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/flower-patch.png", "scale": "0.3333"}})],
+ ['barrel (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/barrel.png", "scale": "0.3333", "solid": "18,12,-6"}})],
+ ['crate (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/crate.png", "scale": "0.3333", "solid": "20,12,-6"}})],
+ ['signpost-village (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/signpost-village.png", "scale": "0.3333", "solid": "10,6,-3"}})],
+ ['rock (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/rock.png", "scale": "0.3333", "solid": "18,10,-5"}})],
+ ['garden-bed (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/garden-bed.png", "scale": "0.3333", "solid": "64,30,-18"}})],
+ ['wood-pile (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/wood-pile.png", "scale": "0.3333", "solid": "28,14,-7"}})],
+ ['anvil (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/anvil.png", "scale": "0.3333", "solid": "26,14,-7"}})],
  ['door (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/door.png',scale:'0.15'}})],
 ];
 function toggleMode(){mode=mode==='collision'?'sprites':'collision';
