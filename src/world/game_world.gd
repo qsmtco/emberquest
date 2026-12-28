@@ -1159,7 +1159,10 @@ func _near_shop_keeper(pos: Vector2, shop: String, slack: float) -> Dictionary:
 ## M15: big-dragon cutscene (deterministic local phases from _cutscene_t;
 ## stage synced via snapshot "cs": 0 none, 1 playing (+t), 2 done/smashed).
 func _swap_smashed_bg() -> void:
-	if room != null and room is PaintedRoom:
+	# Only the cage room gets the smashed painting. Without the room
+	# check, _load_room re-applied it to every room after the cutscene,
+	# so the whole walk out showed the exploded cage room.
+	if room_path.contains("dungeon-cage") and room != null and room is PaintedRoom:
 		(room as PaintedRoom).set_background(SMASHED_BG)
 
 
