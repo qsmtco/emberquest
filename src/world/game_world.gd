@@ -2905,11 +2905,7 @@ func _process(delta: float) -> void:
 			hud.toast("Sound off (press M to unmute)" if now_muted else "Sound on")
 	if _cutscene_active:
 		_cutscene_step(delta)
-		# Skip only after the dragon is on screen (visible from t=1.7,
-		# crash at t=2.0): the E press that opened the cage, or an
-		# impatient second press, must not skip the dragon unseen.
-		if _cutscene_t > 3.0 and not typing and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack")):
-			_finish_cutscene(not client_mode)
+		# No skipping: the cutscene always plays through (Jason, 2026-12-27).
 	if not get_tree().paused:
 		_local_menu_and_prompt()
 		if hud != null and hud.is_victory_visible() and not typing:
