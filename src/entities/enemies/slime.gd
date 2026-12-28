@@ -9,12 +9,20 @@ const TEX := {
 	"core:skeleton": "res://assets/sprites/enemies/skeleton.png",
 	"core:pig": "res://assets/sprites/enemies/pig.png",
 }
-# M10 cast sheets for slime/pig (skeleton has no cast sheet — legacy).
+# M10 cast sheets for slime/pig; monster pack sheets for the rest.
 const CAST_TEX := {
 	"core:slime": "res://assets/sprites/cast/slime.png",
 	"core:pig": "res://assets/sprites/cast/pig.png",
+	"core:skeleton": "res://assets/sprites/cast/skeleton.png",
+	"core:bat": "res://assets/sprites/cast/bat.png",
+	"core:mushroom": "res://assets/sprites/cast/mushroom.png",
+	"core:spider": "res://assets/sprites/cast/spider.png",
+	"core:ghost": "res://assets/sprites/cast/ghost.png",
+	"core:goblin": "res://assets/sprites/cast/goblin.png",
+	"core:mimic": "res://assets/sprites/cast/mimic.png",
+	"core:stone-golem": "res://assets/sprites/cast/stone-golem.png",
 }
-const CAST_SCALE := {"core:slime": 0.14, "core:pig": 0.145}
+const CAST_SCALE := {"core:slime": 0.14, "core:pig": 0.145, "core:skeleton": 0.16, "core:bat": 0.13, "core:mushroom": 0.17, "core:spider": 0.16, "core:ghost": 0.15, "core:goblin": 0.15, "core:mimic": 0.15, "core:stone-golem": 0.24}
 const CAST_FEET := 234.0
 const PIG_FEET_BY_ROW := [222.0, 228.0, 210.0, 198.0]  # cast rows down/up/left/right
 
