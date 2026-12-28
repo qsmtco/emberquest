@@ -1,0 +1,120 @@
+{
+  "map": "village",
+  "painting": [
+    1600,
+    960
+  ],
+  "entry": {
+    "from": "clearing east path",
+    "door": "to-village",
+    "spawn": [
+      60,
+      440
+    ],
+    "return_door": "to-clearing",
+    "exit_west": [
+      0,
+      440
+    ]
+  },
+  "collision": [
+    {
+      "name": "inn",
+      "rect": [
+        170,
+        60,
+        500,
+        350
+      ]
+    },
+    {
+      "name": "shop",
+      "rect": [
+        1080,
+        20,
+        1450,
+        330
+      ]
+    },
+    {
+      "name": "blacksmith",
+      "rect": [
+        80,
+        470,
+        430,
+        800
+      ]
+    },
+    {
+      "name": "cottage-purple",
+      "rect": [
+        1240,
+        470,
+        1480,
+        690
+      ]
+    },
+    {
+      "name": "cottage-green",
+      "rect": [
+        1060,
+        680,
+        1370,
+        920
+      ]
+    },
+    {
+      "name": "fountain",
+      "circle": [
+        800,
+        440,
+        115
+      ]
+    },
+    {
+      "name": "well",
+      "circle": [
+        980,
+        300,
+        55
+      ]
+    },
+    {
+      "name": "stall-red",
+      "rect": [
+        470,
+        280,
+        610,
+        430
+      ]
+    },
+    {
+      "name": "stall-yellow",
+      "rect": [
+        580,
+        220,
+        720,
+        370
+      ]
+    },
+    {
+      "name": "stall-purple",
+      "rect": [
+        850,
+        540,
+        990,
+        700
+      ]
+    },
+    {
+      "name": "stall-green",
+      "rect": [
+        960,
+        470,
+        1100,
+        630
+      ]
+    }
+  ],
+  "note": "Approximate; agent must align to painting and verify with debug overlay. West path entrance walkable; other edge paths blocked/decorative unless quest expands."
+}

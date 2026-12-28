@@ -1,0 +1,613 @@
+{
+  "quest": "01-save-the-baby-dragon",
+  "scale": 2.5,
+  "game_size": [
+    640,
+    384
+  ],
+  "painting_size": [
+    1600,
+    960
+  ],
+  "note": "Painting coordinates = game coordinates x2.5. Preserve every name/tag exactly.",
+  "rooms": {
+    "dungeon-entry": {
+      "order": 1,
+      "objective": "enter-dungeon",
+      "spawns": {
+        "from-overworld": {
+          "game": [
+            336,
+            336
+          ],
+          "painting": [
+            840.0,
+            840.0
+          ]
+        },
+        "from-bow": {
+          "game": [
+            336,
+            80
+          ],
+          "painting": [
+            840.0,
+            200.0
+          ]
+        }
+      },
+      "doors": {
+        "to-overworld": {
+          "game": [
+            336,
+            368
+          ],
+          "painting": [
+            840.0,
+            920.0
+          ],
+          "to": "clearing",
+          "spawn": "dungeon-door"
+        },
+        "to-bow": {
+          "game": [
+            336,
+            16
+          ],
+          "painting": [
+            840.0,
+            40.0
+          ],
+          "to": "dungeon-bow",
+          "spawn": "from-entry"
+        }
+      },
+      "objects": {
+        "d1-chest": {
+          "game": [
+            144,
+            144
+          ],
+          "painting": [
+            360.0,
+            360.0
+          ],
+          "kind": "chest",
+          "tag": "d1-key",
+          "content": "key"
+        },
+        "d1-gate": {
+          "game": [
+            336,
+            48
+          ],
+          "painting": [
+            840.0,
+            120.0
+          ],
+          "kind": "locked_gate",
+          "tag": "d1-gate"
+        }
+      },
+      "enemies": {
+        "slime-1": {
+          "game": [
+            464,
+            176
+          ],
+          "painting": [
+            1160.0,
+            440.0
+          ],
+          "kind": "core:slime"
+        },
+        "slime-2": {
+          "game": [
+            464,
+            272
+          ],
+          "painting": [
+            1160.0,
+            680.0
+          ],
+          "kind": "core:slime"
+        }
+      },
+      "painting": "dungeon-entry.png"
+    },
+    "dungeon-bow": {
+      "order": 2,
+      "objective": "bow-room",
+      "spawns": {
+        "from-entry": {
+          "game": [
+            336,
+            336
+          ],
+          "painting": [
+            840.0,
+            840.0
+          ]
+        }
+      },
+      "doors": {
+        "to-entry": {
+          "game": [
+            336,
+            368
+          ],
+          "painting": [
+            840.0,
+            920.0
+          ],
+          "to": "dungeon-entry",
+          "spawn": "from-bow"
+        },
+        "to-03": {
+          "game": [
+            336,
+            16
+          ],
+          "painting": [
+            840.0,
+            40.0
+          ],
+          "to": "dungeon-bombwall",
+          "spawn": "from-bow"
+        }
+      },
+      "objects": {
+        "d2-pit": {
+          "game": [
+            320,
+            128,
+            32,
+            32
+          ],
+          "painting": [
+            800.0,
+            320.0,
+            80.0,
+            80.0
+          ],
+          "kind": "pit"
+        },
+        "d2-crystal": {
+          "game": [
+            336,
+            112
+          ],
+          "painting": [
+            840.0,
+            280.0
+          ],
+          "kind": "crystal",
+          "tag": "d2-gate"
+        },
+        "d2-gate": {
+          "game": [
+            336,
+            48
+          ],
+          "painting": [
+            840.0,
+            120.0
+          ],
+          "kind": "gate",
+          "tag": "d2-gate"
+        }
+      },
+      "enemies": {
+        "slime-1": {
+          "game": [
+            144,
+            208
+          ],
+          "painting": [
+            360.0,
+            520.0
+          ],
+          "kind": "core:slime"
+        }
+      },
+      "painting": "dungeon-bow.png"
+    },
+    "dungeon-bombwall": {
+      "order": 3,
+      "objective": "bomb-wall",
+      "spawns": {
+        "from-bow": {
+          "game": [
+            336,
+            336
+          ],
+          "painting": [
+            840.0,
+            840.0
+          ]
+        },
+        "from-pit": {
+          "game": [
+            336,
+            48
+          ],
+          "painting": [
+            840.0,
+            120.0
+          ]
+        }
+      },
+      "doors": {
+        "to-02": {
+          "game": [
+            336,
+            368
+          ],
+          "painting": [
+            840.0,
+            920.0
+          ],
+          "to": "dungeon-bow",
+          "spawn": "from-entry"
+        },
+        "to-04": {
+          "game": [
+            336,
+            16
+          ],
+          "painting": [
+            840.0,
+            40.0
+          ],
+          "to": "dungeon-pit",
+          "spawn": "from-wall"
+        }
+      },
+      "objects": {
+        "d3-wall": {
+          "game": [
+            336,
+            208
+          ],
+          "painting": [
+            840.0,
+            520.0
+          ],
+          "kind": "cracked_wall",
+          "tag": "d3-wall"
+        }
+      },
+      "enemies": {
+        "skel-1": {
+          "game": [
+            176,
+            112
+          ],
+          "painting": [
+            440.0,
+            280.0
+          ],
+          "kind": "core:skeleton"
+        },
+        "slime-1": {
+          "game": [
+            496,
+            272
+          ],
+          "painting": [
+            1240.0,
+            680.0
+          ],
+          "kind": "core:slime"
+        }
+      },
+      "painting": "dungeon-bombwall.png"
+    },
+    "dungeon-pit": {
+      "order": 4,
+      "objective": "cross-pit",
+      "spawns": {
+        "from-wall": {
+          "game": [
+            336,
+            336
+          ],
+          "painting": [
+            840.0,
+            840.0
+          ]
+        },
+        "from-dark": {
+          "game": [
+            336,
+            80
+          ],
+          "painting": [
+            840.0,
+            200.0
+          ]
+        }
+      },
+      "doors": {
+        "to-03": {
+          "game": [
+            336,
+            368
+          ],
+          "painting": [
+            840.0,
+            920.0
+          ],
+          "to": "dungeon-bombwall",
+          "spawn": "from-pit"
+        },
+        "to-05": {
+          "game": [
+            336,
+            16
+          ],
+          "painting": [
+            840.0,
+            40.0
+          ],
+          "to": "dungeon-dark",
+          "spawn": "from-pit"
+        }
+      },
+      "objects": {
+        "d4-pit": {
+          "game": [
+            32,
+            160,
+            576,
+            64
+          ],
+          "painting": [
+            80.0,
+            400.0,
+            1440.0,
+            160.0
+          ],
+          "kind": "pit"
+        },
+        "d4-hook": {
+          "game": [
+            336,
+            112
+          ],
+          "painting": [
+            840.0,
+            280.0
+          ],
+          "kind": "hook",
+          "tag": "d4-bridge"
+        },
+        "d4-bridge": {
+          "game": [
+            320,
+            160,
+            32,
+            64
+          ],
+          "painting": [
+            800.0,
+            400.0,
+            80.0,
+            160.0
+          ],
+          "kind": "bridge",
+          "tag": "d4-bridge"
+        },
+        "d4-crystal": {
+          "game": [
+            176,
+            80
+          ],
+          "painting": [
+            440.0,
+            200.0
+          ],
+          "kind": "crystal",
+          "tag": "d4-exit"
+        },
+        "d4-gate": {
+          "game": [
+            336,
+            48
+          ],
+          "painting": [
+            840.0,
+            120.0
+          ],
+          "kind": "gate",
+          "tag": "d4-exit"
+        }
+      },
+      "enemies": {
+        "slime-1": {
+          "game": [
+            144,
+            272
+          ],
+          "painting": [
+            360.0,
+            680.0
+          ],
+          "kind": "core:slime"
+        }
+      },
+      "painting": "dungeon-pit.png"
+    },
+    "dungeon-dark": {
+      "order": 5,
+      "objective": "dark-gallery",
+      "spawns": {
+        "from-pit": {
+          "game": [
+            336,
+            336
+          ],
+          "painting": [
+            840.0,
+            840.0
+          ]
+        },
+        "from-cage": {
+          "game": [
+            336,
+            80
+          ],
+          "painting": [
+            840.0,
+            200.0
+          ]
+        }
+      },
+      "doors": {
+        "to-04": {
+          "game": [
+            336,
+            368
+          ],
+          "painting": [
+            840.0,
+            920.0
+          ],
+          "to": "dungeon-pit",
+          "spawn": "from-dark"
+        },
+        "to-06": {
+          "game": [
+            336,
+            16
+          ],
+          "painting": [
+            840.0,
+            40.0
+          ],
+          "to": "dungeon-cage",
+          "spawn": "from-dark"
+        }
+      },
+      "objects": {
+        "dark-1": {
+          "game": [
+            336,
+            208
+          ],
+          "painting": [
+            840.0,
+            520.0
+          ],
+          "kind": "darkness"
+        },
+        "d5-crystal": {
+          "game": [
+            528,
+            80
+          ],
+          "painting": [
+            1320.0,
+            200.0
+          ],
+          "kind": "crystal",
+          "tag": "d5-gate"
+        },
+        "d5-gate": {
+          "game": [
+            336,
+            48
+          ],
+          "painting": [
+            840.0,
+            120.0
+          ],
+          "kind": "gate",
+          "tag": "d5-gate"
+        }
+      },
+      "enemies": {
+        "skel-1": {
+          "game": [
+            144,
+            176
+          ],
+          "painting": [
+            360.0,
+            440.0
+          ],
+          "kind": "core:skeleton"
+        },
+        "skel-2": {
+          "game": [
+            496,
+            272
+          ],
+          "painting": [
+            1240.0,
+            680.0
+          ],
+          "kind": "core:skeleton"
+        }
+      },
+      "painting": "dungeon-dark.png"
+    },
+    "dungeon-cage": {
+      "order": 6,
+      "objective": "free-dragon",
+      "spawns": {
+        "from-dark": {
+          "game": [
+            336,
+            336
+          ],
+          "painting": [
+            840.0,
+            840.0
+          ]
+        }
+      },
+      "doors": {
+        "to-05": {
+          "game": [
+            336,
+            368
+          ],
+          "painting": [
+            840.0,
+            920.0
+          ],
+          "to": "dungeon-dark",
+          "spawn": "from-cage"
+        }
+      },
+      "objects": {
+        "dragon-cage": {
+          "game": [
+            336,
+            112
+          ],
+          "painting": [
+            840.0,
+            280.0
+          ],
+          "kind": "cage",
+          "tag": "dragon-cage"
+        },
+        "shrine-d6": {
+          "game": [
+            144,
+            112
+          ],
+          "painting": [
+            360.0,
+            280.0
+          ],
+          "kind": "shrine"
+        }
+      },
+      "enemies": {},
+      "painting": "dungeon-cage.png"
+    }
+  }
+}

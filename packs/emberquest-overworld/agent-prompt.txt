@@ -1,0 +1,7 @@
+Integrate the attached EmberQuest overworld layout (overworld.tmj, 48x32, 16px grid) into the Godot project.
+
+- Import overworld.tmj in Tiled/Godot with three layers: ground, collision, objects.
+- Replace tileset-placeholder.png with our real tileset, mapping tile IDs: 1 grass, 2 grass variant, 3 path/bridge deck, 4 water, 5 sand bank, 6 stone/cliff, 7 flowers, 8 tall grass.
+- Keep object names stable: cliff_dungeon_entrance, cottage, pond_bridge, elder_npc, hero_spawn, party_spawn_2/3/4, signposts.
+- Collision: water, cottage, fences, trees, rocks, border block movement. Bridge deck, garden gate (x=10-11,y=16), paths, and dungeon mouth (x=23-24,y=4) must be walkable.
+- Acceptance test: party spawns at the village crossing, can walk north into the dungeon entrance, west into the cottage garden through the gate, and south across the pond bridge to the south path without crossing water or fences. Screenshot the overworld and compare with overworld-preview.png before reporting done.

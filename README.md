@@ -3,6 +3,7 @@
 A shared-campaign top-down adventure in the 90s style — overworld, dungeons,
 item progression — built for **1–4 players online**. One hero's toolkit is
 divided among the party; quests are self-contained plugin folders.
+Asset packs live in `packs/` (extracted source packs with their `PROMPT.md` integration notes; zipped originals in `art_src/refs/`). MIT licensed — see `LICENSE`.
 
 - Concept + mockups: `docs/concept/`
 - Implementation plan (approved): `docs/IMPLEMENTATION-PLAN.md`
