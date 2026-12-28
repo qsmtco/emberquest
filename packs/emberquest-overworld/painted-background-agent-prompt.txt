@@ -1,0 +1,5 @@
+Use overworld-background.png as one painted background sprite for the EmberQuest village clearing. Do not rebuild it from tiles. Place hero/NPC/enemy sprites on top with Y-sort by feet position.
+
+Add invisible collision from overworld-collision.json (1536x1024 pixel coordinates, origin top-left): StaticBody2D with CollisionPolygon2D for cliff/dungeon walls, cottage, pond left/right of bridge, and garden fences; circle shapes for tree trunks. Leave bridge deck and dungeon doorway walkable; doorway is an entrance trigger.
+
+Acceptance test with screenshots/video: hero cannot walk through cottage, pond, fences, cliff, or tree trunks; hero can cross the bridge bank-to-bank, enter the garden opening, walk the paths to the dungeon doorway, and pass behind tree canopies correctly. Compare collision placement with overworld-collision-overlay.jpg and adjust polygons to the painted art if a shape is visibly off.

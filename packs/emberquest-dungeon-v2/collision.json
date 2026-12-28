@@ -1,0 +1,372 @@
+{
+  "scale": 2.5,
+  "painting_size": [
+    1600,
+    960
+  ],
+  "warning": "Derived from DUNGEON-FLOW game coordinates x2.5. Agent MUST verify/align every shape against the painting and provide collision debug screenshots; paintings are not pixel-exact to tile layout. Door openings in border walls must be cut where doors exist; gate/cracked-wall/bridge shapes toggle with mechanics.",
+  "rooms": {
+    "dungeon-entry": [
+      {
+        "name": "wall-north",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-south",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          880.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-west",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "wall-east",
+        "kind": "solid",
+        "rect_painting": [
+          1520.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "d1-gate",
+        "kind": "gate",
+        "rect_painting": [
+          760.0,
+          80.0,
+          160.0,
+          80.0
+        ]
+      },
+      {
+        "name": "d1-chest",
+        "kind": "solid",
+        "rect_painting": [
+          320.0,
+          320.0,
+          80.0,
+          80.0
+        ]
+      }
+    ],
+    "dungeon-bow": [
+      {
+        "name": "wall-north",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-south",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          880.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-west",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "wall-east",
+        "kind": "solid",
+        "rect_painting": [
+          1520.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "d2-gate",
+        "kind": "gate",
+        "rect_painting": [
+          760.0,
+          80.0,
+          160.0,
+          80.0
+        ]
+      },
+      {
+        "name": "d2-pit",
+        "kind": "pit",
+        "rect_painting": [
+          800.0,
+          320.0,
+          80.0,
+          80.0
+        ]
+      }
+    ],
+    "dungeon-bombwall": [
+      {
+        "name": "wall-north",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-south",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          880.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-west",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "wall-east",
+        "kind": "solid",
+        "rect_painting": [
+          1520.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "d3-wall",
+        "kind": "cracked_wall",
+        "rect_painting": [
+          80.0,
+          480.0,
+          1440.0,
+          80.0
+        ]
+      }
+    ],
+    "dungeon-pit": [
+      {
+        "name": "wall-north",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-south",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          880.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-west",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "wall-east",
+        "kind": "solid",
+        "rect_painting": [
+          1520.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "d4-gate",
+        "kind": "gate",
+        "rect_painting": [
+          760.0,
+          80.0,
+          160.0,
+          80.0
+        ]
+      },
+      {
+        "name": "d4-pit-west",
+        "kind": "pit",
+        "rect_painting": [
+          80.0,
+          400.0,
+          720.0,
+          160.0
+        ]
+      },
+      {
+        "name": "d4-pit-east",
+        "kind": "pit",
+        "rect_painting": [
+          880.0,
+          400.0,
+          640.0,
+          160.0
+        ]
+      }
+    ],
+    "dungeon-dark": [
+      {
+        "name": "wall-north",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-south",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          880.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-west",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "wall-east",
+        "kind": "solid",
+        "rect_painting": [
+          1520.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "d5-gate",
+        "kind": "gate",
+        "rect_painting": [
+          760.0,
+          80.0,
+          160.0,
+          80.0
+        ]
+      }
+    ],
+    "dungeon-cage": [
+      {
+        "name": "wall-north",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-south",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          880.0,
+          1600.0,
+          80.0
+        ]
+      },
+      {
+        "name": "wall-west",
+        "kind": "solid",
+        "rect_painting": [
+          0.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "wall-east",
+        "kind": "solid",
+        "rect_painting": [
+          1520.0,
+          0.0,
+          80.0,
+          960.0
+        ]
+      },
+      {
+        "name": "dragon-cage",
+        "kind": "cage",
+        "rect_painting": [
+          720.0,
+          160.0,
+          240.0,
+          200.0
+        ]
+      },
+      {
+        "name": "shrine-d6",
+        "kind": "shrine",
+        "rect_painting": [
+          320.0,
+          240.0,
+          80.0,
+          80.0
+        ]
+      }
+    ]
+  }
+}

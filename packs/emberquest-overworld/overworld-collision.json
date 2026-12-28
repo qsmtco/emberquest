@@ -1,0 +1,303 @@
+{
+  "image": "overworld-background.png",
+  "width": 1536,
+  "height": 1024,
+  "coordinate_system": "pixels, origin top-left",
+  "collision_polygons": {
+    "cliff_and_dungeon_walls": [
+      [
+        430,
+        0
+      ],
+      [
+        1536,
+        0
+      ],
+      [
+        1536,
+        150
+      ],
+      [
+        1120,
+        150
+      ],
+      [
+        1010,
+        210
+      ],
+      [
+        900,
+        205
+      ],
+      [
+        865,
+        150
+      ],
+      [
+        690,
+        150
+      ],
+      [
+        650,
+        210
+      ],
+      [
+        560,
+        205
+      ],
+      [
+        520,
+        150
+      ],
+      [
+        430,
+        150
+      ]
+    ],
+    "cottage": [
+      [
+        155,
+        300
+      ],
+      [
+        190,
+        155
+      ],
+      [
+        330,
+        45
+      ],
+      [
+        455,
+        150
+      ],
+      [
+        455,
+        330
+      ],
+      [
+        390,
+        360
+      ],
+      [
+        300,
+        350
+      ],
+      [
+        205,
+        360
+      ]
+    ],
+    "pond_left_of_bridge": [
+      [
+        105,
+        690
+      ],
+      [
+        250,
+        650
+      ],
+      [
+        255,
+        970
+      ],
+      [
+        130,
+        985
+      ],
+      [
+        95,
+        850
+      ]
+    ],
+    "pond_right_of_bridge": [
+      [
+        350,
+        650
+      ],
+      [
+        500,
+        690
+      ],
+      [
+        540,
+        820
+      ],
+      [
+        500,
+        960
+      ],
+      [
+        350,
+        970
+      ]
+    ],
+    "garden_fence_west": [
+      [
+        120,
+        360
+      ],
+      [
+        145,
+        360
+      ],
+      [
+        145,
+        565
+      ],
+      [
+        120,
+        565
+      ]
+    ],
+    "garden_fence_south": [
+      [
+        145,
+        535
+      ],
+      [
+        475,
+        535
+      ],
+      [
+        475,
+        565
+      ],
+      [
+        145,
+        565
+      ]
+    ],
+    "garden_fence_east": [
+      [
+        450,
+        360
+      ],
+      [
+        475,
+        360
+      ],
+      [
+        475,
+        565
+      ],
+      [
+        450,
+        565
+      ]
+    ]
+  },
+  "tree_trunk_circles": [
+    {
+      "x": 35,
+      "y": 120,
+      "radius": 55
+    },
+    {
+      "x": 175,
+      "y": 55,
+      "radius": 65
+    },
+    {
+      "x": 565,
+      "y": 105,
+      "radius": 55
+    },
+    {
+      "x": 1045,
+      "y": 155,
+      "radius": 55
+    },
+    {
+      "x": 1220,
+      "y": 175,
+      "radius": 55
+    },
+    {
+      "x": 1405,
+      "y": 155,
+      "radius": 55
+    },
+    {
+      "x": 1495,
+      "y": 90,
+      "radius": 60
+    },
+    {
+      "x": 35,
+      "y": 300,
+      "radius": 45
+    },
+    {
+      "x": 1505,
+      "y": 430,
+      "radius": 50
+    },
+    {
+      "x": 600,
+      "y": 445,
+      "radius": 48
+    },
+    {
+      "x": 1145,
+      "y": 330,
+      "radius": 48
+    },
+    {
+      "x": 1395,
+      "y": 350,
+      "radius": 48
+    },
+    {
+      "x": 1215,
+      "y": 465,
+      "radius": 48
+    },
+    {
+      "x": 1405,
+      "y": 535,
+      "radius": 45
+    },
+    {
+      "x": 625,
+      "y": 820,
+      "radius": 48
+    },
+    {
+      "x": 680,
+      "y": 965,
+      "radius": 42
+    },
+    {
+      "x": 1145,
+      "y": 850,
+      "radius": 52
+    },
+    {
+      "x": 1325,
+      "y": 955,
+      "radius": 48
+    },
+    {
+      "x": 1450,
+      "y": 970,
+      "radius": 55
+    },
+    {
+      "x": 35,
+      "y": 875,
+      "radius": 45
+    },
+    {
+      "x": 35,
+      "y": 985,
+      "radius": 45
+    }
+  ],
+  "walkable_notes": [
+    "Bridge deck x=255..350, y=650..970 is walkable; pond polygons stop at bridge edges.",
+    "Dungeon doorway x=690..865 at y=150..210 is the entrance trigger, not a wall.",
+    "Garden opening is on the west/north side near the cottage path; agent should verify against final sprite placement and adjust fence polygons if needed.",
+    "Use Y-sort / z-index by feet position so heroes pass behind tree canopies and cottage roof edge naturally."
+  ]
+}
