@@ -1005,9 +1005,7 @@ func _on_peer_left(pid: int) -> void:
 	_notified.erase(pid)
 
 func _on_intent(peer_id: int, intent: Dictionary) -> void:
-	if bool(intent.get("e", false)) and _cutscene_active and not client_mode:
-		_finish_cutscene(true)
-		return
+	# Cutscene cannot be skipped by intent either; it plays through.
 	var p: Player = players.get(peer_id)
 	if p == null:
 		return
