@@ -1,12 +1,961 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>EmberQuest collision editor — village</title>
 <style>body{background:#1a1a1a;color:#eee;font-family:sans-serif;margin:12px}canvas{border:1px solid #555;cursor:crosshair;max-width:100%}button{margin:4px;padding:6px 12px}</style></head><body>
 <h3>Village collision editor</h3>
-<p>Drag points to move them. Click a building name to select it. Drag yellow points. Click near the outline to add a point. Right-click a point to delete it. Red fill = solid, cannot walk there. <b>Hold Alt and click an edge to delete it — that is the door.</b> It turns green; Alt+click it again to recreate the edge. Drag points to shape the building. Download converts each deleted edge into the notch the game needs. When it looks right, hit Download and replace <code>quests/01-save-the-baby-dragon/maps/village.paint.json</code>, then rebuild. Sprites mode: <b>+ building (inn)</b> includes <code>smoke:'27,-141'</code> (animated chimney smoke, offset in world px from the object) and <b>+ fountain (decor)</b> includes <code>spray:'0,-76'</code> (animated water droplets); edit those offsets in the downloaded .paint.json if you move/rescale them.</p>
+<p>Drag points to move them. Click a building name to select it. Drag yellow points. Click near the outline to add a point. Right-click a point to delete it. Red fill = solid, cannot walk there. <b>Hold Alt and click an edge to delete it — that is the door.</b> It turns green; Alt+click it again to recreate the edge. Drag points to shape the building. Download converts each deleted edge into the notch the game needs. When it looks right, hit Download and replace <code>quests/01-save-the-baby-dragon/maps/village.paint.json</code>, then rebuild. Sprites mode: <b>actual sprites are drawn at game size — drag anywhere on the picture to move it</b> (selected sprite gets a yellow outline; Delete sprite removes it). <b>+ building (inn)</b> includes <code>smoke:'27,-141'</code> (animated chimney smoke, offset in world px from the object) and <b>+ fountain (decor)</b> includes <code>spray:'0,-76'</code> (animated water droplets); edit those offsets in the downloaded .paint.json if you move/rescale them.</p>
 <div id="names"></div>
 <div style="display:flex;gap:10px;align-items:flex-start"><canvas id="c" width="1600" height="960" style="flex:1;min-width:0"></canvas><div id="sidelist" style="display:none;width:190px;max-height:960px;overflow:auto;background:#222;padding:8px"></div></div><br>
 <label style="margin:4px;padding:6px 12px;background:#444;cursor:pointer">Open any .paint.json file<input type="file" accept=".json" style="display:none" onchange="loadFile(this)"></label><button id="modeBtn" onclick="toggleMode()">Mode: Collision</button><span id="palette" style="display:none"></span><span id="paintbar" style="display:none">Brush <input type="range" id="brush" min="4" max="80" value="24"> <button onclick="pickMode()">Pick color (then click floor)</button><button onclick="undoPaint()">Undo</button><button onclick="downloadBg()">Download background PNG</button></span><button onclick="newShape()">+ New shape</button><button onclick="deleteShape()">Delete shape</button><button onclick="download()">Download village.paint.json</button>
 <script>
-const DATA={"format": "emberquest-painted", "width_px": 800, "height_px": 480, "tile_px": 32, "background": "res://assets/painted/village.png", "source": "emberquest-village.zip village.png 1600x960 scaled /2 to 800x480; collision aligned to painting (building footprints with door gaps cut at inn/weapon/armory doors, fountain shrunk to basin, well recentered, stall rects shrunk to counters); west entrance gap at y196-244. | collision footprints slanted to match three-quarter painted buildings (PR art/angled-collision)", "collision_polygons": {"wall-north": [[0, 0], [800, 0], [800, 24], [0, 24]], "wall-south": [[0, 456], [800, 456], [800, 480], [0, 480]], "wall-east": [[776, 0], [800, 0], [800, 480], [776, 480]], "wall-west-north": [[0, 0], [24, 0], [24, 196], [0, 196]], "wall-west-south": [[0, 244], [24, 244], [24, 480], [0, 480]], "inn": [[120, 28], [245, 55], [250, 158], [204, 166], [204, 180], [180, 176], [180, 162], [102, 148], [95, 70]], "weapon-shop": [[600, 12], [720, 38], [700, 152], [612, 140], [612, 128], [585, 122], [585, 140], [560, 120], [545, 95]], "blacksmith": [[90, 238], [185, 262], [208, 328], [190, 340], [190, 366], [162, 368], [162, 348], [120, 372], [55, 368], [48, 300]], "cottage-purple": [[680, 222], [735, 248], [732, 302], [672, 326], [632, 300], [628, 258]], "cottage-green": [[615, 342], [672, 368], [672, 416], [610, 440], [562, 408], [560, 372]], "fountain": [[441, 220], [440, 231], [436, 240], [429, 249], [420, 256], [411, 260], [400, 261], [389, 260], [380, 256], [371, 249], [364, 240], [360, 231], [359, 220], [360, 209], [364, 200], [371, 191], [380, 184], [389, 180], [400, 179], [411, 180], [420, 184], [429, 191], [436, 199], [440, 209]], "well": [[510, 153], [509, 159], [507, 164], [504, 169], [499, 172], [494, 174], [488, 175], [482, 174], [477, 172], [472, 169], [469, 164], [467, 159], [466, 153], [467, 147], [469, 142], [472, 137], [477, 134], [482, 132], [488, 131], [494, 132], [499, 134], [504, 137], [507, 142], [509, 147]], "stall-red": [[252, 138], [308, 128], [312, 172], [258, 186]], "stall-yellow": [[300, 100], [356, 92], [360, 136], [306, 148]], "stall-purple": [[452, 264], [508, 254], [512, 298], [458, 310]], "stall-green": [[500, 230], [556, 220], [560, 264], [506, 276]]}, "movement_polygons": {}, "debug_polygons": {}, "tree_trunk_circles": [], "objects": [{"name": "from-clearing", "type": "spawn", "x": 30, "y": 220, "w": 0, "h": 0, "props": {"tag": "from-clearing"}}, {"name": "inn-front", "type": "spawn", "x": 192, "y": 182, "w": 0, "h": 0, "props": {"tag": "inn-front"}}, {"name": "weapon-front", "type": "spawn", "x": 532, "y": 110, "w": 0, "h": 0, "props": {"tag": "weapon-front"}}, {"name": "armory-front", "type": "spawn", "x": 222, "y": 341, "w": 0, "h": 0, "props": {"tag": "armory-front"}}, {"name": "stall-front", "type": "spawn", "x": 280, "y": 236, "w": 0, "h": 0, "props": {"tag": "stall-front"}}, {"name": "to-clearing", "type": "door", "x": 10, "y": 220, "w": 0, "h": 0, "props": {"to_map": "clearing", "to_spawn": "from-village", "hidden": "1"}}, {"name": "to-inn", "type": "door", "x": 192, "y": 158, "w": 0, "h": 0, "props": {"to_map": "inn", "to_spawn": "from-village"}}, {"name": "to-weapon", "type": "door", "x": 556, "y": 110, "w": 0, "h": 0, "props": {"to_map": "weapon-shop", "to_spawn": "from-village"}}, {"name": "to-armory", "type": "door", "x": 200, "y": 341, "w": 0, "h": 0, "props": {"to_map": "armory", "to_spawn": "from-village"}}, {"name": "food-stall", "type": "door", "x": 280, "y": 196, "w": 0, "h": 0, "props": {"to_map": "food-shop", "to_spawn": "from-village", "interact": "1"}}, {"name": "merchant", "type": "villager", "x": 455, "y": 205, "w": 0, "h": 0, "props": {"kind": "merchant", "name": "Merchant", "mode": "wander", "wander_r": "18", "speed": "20"}}, {"name": "homeless", "type": "villager", "x": 360, "y": 262, "w": 0, "h": 0, "props": {"kind": "homeless", "name": "Homeless Man", "mode": "sit", "wander_r": "10", "speed": "20"}}, {"name": "priest", "type": "villager", "x": 465, "y": 185, "w": 0, "h": 0, "props": {"kind": "priest", "name": "Priest", "mode": "sit", "wander_r": "10", "speed": "20"}}, {"name": "guard", "type": "villager", "x": 400, "y": 125, "w": 0, "h": 0, "props": {"kind": "guard", "name": "Guard", "mode": "patrol", "wander_r": "0", "speed": "30", "waypoints": "400,125;495,220;400,315;305,220"}}, {"name": "dog", "type": "villager", "x": 445, "y": 185, "w": 0, "h": 0, "props": {"kind": "dog", "name": "Dog", "mode": "wander", "wander_r": "45", "speed": "34"}}, {"name": "kid", "type": "villager", "x": 400, "y": 142, "w": 0, "h": 0, "props": {"kind": "kid", "name": "Kid", "mode": "chase", "wander_r": "0", "speed": "58", "orbit_a": "0"}}, {"name": "kid2", "type": "villager", "x": 400, "y": 298, "w": 0, "h": 0, "props": {"kind": "kid2", "name": "Kid", "mode": "chase", "wander_r": "0", "speed": "58", "orbit_a": "3.14159"}}, {"name": "fighter1", "type": "villager", "x": 235, "y": 332, "w": 0, "h": 0, "props": {"kind": "fighter1", "name": "Fighter", "mode": "spar", "wander_r": "0", "speed": "20"}}, {"name": "fighter2", "type": "villager", "x": 267, "y": 332, "w": 0, "h": 0, "props": {"kind": "fighter2", "name": "Fighter", "mode": "spar", "wander_r": "0", "speed": "20"}}, {"name": "bard", "type": "villager", "x": 250, "y": 240, "w": 0, "h": 0, "props": {"kind": "bard", "name": "Bard", "mode": "wander", "wander_r": "35", "speed": "24"}}, {"name": "hunter", "type": "villager", "x": 560, "y": 220, "w": 0, "h": 0, "props": {"kind": "hunter", "name": "Hunter", "mode": "wander", "wander_r": "50", "speed": "26"}}, {"name": "farmer", "type": "villager", "x": 240, "y": 300, "w": 0, "h": 0, "props": {"kind": "farmer", "name": "Farmer", "mode": "wander", "wander_r": "55", "speed": "24"}}, {"name": "woman", "type": "villager", "x": 520, "y": 300, "w": 0, "h": 0, "props": {"kind": "woman", "name": "Woman", "mode": "wander", "wander_r": "45", "speed": "24"}}, {"name": "old-woman", "type": "villager", "x": 185, "y": 200, "w": 0, "h": 0, "props": {"kind": "old-woman", "name": "Old Woman", "mode": "wander", "wander_r": "35", "speed": "18"}}, {"name": "campfire", "type": "decor", "x": 222, "y": 196, "w": 0, "h": 0, "props": {"sprite": "res://assets/sprites/world/campfire.png", "scale": "0.1226", "solid": "18,6,0"}}]};
+const DATA={
+ "format": "emberquest-painted",
+ "width_px": 800,
+ "height_px": 480,
+ "tile_px": 32,
+ "background": "res://assets/painted/village.png",
+ "source": "emberquest-village.zip village.png 1600x960 scaled /2 to 800x480; collision aligned to painting (building footprints with door gaps cut at inn/weapon/armory doors, fountain shrunk to basin, well recentered, stall rects shrunk to counters); west entrance gap at y196-244. | collision footprints slanted to match three-quarter painted buildings (PR art/angled-collision)",
+ "collision_polygons": {
+  "wall-north": [
+   [
+    0,
+    0
+   ],
+   [
+    800,
+    0
+   ],
+   [
+    800,
+    24
+   ],
+   [
+    0,
+    24
+   ]
+  ],
+  "wall-south": [
+   [
+    0,
+    456
+   ],
+   [
+    800,
+    456
+   ],
+   [
+    800,
+    480
+   ],
+   [
+    0,
+    480
+   ]
+  ],
+  "wall-east": [
+   [
+    776,
+    0
+   ],
+   [
+    800,
+    0
+   ],
+   [
+    800,
+    480
+   ],
+   [
+    776,
+    480
+   ]
+  ],
+  "wall-west-north": [
+   [
+    0,
+    0
+   ],
+   [
+    24,
+    0
+   ],
+   [
+    23,
+    169
+   ],
+   [
+    3,
+    159
+   ]
+  ],
+  "wall-west-south": [
+   [
+    1,
+    187
+   ],
+   [
+    10,
+    194
+   ],
+   [
+    44,
+    259
+   ],
+   [
+    25,
+    278
+   ],
+   [
+    24,
+    480
+   ],
+   [
+    0,
+    480
+   ],
+   [
+    1,
+    236
+   ],
+   [
+    18,
+    236
+   ],
+   [
+    18,
+    204
+   ],
+   [
+    1,
+    204
+   ]
+  ],
+  "weapon-shop": [
+   [
+    583,
+    0
+   ],
+   [
+    632,
+    18
+   ],
+   [
+    707,
+    64
+   ],
+   [
+    709,
+    132
+   ],
+   [
+    687,
+    139
+   ],
+   [
+    665,
+    161
+   ],
+   [
+    622,
+    167
+   ],
+   [
+    599,
+    152
+   ],
+   [
+    601,
+    132
+   ],
+   [
+    601,
+    116
+   ],
+   [
+    592,
+    109
+   ],
+   [
+    581,
+    120
+   ],
+   [
+    561,
+    131
+   ],
+   [
+    563,
+    132
+   ],
+   [
+    574,
+    110
+   ],
+   [
+    545,
+    96
+   ],
+   [
+    534,
+    119
+   ],
+   [
+    531,
+    117
+   ],
+   [
+    536,
+    97
+   ],
+   [
+    539,
+    77
+   ],
+   [
+    555,
+    72
+   ],
+   [
+    567,
+    73
+   ],
+   [
+    555,
+    42
+   ]
+  ],
+  "blacksmith": [
+   [
+    85,
+    229
+   ],
+   [
+    117,
+    237
+   ],
+   [
+    143,
+    250
+   ],
+   [
+    163,
+    235
+   ],
+   [
+    183,
+    255
+   ],
+   [
+    178,
+    274
+   ],
+   [
+    206,
+    296
+   ],
+   [
+    203,
+    315
+   ],
+   [
+    187,
+    315
+   ],
+   [
+    189,
+    325
+   ],
+   [
+    205,
+    329
+   ],
+   [
+    202,
+    322
+   ],
+   [
+    186,
+    330
+   ],
+   [
+    200,
+    359
+   ],
+   [
+    216,
+    351
+   ],
+   [
+    218,
+    356
+   ],
+   [
+    208,
+    362
+   ],
+   [
+    183,
+    352
+   ],
+   [
+    153,
+    366
+   ],
+   [
+    163,
+    386
+   ],
+   [
+    123,
+    403
+   ],
+   [
+    110,
+    389
+   ],
+   [
+    93,
+    391
+   ],
+   [
+    60,
+    377
+   ],
+   [
+    48,
+    291
+   ],
+   [
+    58,
+    268
+   ],
+   [
+    75,
+    243
+   ]
+  ],
+  "cottage-purple": [
+   [
+    678,
+    232
+   ],
+   [
+    707,
+    218
+   ],
+   [
+    738,
+    269
+   ],
+   [
+    732,
+    302
+   ],
+   [
+    668,
+    336
+   ],
+   [
+    671,
+    320
+   ],
+   [
+    640,
+    304
+   ],
+   [
+    626,
+    312
+   ],
+   [
+    618,
+    274
+   ]
+  ],
+  "cottage-green": [
+   [
+    632,
+    339
+   ],
+   [
+    663,
+    383
+   ],
+   [
+    659,
+    422
+   ],
+   [
+    604,
+    458
+   ],
+   [
+    585,
+    447
+   ],
+   [
+    589,
+    431
+   ],
+   [
+    578,
+    424
+   ],
+   [
+    566,
+    434
+   ],
+   [
+    554,
+    442
+   ],
+   [
+    537,
+    431
+   ],
+   [
+    544,
+    389
+   ],
+   [
+    599,
+    349
+   ]
+  ],
+  "well": [
+   [
+    514,
+    162
+   ],
+   [
+    513,
+    178
+   ],
+   [
+    503,
+    184
+   ],
+   [
+    493,
+    189
+   ],
+   [
+    476,
+    187
+   ],
+   [
+    465,
+    180
+   ],
+   [
+    463,
+    163
+   ],
+   [
+    467,
+    147
+   ],
+   [
+    463,
+    129
+   ],
+   [
+    480,
+    107
+   ],
+   [
+    498,
+    120
+   ],
+   [
+    515,
+    135
+   ],
+   [
+    507,
+    152
+   ]
+  ],
+  "stall-red": [
+   [
+    245,
+    154
+   ],
+   [
+    286,
+    132
+   ],
+   [
+    309,
+    145
+   ],
+   [
+    319,
+    189
+   ],
+   [
+    296,
+    207
+   ],
+   [
+    298,
+    207
+   ],
+   [
+    294,
+    185
+   ],
+   [
+    263,
+    191
+   ],
+   [
+    267,
+    212
+   ],
+   [
+    268,
+    212
+   ],
+   [
+    252,
+    207
+   ]
+  ],
+  "stall-yellow": [
+   [
+    301,
+    118
+   ],
+   [
+    348,
+    99
+   ],
+   [
+    364,
+    122
+   ],
+   [
+    377,
+    152
+   ],
+   [
+    337,
+    177
+   ],
+   [
+    318,
+    165
+   ],
+   [
+    306,
+    135
+   ]
+  ],
+  "stall-purple": [
+   [
+    452,
+    264
+   ],
+   [
+    508,
+    254
+   ],
+   [
+    512,
+    298
+   ],
+   [
+    458,
+    310
+   ]
+  ],
+  "stall-green": [
+   [
+    500,
+    230
+   ],
+   [
+    556,
+    220
+   ],
+   [
+    560,
+    264
+   ],
+   [
+    506,
+    276
+   ]
+  ]
+ },
+ "movement_polygons": {},
+ "debug_polygons": {},
+ "tree_trunk_circles": [],
+ "objects": [
+  {
+   "name": "from-clearing",
+   "type": "spawn",
+   "x": 30,
+   "y": 220,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "from-clearing"
+   }
+  },
+  {
+   "name": "inn-front",
+   "type": "spawn",
+   "x": 192,
+   "y": 182,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "inn-front"
+   }
+  },
+  {
+   "name": "weapon-front",
+   "type": "spawn",
+   "x": 532,
+   "y": 110,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "weapon-front"
+   }
+  },
+  {
+   "name": "armory-front",
+   "type": "spawn",
+   "x": 222,
+   "y": 341,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "armory-front"
+   }
+  },
+  {
+   "name": "stall-front",
+   "type": "spawn",
+   "x": 280,
+   "y": 236,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "tag": "stall-front"
+   }
+  },
+  {
+   "name": "to-clearing",
+   "type": "door",
+   "x": 10,
+   "y": 220,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "clearing",
+    "to_spawn": "from-village",
+    "hidden": "1"
+   }
+  },
+  {
+   "name": "to-weapon",
+   "type": "door",
+   "x": 556,
+   "y": 110,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "weapon-shop",
+    "to_spawn": "from-village"
+   }
+  },
+  {
+   "name": "to-armory",
+   "type": "door",
+   "x": 200,
+   "y": 341,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "armory",
+    "to_spawn": "from-village"
+   }
+  },
+  {
+   "name": "food-stall",
+   "type": "door",
+   "x": 280,
+   "y": 196,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "to_map": "food-shop",
+    "to_spawn": "from-village",
+    "interact": "1"
+   }
+  },
+  {
+   "name": "merchant",
+   "type": "villager",
+   "x": 455,
+   "y": 205,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "merchant",
+    "name": "Merchant",
+    "mode": "wander",
+    "wander_r": "18",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "homeless",
+   "type": "villager",
+   "x": 360,
+   "y": 262,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "homeless",
+    "name": "Homeless Man",
+    "mode": "sit",
+    "wander_r": "10",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "priest",
+   "type": "villager",
+   "x": 465,
+   "y": 185,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "priest",
+    "name": "Priest",
+    "mode": "sit",
+    "wander_r": "10",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "guard",
+   "type": "villager",
+   "x": 400,
+   "y": 125,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "guard",
+    "name": "Guard",
+    "mode": "patrol",
+    "wander_r": "0",
+    "speed": "30",
+    "waypoints": "400,125;495,220;400,315;305,220"
+   }
+  },
+  {
+   "name": "dog",
+   "type": "villager",
+   "x": 445,
+   "y": 185,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "dog",
+    "name": "Dog",
+    "mode": "wander",
+    "wander_r": "45",
+    "speed": "34"
+   }
+  },
+  {
+   "name": "kid",
+   "type": "villager",
+   "x": 400,
+   "y": 142,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "kid",
+    "name": "Kid",
+    "mode": "chase",
+    "wander_r": "0",
+    "speed": "58",
+    "orbit_a": "0"
+   }
+  },
+  {
+   "name": "kid2",
+   "type": "villager",
+   "x": 400,
+   "y": 298,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "kid2",
+    "name": "Kid",
+    "mode": "chase",
+    "wander_r": "0",
+    "speed": "58",
+    "orbit_a": "3.14159"
+   }
+  },
+  {
+   "name": "fighter1",
+   "type": "villager",
+   "x": 235,
+   "y": 332,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "fighter1",
+    "name": "Fighter",
+    "mode": "spar",
+    "wander_r": "0",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "fighter2",
+   "type": "villager",
+   "x": 267,
+   "y": 332,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "fighter2",
+    "name": "Fighter",
+    "mode": "spar",
+    "wander_r": "0",
+    "speed": "20"
+   }
+  },
+  {
+   "name": "bard",
+   "type": "villager",
+   "x": 250,
+   "y": 240,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "bard",
+    "name": "Bard",
+    "mode": "wander",
+    "wander_r": "35",
+    "speed": "24"
+   }
+  },
+  {
+   "name": "hunter",
+   "type": "villager",
+   "x": 560,
+   "y": 220,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "hunter",
+    "name": "Hunter",
+    "mode": "wander",
+    "wander_r": "50",
+    "speed": "26"
+   }
+  },
+  {
+   "name": "farmer",
+   "type": "villager",
+   "x": 240,
+   "y": 300,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "farmer",
+    "name": "Farmer",
+    "mode": "wander",
+    "wander_r": "55",
+    "speed": "24"
+   }
+  },
+  {
+   "name": "woman",
+   "type": "villager",
+   "x": 520,
+   "y": 300,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "woman",
+    "name": "Woman",
+    "mode": "wander",
+    "wander_r": "45",
+    "speed": "24"
+   }
+  },
+  {
+   "name": "old-woman",
+   "type": "villager",
+   "x": 185,
+   "y": 200,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "kind": "old-woman",
+    "name": "Old Woman",
+    "mode": "wander",
+    "wander_r": "35",
+    "speed": "18"
+   }
+  },
+  {
+   "name": "campfire",
+   "type": "decor",
+   "x": 222,
+   "y": 196,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/campfire.png",
+    "scale": "0.1226",
+    "solid": "18,6,0"
+   }
+  },
+  {
+   "name": "inn",
+   "type": "building",
+   "x": 168,
+   "y": 175,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/building-inn.png",
+    "scale": "0.20",
+    "solid": "120,44,-42",
+    "to_map": "inn",
+    "to_spawn": "from-village",
+    "door_dx": "24",
+    "door_dy": "-17",
+    "smoke": "27,-141"
+   }
+  },
+  {
+   "name": "fountain",
+   "type": "decor",
+   "x": 402,
+   "y": 262,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/fountain.png",
+    "scale": "0.1234",
+    "solid": "88,60,-38",
+    "spray": "0,-76"
+   }
+  }
+ ]
+};
 let mode='collision';let polys=DATA.collision_polygons; let sel=Object.keys(polys)[5], drag=null; const deleted={}; // name -> Set of edge indexes (door gaps)
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');const img=new Image();let SCALE=2,curName='village.paint.json';
 img.src='../assets/painted/village.png'; img.onload=draw;
@@ -15,7 +964,7 @@ function buttons(){names.innerHTML='';for(const k in polys){const b=document.cre
 // Side list: every sprite already in the game (assets/sprites/world),
 // with its picture. Click one to place it as decor; real interactable
 // objects are the palette buttons above.
-const WORLD_SPRITES=['arrow','bomb','boomerang','bridge','bush','cage','cage-open','campfire','chest','chest-open','cracked-wall','cracked-wall-broken','crystal','crystal-lit','crystal-switch','door','gate','gate-open','hook_target','hookshot-post','npc','ping','plate','shrine','shrine-unlit','signpost'];
+const WORLD_SPRITES=['arrow','bomb','boomerang','bridge','bush','cage','cage-open','campfire','chest','chest-open','cracked-wall','cracked-wall-broken','crystal','crystal-lit','crystal-switch','door','gate','gate-open','hook_target','hookshot-post','npc','ping','plate','shrine','shrine-unlit','signpost','building-inn','fountain'];
 const side=document.getElementById('sidelist');
 side.innerHTML='<b>Sprites in the game</b><br><small>Click to place (decor). For a chest that opens etc., use the + buttons above.</small>';
 WORLD_SPRITES.forEach(n=>{const d=document.createElement('div');
@@ -23,7 +972,7 @@ WORLD_SPRITES.forEach(n=>{const d=document.createElement('div');
  d.innerHTML='<img src="../assets/sprites/world/'+n+'.png" style="width:40px;height:40px;object-fit:contain;background:#333"> '+n;
  d.onclick=()=>{DATA.objects=DATA.objects||[];let i=1;while(DATA.objects.some(o=>o.name===n+'-'+i))i++;
   DATA.objects.push({name:n+'-'+i,type:'decor',x:Math.round((DATA.width_px||800)/2),y:Math.round((DATA.height_px||480)/2),w:0,h:0,
-   props:{sprite:'res://assets/sprites/world/'+n+'.png',scale:'0.15'}});draw()};
+   props:{sprite:'res://assets/sprites/world/'+n+'.png',scale:'0.15'}});selObj=DATA.objects[DATA.objects.length-1];draw()};
  side.appendChild(d)});
 // Monsters the engine can spawn (SnapCodec.ENEMY_KINDS) — full pack wired.
 // Click to place a real enemy; drag it where it belongs.
@@ -36,7 +985,7 @@ side.appendChild(mh);
  d.innerHTML='<img src="../assets/sprites/cast/'+n+'.png" style="width:40px;height:40px;object-fit:none;object-position:0 0;background:#333"> '+n;
  d.onclick=()=>{DATA.objects=DATA.objects||[];let i=1;while(DATA.objects.some(o=>o.name===n+'-'+i))i++;
   DATA.objects.push({name:n+'-'+i,type:'enemy',x:Math.round((DATA.width_px||800)/2),y:Math.round((DATA.height_px||480)/2),w:0,h:0,
-   props:{kind:'core:'+n}});draw()};
+   props:{kind:'core:'+n}});selObj=DATA.objects[DATA.objects.length-1];draw()};
  side.appendChild(d)});
 
 const _tm=toggleMode;toggleMode=function(){_tm();
@@ -54,7 +1003,7 @@ function snapshot(){const c=document.createElement('canvas');c.width=cv.width;c.
 function undoPaint(){const c=undoStack.pop();if(c){painted=c;draw()}}
 let painted=null;
 const _draw2=draw;draw=function(){if(painted){ctx.drawImage(painted,0,0);
-  if(mode==='paint')return;for(const k in polys){const p=polys[k];ctx.beginPath();
+  if(mode==='paint')return;if(mode==='sprites'){drawObjects();return}for(const k in polys){const p=polys[k];ctx.beginPath();
    p.forEach((pt,i)=>i?ctx.lineTo(pt[0]*SCALE,pt[1]*SCALE):ctx.moveTo(pt[0]*SCALE,pt[1]*SCALE));ctx.closePath();
    ctx.fillStyle=k===sel?'rgba(255,60,60,.35)':'rgba(255,60,60,.18)';ctx.fill();
    ctx.strokeStyle=k===sel?'#ff0':'rgba(255,60,60,.8)';ctx.stroke()}drawObjects();return}_draw2()};
@@ -99,21 +1048,89 @@ const pal=document.getElementById('palette');
 PALETTE.forEach(([label,make])=>{const b=document.createElement('button');b.textContent='+ '+label;
  b.onclick=()=>{DATA.objects=DATA.objects||[];const base=label.split(' ')[0];let i=1;
   while(DATA.objects.some(o=>o.name===base+'-'+i))i++;const name=base+'-'+i;const m=make(name);
-  DATA.objects.push({name,type:m.type,x:Math.round((DATA.width_px||800)/2),y:Math.round((DATA.height_px||480)/2),w:0,h:0,props:m.props});
+  DATA.objects.push({name,type:m.type,x:Math.round((DATA.width_px||800)/2),y:Math.round((DATA.height_px||480)/2),w:0,h:0,props:m.props});selObj=DATA.objects[DATA.objects.length-1];
   draw()};pal.appendChild(b)});
 const delObj=document.createElement('button');delObj.textContent='Delete sprite';
 delObj.onclick=()=>{if(selObj&&confirm('Delete '+selObj.name+'?')){DATA.objects=DATA.objects.filter(o=>o!==selObj);selObj=null;draw()}};pal.appendChild(delObj);
+// --- Real sprites in Sprites mode -------------------------------------
+// Draw each object as its actual game picture, at the game's scale and
+// anchor, Y-sorted by feet/base y. Anchors/scales mirror game_world.gd
+// and the entity scripts (decor/building: bottom-center; cast sheets:
+// 256px cell, feet at origin; props: per-type scale+offset in tex px).
+const IMG={};
+function getImg(src){if(!IMG[src]){const i=new Image();i.onload=()=>draw();i.src=src;IMG[src]=i}return IMG[src]}
+const ENEMY_SCALE={slime:.14,pig:.145,skeleton:.16,bat:.13,mushroom:.17,spider:.16,ghost:.15,goblin:.15,mimic:.15,'stone-golem':.24};
+function spriteSpec(o){const p=o.props||{};
+ const res=s=>'../'+String(s).replace('res://','');
+ switch(o.type){
+  case 'decor': case 'building':
+   if(!p.sprite)return null;
+   return{src:res(p.sprite),scale:parseFloat(p.scale)||1,bottom:!!p.scale};
+  case 'chest':return{src:'../assets/sprites/world/chest.png',scale:.1366,off:[-89,-165]};
+  case 'bush':return{src:'../assets/sprites/world/bush.png',scale:.1739,off:[-96,-164]};
+  case 'shrine':return{src:'../assets/sprites/world/shrine.png',scale:.1682,off:[-105.5,-218]};
+  case 'gate': case 'locked_gate':
+   return{src:'../assets/sprites/world/gate.png',scale:.2105,off:[-89,-194],dx:-16,dy:24};
+  case 'cracked_wall':return{src:'../assets/sprites/world/cracked-wall.png',scale:.1799,off:[-96.5,-193]};
+  case 'cage':return{src:'../assets/sprites/world/cage.png',scale:.2473,off:[-79,-190]};
+  case 'switch':
+   return p.kind==='hook'?{src:'../assets/sprites/world/hookshot-post.png',scale:.1563,off:[-64,-196]}
+    :{src:'../assets/sprites/world/crystal-switch.png',scale:.1585,off:[-80,-168]};
+  case 'villager':{const k=p.kind||'';
+   return{src:res(p.sheet||('res://assets/sprites/cast/villager-'+k+'.png')),cell:true,
+    scale:parseFloat(p.scale)||(k==='dog'?.085:(k.startsWith('kid')?.11:.15)),feet:k==='dog'?222:234};}
+  case 'npc':return{src:res(p.sheet||'res://assets/sprites/cast/elder.png'),cell:true,scale:.16,feet:234};
+  case 'enemy':{const k=String(p.kind||'').replace('core:','');
+   return{src:'../assets/sprites/cast/'+k+'.png',cell:true,scale:ENEMY_SCALE[k]||.14,feet:234};}
+  case 'dungeon_decor':return{src:'../assets/sprites/dungeon_decor/'+(p.kind||'torch')+'.png',scale:1};
+  case 'door':return null; // transition marker, drawn below
+  default:return null}}
+// World-space box the picture occupies (also the grab box).
+function spriteBox(o){const s=spriteSpec(o);if(!s)return null;const im=getImg(s.src);
+ if(!im.complete||!im.naturalWidth)return null;
+ const iw=s.cell?256:im.naturalWidth,ih=s.cell?256:im.naturalHeight;
+ const w=iw*s.scale,h=ih*s.scale;
+ let x,y;
+ if(s.cell){x=o.x-128*s.scale;y=o.y-(s.feet||234)*s.scale}
+ else if(s.off){x=o.x+s.off[0]*s.scale+(s.dx||0);y=o.y+s.off[1]*s.scale+(s.dy||0)}
+ else if(s.bottom){x=o.x-w/2;y=o.y-h}
+ else{x=o.x-w/2;y=o.y-h/2}
+ return{x,y,w,h,spec:s,img:im}}
 function drawObjects(){if(mode!=='sprites'||!DATA.objects)return;
- DATA.objects.forEach(o=>{const x=o.x*SCALE,y=o.y*SCALE;
-  ctx.fillStyle=o===selObj?'#ff0':'#0ff';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='bold 20px sans-serif';ctx.fillText(o.name+' ('+o.type+')',x+10,y+6)})}
-const _draw=draw;draw=function(){_draw();drawObjects()};
-cv.addEventListener('mousedown',e=>{if(mode!=='sprites')return;const[x,y]=pos(e);
- selObj=(DATA.objects||[]).find(o=>Math.hypot(o.x-x,o.y-y)<14)||null;dragObj=selObj;draw()},true);
-cv.addEventListener('mousemove',e=>{if(mode!=='sprites'||!dragObj)return;const[x,y]=pos(e);
- dragObj.x=Math.round(x);dragObj.y=Math.round(y);draw()},true);
+ const objs=[...DATA.objects].sort((a,b)=>a.y-b.y); // Y-sort: lower = in front
+ for(const o of objs){const b=spriteBox(o);
+  if(b){const S=SCALE;
+   if(b.spec.cell)ctx.drawImage(b.img,0,0,256,256,b.x*S,b.y*S,b.w*S,b.h*S);
+   else ctx.drawImage(b.img,b.x*S,b.y*S,b.w*S,b.h*S);
+   if(o===selObj){ctx.strokeStyle='#ff0';ctx.lineWidth=3;
+    ctx.strokeRect(b.x*S,b.y*S,b.w*S,b.h*S);
+    ctx.fillStyle='#ff0';ctx.font='bold 20px sans-serif';
+    ctx.fillText(o.name+' ('+o.type+')',b.x*S,Math.max(20,b.y*S-6))}}
+  else{ // spawn / door / missing image: small labeled marker
+   const x=o.x*SCALE,y=o.y*SCALE;
+   ctx.fillStyle=o===selObj?'#ff0':(o.type==='door'?'#f0f':'#0ff');
+   ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x+9,y);ctx.lineTo(x,y+9);ctx.lineTo(x-9,y);
+   ctx.closePath();ctx.fill();
+   ctx.fillStyle='#fff';ctx.font='bold 18px sans-serif';
+   ctx.fillText(o.name+(o.type==='door'?' → '+(o.props.to_map||''):' ('+o.type+')'),x+12,y+6)}}}
+let dragDX=0,dragDY=0;
+cv.addEventListener('mousedown',e=>{if(mode!=='sprites')return;
+ e.stopPropagation();e.preventDefault();const[x,y]=pos(e);
+ // Topmost picture first (largest y), grab anywhere on the picture —
+ // not just near its anchor dot.
+ const objs=[...(DATA.objects||[])].sort((a,b)=>b.y-a.y);
+ selObj=objs.find(o=>{const b=spriteBox(o);
+   return b?x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h
+           :Math.hypot(o.x-x,o.y-y)<12})||null;
+ dragObj=selObj;
+ if(dragObj){dragDX=dragObj.x-x;dragDY=dragObj.y-y}
+ draw()},true);
+cv.addEventListener('mousemove',e=>{if(mode!=='sprites'||!dragObj)return;
+ e.stopPropagation();const[x,y]=pos(e);
+ dragObj.x=Math.round(x+dragDX);dragObj.y=Math.round(y+dragDY);draw()},true);
 addEventListener('mouseup',()=>dragObj=null);
-function draw(){ctx.drawImage(img,0,0,cv.width,cv.height);for(const k in polys){const p=polys[k];ctx.beginPath();p.forEach((pt,i)=>i?ctx.lineTo(pt[0]*SCALE,pt[1]*SCALE):ctx.moveTo(pt[0]*SCALE,pt[1]*SCALE));ctx.closePath();ctx.fillStyle=k===sel?'rgba(255,60,60,.35)':'rgba(255,60,60,.18)';ctx.fill();ctx.strokeStyle=k===sel?'#ff0':'rgba(255,60,60,.8)';ctx.lineWidth=k===sel?3:1.5;ctx.stroke();if(deleted[k]){ctx.strokeStyle='#0f6';ctx.lineWidth=7;deleted[k].forEach(i=>{const a=p[i],b=p[(i+1)%p.length];ctx.beginPath();ctx.moveTo(a[0]*SCALE,a[1]*SCALE);ctx.lineTo(b[0]*SCALE,b[1]*SCALE);ctx.stroke()})} if(k===sel){ctx.fillStyle='#ff0';p.forEach(pt=>{ctx.beginPath();ctx.arc(pt[0]*SCALE,pt[1]*SCALE,6,0,7);ctx.fill()})}}}
+const _draw=draw;draw=function(){_draw();drawObjects()};
+function draw(){ctx.drawImage(img,0,0,cv.width,cv.height);if(mode==='sprites')return;for(const k in polys){const p=polys[k];ctx.beginPath();p.forEach((pt,i)=>i?ctx.lineTo(pt[0]*SCALE,pt[1]*SCALE):ctx.moveTo(pt[0]*SCALE,pt[1]*SCALE));ctx.closePath();ctx.fillStyle=k===sel?'rgba(255,60,60,.35)':'rgba(255,60,60,.18)';ctx.fill();ctx.strokeStyle=k===sel?'#ff0':'rgba(255,60,60,.8)';ctx.lineWidth=k===sel?3:1.5;ctx.stroke();if(deleted[k]){ctx.strokeStyle='#0f6';ctx.lineWidth=7;deleted[k].forEach(i=>{const a=p[i],b=p[(i+1)%p.length];ctx.beginPath();ctx.moveTo(a[0]*SCALE,a[1]*SCALE);ctx.lineTo(b[0]*SCALE,b[1]*SCALE);ctx.stroke()})} if(k===sel){ctx.fillStyle='#ff0';p.forEach(pt=>{ctx.beginPath();ctx.arc(pt[0]*SCALE,pt[1]*SCALE,6,0,7);ctx.fill()})}}}
 function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width/SCALE,(e.clientY-r.top)*cv.height/r.height/SCALE]}
 cv.onmousedown=e=>{const[x,y]=pos(e);const p=polys[sel];
  for(let i=0;i<p.length;i++)if(Math.hypot(p[i][0]-x,p[i][1]-y)<8){if(e.button===2){p.splice(i,1);draw()}else drag=i;return}
