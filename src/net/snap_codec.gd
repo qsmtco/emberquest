@@ -14,7 +14,7 @@ extends RefCounted
 
 const STATE_NAMES: Array[String] = ["idle", "walk", "attack", "ghost"]
 const PICKUP_KINDS: Array[String] = ["heart"]
-const ENEMY_KINDS: Array[String] = ["core:slime", "core:skeleton", "core:pig"]
+const ENEMY_KINDS: Array[String] = ["core:slime", "core:skeleton", "core:pig", "core:bat", "core:mushroom", "core:spider", "core:ghost", "core:goblin", "core:mimic", "core:stone-golem"]
 const TOOL_NAMES: Array[String] = ["", "bow", "bombs", "hookshot", "boomerang", "hammer", "lantern"]
 const PROJ_KINDS: Array[String] = ["arrow", "bomb", "boomerang"]
 

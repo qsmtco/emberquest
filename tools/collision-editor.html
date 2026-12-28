@@ -12,16 +12,15 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');const img=new Imag
 img.src='../assets/painted/village.png'; img.onload=draw;
 const names=document.getElementById('names');
 function buttons(){names.innerHTML='';for(const k in polys){const b=document.createElement('button');b.textContent=k;b.style.background=k===sel?'#c60':'';b.onclick=()=>{sel=k;buttons();
-// Monsters the engine can actually spawn (SnapCodec.ENEMY_KINDS).
+// Monsters the engine can spawn (SnapCodec.ENEMY_KINDS) — full pack wired.
 // Click to place a real enemy; drag it where it belongs.
 const mh=document.createElement('div');
-mh.innerHTML='<hr><b>Monsters</b><br><small>Real enemies. (Bat/goblin/ghost/spider/mushroom/mimic/golem art exists in packs/ but no enemy kind is wired for them yet.)</small>';
+mh.innerHTML='<hr><b>Monsters</b><br><small>Real enemies, all ten.</small>';
 side.appendChild(mh);
-[['slime','../assets/sprites/cast/slime.png'],['pig','../assets/sprites/cast/pig.png'],
- ['skeleton','../packs/emberquest-monsters/skeleton.png']].forEach(([n,img])=>{
+['slime','pig','skeleton','bat','mushroom','spider','ghost','goblin','mimic','stone-golem'].forEach(n=>{
  const d=document.createElement('div');
  d.style.cssText='display:flex;align-items:center;gap:8px;padding:4px;cursor:pointer';
- d.innerHTML='<img src="'+img+'" style="width:40px;height:40px;object-fit:none;object-position:0 0;background:#333"> '+n;
+ d.innerHTML='<img src="../assets/sprites/cast/'+n+'.png" style="width:40px;height:40px;object-fit:none;object-position:0 0;background:#333"> '+n;
  d.onclick=()=>{DATA.objects=DATA.objects||[];let i=1;while(DATA.objects.some(o=>o.name===n+'-'+i))i++;
   DATA.objects.push({name:n+'-'+i,type:'enemy',x:Math.round((DATA.width_px||800)/2),y:Math.round((DATA.height_px||480)/2),w:0,h:0,
    props:{kind:'core:'+n}});draw()};

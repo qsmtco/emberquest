@@ -15,7 +15,7 @@ extends RefCounted
 ## Cross quest: unique order, prerequisites exist + lower order + acyclic.
 
 const QUESTS_DIR := "res://quests"
-const KNOWN_CORE_ENEMIES: Array[String] = ["core:slime", "core:skeleton", "core:pig"]
+const KNOWN_CORE_ENEMIES: Array[String] = ["core:slime", "core:skeleton", "core:pig", "core:bat", "core:mushroom", "core:spider", "core:ghost", "core:goblin", "core:mimic", "core:stone-golem"]
 const CORE_TOOLS: Array[String] = ["bow", "bombs", "hookshot", "boomerang", "hammer", "lantern"]
 const SCRIPT_FORBIDDEN: Array[String] = [
 	"get_node(", "get_tree(", "preload(", " load(", "multiplayer", "rpc(", "rpc_id(",

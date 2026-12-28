@@ -19,7 +19,14 @@
       "secret": 25,
       "room_clear": 10,
       "objective": 20,
-      "pig": 0
+      "pig": 0,
+      "bat": 5,
+      "mushroom": 10,
+      "spider": 10,
+      "ghost": 15,
+      "goblin": 10,
+      "mimic": 25,
+      "stone-golem": 50
     }
   },
   "enemy_scaling": {
@@ -124,6 +131,69 @@
       "damage": 0,
       "drop": "",
       "points": "pig"
+    },
+    "core:bat": {
+      "hp": 1,
+      "speed": 40,
+      "hop_speed": 70,
+      "chase_radius": 130,
+      "damage": 1,
+      "drop": "heart",
+      "points": "bat"
+    },
+    "core:mushroom": {
+      "hp": 3,
+      "speed": 18,
+      "hop_speed": 0,
+      "chase_radius": 100,
+      "damage": 1,
+      "drop": "heart",
+      "points": "mushroom"
+    },
+    "core:spider": {
+      "hp": 2,
+      "speed": 34,
+      "hop_speed": 60,
+      "chase_radius": 140,
+      "damage": 1,
+      "drop": "heart",
+      "points": "spider"
+    },
+    "core:ghost": {
+      "hp": 2,
+      "speed": 26,
+      "hop_speed": 0,
+      "chase_radius": 150,
+      "damage": 1,
+      "drop": "",
+      "points": "ghost"
+    },
+    "core:goblin": {
+      "hp": 2,
+      "speed": 36,
+      "hop_speed": 58,
+      "chase_radius": 150,
+      "damage": 1,
+      "drop": "heart",
+      "points": "goblin"
+    },
+    "core:mimic": {
+      "hp": 3,
+      "speed": 0,
+      "hop_speed": 0,
+      "chase_radius": 0,
+      "damage": 1,
+      "drop": "heart",
+      "points": "mimic"
+    },
+    "core:stone-golem": {
+      "hp": 12,
+      "speed": 16,
+      "hop_speed": 0,
+      "chase_radius": 170,
+      "damage": 2,
+      "drop": "heart",
+      "points": "stone-golem"
     }
   },
   "tool_use": {
