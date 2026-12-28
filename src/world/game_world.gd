@@ -1005,9 +1005,7 @@ func _on_peer_left(pid: int) -> void:
 	_notified.erase(pid)
 
 func _on_intent(peer_id: int, intent: Dictionary) -> void:
-	if bool(intent.get("e", false)) and _cutscene_active and not client_mode:
-		_finish_cutscene(true)
-		return
+	# Cutscene cannot be skipped by intent either; it plays through.
 	var p: Player = players.get(peer_id)
 	if p == null:
 		return
@@ -1193,6 +1191,7 @@ func _finish_cutscene(play_toast: bool) -> void:
 	if not _cutscene_active and _dragon_node == null:
 		return
 	_cutscene_active = false
+	_swap_smashed_bg()  # even a skipped cutscene leaves the smashed room
 	if camera != null:
 		camera.offset = Vector2.ZERO
 	if _dragon_node != null and is_instance_valid(_dragon_node):
@@ -2904,8 +2903,7 @@ func _process(delta: float) -> void:
 			hud.toast("Sound off (press M to unmute)" if now_muted else "Sound on")
 	if _cutscene_active:
 		_cutscene_step(delta)
-		if not typing and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack")):
-			_finish_cutscene(not client_mode)
+		# No skipping: the cutscene always plays through (Jason, 2026-12-27).
 	if not get_tree().paused:
 		_local_menu_and_prompt()
 		if hud != null and hud.is_victory_visible() and not typing:
