@@ -10,9 +10,25 @@ var _t: float = 0.0
 
 func setup(tex: Texture2D, solid_w: float = 0.0, solid_h: float = 0.0,
 		solid_off_y: float = 0.0, p_sway: bool = false) -> void:
+	_build(tex, 1.0, false, solid_w, solid_h, solid_off_y, p_sway)
+
+
+## M16: scaled, bottom-anchored variant for trimmed pack sprites
+## (signpost/campfire): figure bottom sits on the node origin (feet line).
+func setup_scaled(tex: Texture2D, p_scale: float, solid_w: float = 0.0,
+		solid_h: float = 0.0, solid_off_y: float = 0.0) -> void:
+	_build(tex, p_scale, true, solid_w, solid_h, solid_off_y, false)
+
+
+func _build(tex: Texture2D, p_scale: float, anchored: bool, solid_w: float,
+		solid_h: float, solid_off_y: float, p_sway: bool) -> void:
 	_sway = p_sway
 	_sprite = Sprite2D.new()
 	_sprite.texture = tex
+	if anchored:
+		_sprite.centered = false
+		_sprite.scale = Vector2(p_scale, p_scale)
+		_sprite.offset = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
 	add_child(_sprite)
 	if solid_w > 0.0 and solid_h > 0.0:
 		var body := StaticBody2D.new()

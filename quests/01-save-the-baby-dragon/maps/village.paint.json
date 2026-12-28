@@ -896,6 +896,19 @@
     "wander_r": "35",
     "speed": "18"
    }
+  },
+  {
+   "name": "campfire",
+   "type": "decor",
+   "x": 222,
+   "y": 196,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/campfire.png",
+    "scale": "0.1226",
+    "solid": "18,6,0"
+   }
   }
  ]
 }
