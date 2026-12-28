@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>EmberQuest collision editor — village</title>
 <style>body{background:#1a1a1a;color:#eee;font-family:sans-serif;margin:12px}canvas{border:1px solid #555;cursor:crosshair;max-width:100%}button{margin:4px;padding:6px 12px}</style></head><body>
 <h3>Village collision editor</h3>
-<p>Drag points to move them. Click a building name to select it. Drag yellow points. Click near the outline to add a point. Right-click a point to delete it. Doors are notches cut into the outline — drag the two notch points to widen or move the doorway; never draw a line across it. When it looks right, hit Download and replace <code>quests/01-save-the-baby-dragon/maps/village.paint.json</code>, then rebuild.</p>
+<p>Drag points to move them. Click a building name to select it. Drag yellow points. Click near the outline to add a point. Right-click a point to delete it. The red fill is solid — you cannot walk there. A door is a notch where the red does NOT cover the doorway. Drag the notch points to widen or move it. The outline always stays a closed loop; there is no edge to delete. When it looks right, hit Download and replace <code>quests/01-save-the-baby-dragon/maps/village.paint.json</code>, then rebuild.</p>
 <div id="names"></div>
 <canvas id="c" width="1600" height="960"></canvas><br>
 <button onclick="download()">Download village.paint.json</button>
@@ -12,7 +12,7 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');const img=new Imag
 img.src='../assets/painted/village.png'; img.onload=draw;
 const names=document.getElementById('names');
 function buttons(){names.innerHTML='';for(const k in polys){const b=document.createElement('button');b.textContent=k;b.style.background=k===sel?'#c60':'';b.onclick=()=>{sel=k;buttons();draw()};names.appendChild(b)}}
-function draw(){ctx.drawImage(img,0,0,1600,960);for(const k in polys){const p=polys[k];ctx.beginPath();p.forEach((pt,i)=>i?ctx.lineTo(pt[0]*2,pt[1]*2):ctx.moveTo(pt[0]*2,pt[1]*2));ctx.closePath();ctx.strokeStyle=k===sel?'#ff0':'rgba(255,60,60,.8)';ctx.lineWidth=k===sel?3:1.5;ctx.stroke();if(k===sel){ctx.fillStyle='#ff0';p.forEach(pt=>{ctx.beginPath();ctx.arc(pt[0]*2,pt[1]*2,6,0,7);ctx.fill()})}}}
+function draw(){ctx.drawImage(img,0,0,1600,960);for(const k in polys){const p=polys[k];ctx.beginPath();p.forEach((pt,i)=>i?ctx.lineTo(pt[0]*2,pt[1]*2):ctx.moveTo(pt[0]*2,pt[1]*2));ctx.closePath();ctx.fillStyle=k===sel?'rgba(255,60,60,.35)':'rgba(255,60,60,.18)';ctx.fill();ctx.strokeStyle=k===sel?'#ff0':'rgba(255,60,60,.8)';ctx.lineWidth=k===sel?3:1.5;ctx.stroke();if(k===sel){ctx.fillStyle='#ff0';p.forEach(pt=>{ctx.beginPath();ctx.arc(pt[0]*2,pt[1]*2,6,0,7);ctx.fill()})}}}
 function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*1600/r.width/2,(e.clientY-r.top)*960/r.height/2]}
 cv.onmousedown=e=>{const[x,y]=pos(e);const p=polys[sel];
  for(let i=0;i<p.length;i++)if(Math.hypot(p[i][0]-x,p[i][1]-y)<8){if(e.button===2){p.splice(i,1);draw()}else drag=i;return}
