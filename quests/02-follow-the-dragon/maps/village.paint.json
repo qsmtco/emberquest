@@ -4,7 +4,7 @@
  "height_px": 480,
  "tile_px": 32,
  "background": "res://assets/painted/village.png",
- "source": "Ground-only village plate (grass/paths/plaza) + every building/stall/well/lamppost/tree/fence/flower/prop as a placed sprite object (softened cutouts from the original painting). Collision rides on sprite solid rects; wall polygons remain.",
+ "source": "Village plate v2: forest backdrop + grass/paths/plaza kept from the original painting, clearing empty (Jason approved 2026-12-27); every building/stall/well/lamppost/tree/fence/flower/prop is a placed sprite object to arrange in the editor. Collision rides on sprite solid rects; wall polygons remain.",
  "collision_polygons": {
   "wall-north": [
    [
@@ -420,7 +420,8 @@
    "props": {
     "sprite": "res://assets/sprites/world/building-blacksmith.png",
     "scale": "0.3333",
-    "solid": "128,55,-45"
+    "solid": "128,55,-45",
+    "smoke": "-14,-149,dark"
    }
   },
   {
@@ -523,8 +524,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -536,8 +538,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -549,8 +552,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -562,8 +566,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -575,8 +580,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -588,8 +594,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -809,7 +816,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.3333",
+    "scale": "0.45",
     "solid": "34,16,-10"
    }
   },
@@ -822,7 +829,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.3",
+    "scale": "0.405",
     "solid": "34,16,-10"
    }
   },
@@ -835,7 +842,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -848,7 +855,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -861,7 +868,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.26",
+    "scale": "0.351",
     "solid": "34,16,-10"
    }
   },
@@ -874,7 +881,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.3",
+    "scale": "0.405",
     "solid": "34,16,-10"
    }
   },
@@ -887,7 +894,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -900,7 +907,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.26",
+    "scale": "0.351",
     "solid": "34,16,-10"
    }
   },
@@ -913,7 +920,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -926,7 +933,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -939,7 +946,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.24",
+    "scale": "0.324",
     "solid": "34,16,-10"
    }
   },
@@ -952,7 +959,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.24",
+    "scale": "0.324",
     "solid": "34,16,-10"
    }
   },
