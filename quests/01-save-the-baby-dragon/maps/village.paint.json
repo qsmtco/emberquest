@@ -120,72 +120,6 @@
     204
    ]
   ],
-  "inn": [
-   [
-    135,
-    22
-   ],
-   [
-    170,
-    33
-   ],
-   [
-    197,
-    24
-   ],
-   [
-    207,
-    33
-   ],
-   [
-    210,
-    54
-   ],
-   [
-    250,
-    88
-   ],
-   [
-    245,
-    139
-   ],
-   [
-    219,
-    156
-   ],
-   [
-    205,
-    152
-   ],
-   [
-    198,
-    138
-   ],
-   [
-    174,
-    153
-   ],
-   [
-    173,
-    169
-   ],
-   [
-    152,
-    179
-   ],
-   [
-    96,
-    141
-   ],
-   [
-    87,
-    84
-   ],
-   [
-    112,
-    49
-   ]
-  ],
   "weapon-shop": [
    [
     583,
@@ -816,18 +750,6 @@
    }
   },
   {
-   "name": "to-inn",
-   "type": "door",
-   "x": 192,
-   "y": 158,
-   "w": 0,
-   "h": 0,
-   "props": {
-    "to_map": "inn",
-    "to_spawn": "from-village"
-   }
-  },
-  {
    "name": "to-weapon",
    "type": "door",
    "x": 556,
@@ -1088,6 +1010,23 @@
     "sprite": "res://assets/sprites/world/campfire.png",
     "scale": "0.1226",
     "solid": "18,6,0"
+   }
+  },
+  {
+   "name": "inn",
+   "type": "building",
+   "x": 168,
+   "y": 175,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/building-inn.png",
+    "scale": "0.20",
+    "solid": "120,44,-42",
+    "to_map": "inn",
+    "to_spawn": "from-village",
+    "door_dx": "24",
+    "door_dy": "-17"
    }
   }
  ]

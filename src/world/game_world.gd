@@ -580,6 +580,36 @@ func _build_props() -> void:
 		else:
 			dec.setup(load(path) as Texture2D, sw, sh, sy, str(od.props.get("sway", "")) == "1")
 		_add_prop(dec, Vector2(od.x, od.y))
+	# Building sprites (inn proof): picture + solid base + transition door
+	# in one placeable object. props: sprite, scale, solid "w,h,yoff",
+	# to_map, to_spawn, door_dx/door_dy (offset from object pos), interact.
+	for o_v in room.objects_of("building"):
+		var ob: Dictionary = o_v
+		var bsp := str(ob.props.get("sprite", ""))
+		var bpath := bsp if bsp.begins_with("res://") else "res://" + bsp
+		if not ResourceLoader.exists(bpath):
+			push_warning("building sprite missing: " + bpath)
+			continue
+		var bsolid := str(ob.props.get("solid", ""))
+		var bw := 0.0
+		var bh := 0.0
+		var by := 0.0
+		if bsolid.contains(","):
+			var bparts := bsolid.split(",")
+			if bparts.size() >= 2:
+				bw = float(bparts[0])
+				bh = float(bparts[1])
+			if bparts.size() >= 3:
+				by = float(bparts[2])
+		var bdec := Decor.new()
+		bdec.setup_scaled(load(bpath) as Texture2D, float(str(ob.props.get("scale", "1"))), bw, bh, by)
+		_add_prop(bdec, Vector2(ob.x, ob.y))
+		if str(ob.props.get("to_map", "")) != "":
+			doors.append({"name": str(ob.name), "to_map": str(ob.props.get("to_map", "")),
+				"to_spawn": str(ob.props.get("to_spawn", "start")),
+				"pos": Vector2(float(ob.x) + float(str(ob.props.get("door_dx", "0"))),
+					float(ob.y) + float(str(ob.props.get("door_dy", "0")))),
+				"interact": str(ob.props.get("interact", "")) == "1"})
 	for o_v in room.objects_of("pit"):
 		var o10: Dictionary = o_v
 		var w := float(o10.w)

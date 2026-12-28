@@ -88,6 +88,7 @@ const PALETTE=[
  ['cage',n=>({type:'cage',props:{id:n}})],
  ['signpost (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/signpost.png',scale:'0.15',solid:'16,6,0'}})],
  ['campfire (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/campfire.png',scale:'0.1226',solid:'18,6,0'}})],
+ ['building (inn)',n=>({type:'building',props:{sprite:'res://assets/sprites/world/building-inn.png',scale:'0.20',solid:'120,44,-42',to_map:'inn',to_spawn:'from-village',door_dx:'24',door_dy:'-17'}})],
  ['door (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/door.png',scale:'0.15'}})],
 ];
 function toggleMode(){mode=mode==='collision'?'sprites':'collision';
