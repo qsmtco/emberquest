@@ -609,8 +609,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -622,8 +623,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -635,8 +637,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -648,8 +651,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -661,8 +665,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
@@ -674,8 +679,9 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/lamppost.png",
-    "scale": "0.3333",
-    "solid": "12,8,-4"
+    "scale": "0.17",
+    "solid": "12,8,-4",
+    "glow": "0,-77"
    }
   },
   {
