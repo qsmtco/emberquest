@@ -45,15 +45,30 @@ function downloadBg(){ensurePainted();const a=document.createElement('a');
  alert('Save this PNG over assets/painted/'+a.download+' in the project (or upload it to Red Queen).')}
 
 let mode='collision',selObj=null,dragObj=null;
-const PALETTE=['chest','chest-open','bush','signpost','shrine','crystal-switch','crystal-lit','gate','gate-open','cracked-wall','cage','cage-open','campfire','door'];
+// Palette entries create REAL game objects (type/props the engine spawns),
+// not just pictures: chest opens, crystal switch fires its tag, etc.
+const PALETTE=[
+ ['chest',n=>({type:'chest',props:{tag:n,content:'key'}})],
+ ['bush',n=>({type:'bush',props:{}})],
+ ['shrine',n=>({type:'shrine',props:{id:n}})],
+ ['crystal switch',n=>({type:'switch',props:{kind:'crystal',tag:n+'-gate'}})],
+ ['gate',n=>({type:'gate',props:{tag:n}})],
+ ['locked gate',n=>({type:'locked_gate',props:{tag:n}})],
+ ['cracked wall',n=>({type:'cracked_wall',props:{tag:n}})],
+ ['cage',n=>({type:'cage',props:{id:n}})],
+ ['signpost (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/signpost.png',scale:'0.15',solid:'16,6,0'}})],
+ ['campfire (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/campfire.png',scale:'0.1226',solid:'18,6,0'}})],
+ ['door (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/door.png',scale:'0.15'}})],
+];
 function toggleMode(){mode=mode==='collision'?'sprites':'collision';
  document.getElementById('modeBtn').textContent='Mode: '+(mode==='collision'?'Collision':'Sprites');
  document.getElementById('palette').style.display=mode==='sprites'?'inline':'none';draw()}
 const pal=document.getElementById('palette');
-PALETTE.forEach(n=>{const b=document.createElement('button');b.textContent='+ '+n;
- b.onclick=()=>{DATA.objects=DATA.objects||[];let i=1;while(DATA.objects.some(o=>o.name===n+'-'+i))i++;
-  DATA.objects.push({name:n+'-'+i,type:'decor',x:Math.round((DATA.width_px||800)/2),y:Math.round((DATA.height_px||480)/2),w:0,h:0,
-   props:{sprite:'res://assets/sprites/world/'+n+'.png',scale:'0.15'}});draw()};pal.appendChild(b)});
+PALETTE.forEach(([label,make])=>{const b=document.createElement('button');b.textContent='+ '+label;
+ b.onclick=()=>{DATA.objects=DATA.objects||[];const base=label.split(' ')[0];let i=1;
+  while(DATA.objects.some(o=>o.name===base+'-'+i))i++;const name=base+'-'+i;const m=make(name);
+  DATA.objects.push({name,type:m.type,x:Math.round((DATA.width_px||800)/2),y:Math.round((DATA.height_px||480)/2),w:0,h:0,props:m.props});
+  draw()};pal.appendChild(b)});
 const delObj=document.createElement('button');delObj.textContent='Delete sprite';
 delObj.onclick=()=>{if(selObj&&confirm('Delete '+selObj.name+'?')){DATA.objects=DATA.objects.filter(o=>o!==selObj);selObj=null;draw()}};pal.appendChild(delObj);
 function drawObjects(){if(mode!=='sprites'||!DATA.objects)return;
