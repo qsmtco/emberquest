@@ -145,6 +145,7 @@ var _prev_q_comp := false
 # M4: room state
 var _prop_nodes: Array = []
 var _puff_texture: Texture2D = null  # shared soft round particle texture (smoke/spray)
+var _glow_nodes: Array = []  # [{node, phase}] flickering lamp glows
 var _room_dark := false
 var _darkness_node: CanvasModulate = null
 var _door_cd := 0
@@ -366,6 +367,7 @@ func _clear_room() -> void:
 	for n in _prop_nodes:
 		_free_now(n)
 	_prop_nodes.clear()
+	_glow_nodes.clear()
 	gates.clear()
 	plates.clear()
 	crystals.clear()
@@ -405,11 +407,12 @@ func _add_prop(node: Node, pos: Vector2) -> void:
 	entities.add_child(node)
 	_prop_nodes.append(node)
 
-## Ambient particle fx from object props: smoke="dx,dy" (chimney smoke,
-## building/decor) and spray="dx,dy" (fountain droplets, decor/building).
+## Ambient fx from object props: smoke="dx,dy" (chimney smoke,
+## building/decor), spray="dx,dy" (fountain droplets, decor/building),
+## glow="dx,dy" (flickering warm lamp glow, decor/building).
 ## Offsets are world px from the object pos (bottom-center anchor).
 func _add_fx_from_props(props: Dictionary, base: Vector2) -> void:
-	for key in ["smoke", "spray"]:
+	for key in ["smoke", "spray", "glow"]:
 		var s := str(props.get(key, ""))
 		if not s.contains(","):
 			continue
@@ -417,8 +420,10 @@ func _add_fx_from_props(props: Dictionary, base: Vector2) -> void:
 		var at := base + Vector2(float(parts[0]), float(parts[1]))
 		if key == "smoke":
 			_add_smoke(at)
-		else:
+		elif key == "spray":
 			_add_spray(at)
+		else:
+			_add_glow(at)
 
 
 func _soft_puff_texture() -> Texture2D:
@@ -510,6 +515,39 @@ func _add_spray(pos: Vector2) -> void:
 		[1.0, Color(0.75, 0.90, 1.0, 0.0)]])
 	p.process_material = m
 	_add_prop(p, pos)
+
+## Flickering warm lamp glow: additive soft halo, subtle random flicker
+## (stepped in _process via _step_glows). No PointLight2D: the village has
+## no light occluders / darkness modulate in daytime, so an additive halo
+## reads as glow without lighting the whole scene.
+func _add_glow(pos: Vector2) -> void:
+	var sp := Sprite2D.new()
+	sp.texture = _soft_puff_texture()
+	sp.modulate = Color(1.0, 0.72, 0.35, 0.55)
+	sp.scale = Vector2(1.15, 1.15)  # 64px texture -> ~74px halo
+	sp.z_index = 2
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	sp.material = mat
+	_add_prop(sp, pos)
+	_glow_nodes.append({"node": sp, "phase": randf() * TAU, "seed": randf() * 100.0})
+
+
+func _step_glows() -> void:
+	if _glow_nodes.is_empty():
+		return
+	var t := _proj_time
+	for g in _glow_nodes:
+		var node: Sprite2D = g.node
+		if not is_instance_valid(node):
+			continue
+		# Layered sines + small hash jitter = candle-like, never strobing.
+		var f := 0.86 + 0.08 * sin(t * 7.3 + g.phase) + 0.05 * sin(t * 13.7 + g.seed) \
+			+ 0.03 * sin(t * 29.0 + g.phase * 2.0)
+		node.modulate.a = 0.55 * f
+		var sc := 1.15 * (0.96 + 0.05 * f)
+		node.scale = Vector2(sc, sc)
+
 
 func _build_props() -> void:
 	for o_v in room.objects_of("gate"):
@@ -3037,6 +3075,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_proj_time += delta
+	_step_glows()
 	if client_mode:
 		_step_fx(delta)
 	var typing := Core.input_blocked()
