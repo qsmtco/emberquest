@@ -1193,6 +1193,7 @@ func _finish_cutscene(play_toast: bool) -> void:
 	if not _cutscene_active and _dragon_node == null:
 		return
 	_cutscene_active = false
+	_swap_smashed_bg()  # even a skipped cutscene leaves the smashed room
 	if camera != null:
 		camera.offset = Vector2.ZERO
 	if _dragon_node != null and is_instance_valid(_dragon_node):
@@ -2904,7 +2905,10 @@ func _process(delta: float) -> void:
 			hud.toast("Sound off (press M to unmute)" if now_muted else "Sound on")
 	if _cutscene_active:
 		_cutscene_step(delta)
-		if not typing and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack")):
+		# Skip only after the dragon is on screen (visible from t=1.7,
+		# crash at t=2.0): the E press that opened the cage, or an
+		# impatient second press, must not skip the dragon unseen.
+		if _cutscene_t > 3.0 and not typing and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack")):
 			_finish_cutscene(not client_mode)
 	if not get_tree().paused:
 		_local_menu_and_prompt()
