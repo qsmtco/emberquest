@@ -158,8 +158,8 @@ const DATA={
   {
    "name": "weapon-front",
    "type": "spawn",
-   "x": 579,
-   "y": 142,
+   "x": 586,
+   "y": 172,
    "w": 0,
    "h": 0,
    "props": {
@@ -169,8 +169,8 @@ const DATA={
   {
    "name": "armory-front",
    "type": "spawn",
-   "x": 177,
-   "y": 372,
+   "x": 175,
+   "y": 405,
    "w": 0,
    "h": 0,
    "props": {
@@ -496,8 +496,8 @@ const DATA={
     "solid": "120,48,-40",
     "to_map": "weapon-shop",
     "to_spawn": "from-village",
-    "door_dx": "-32",
-    "door_dy": "-42"
+    "door_dx": "-38",
+    "door_dy": "-13"
    }
   },
   {
@@ -513,8 +513,8 @@ const DATA={
     "solid": "128,55,-45",
     "to_map": "armory",
     "to_spawn": "from-village",
-    "door_dx": "42",
-    "door_dy": "-46",
+    "door_dx": "33",
+    "door_dy": "-15",
     "smoke": "-14,-149,dark"
    }
   },
@@ -1707,7 +1707,7 @@ function buttons(){names.innerHTML='';for(const k in polys){const b=document.cre
 // with its picture. Click one to place it as decor; real interactable
 // objects are the palette buttons above.
 const WORLD_SPRITES=['arrow','bomb','boomerang','bridge','bush','cage','cage-open','campfire','chest','chest-open','cracked-wall','cracked-wall-broken','crystal','crystal-lit','crystal-switch','door','gate','gate-open','hook_target','hookshot-post','npc','ping','plate','shrine','shrine-unlit','signpost','building-inn','fountain','building-weapon-shop','building-blacksmith','building-cottage-purple','building-cottage-green','well','stall-red','stall-yellow','stall-purple','stall-green','tree-pine','tree-pine-2','tree-pine-3','tree-round','bush-round','lamppost','fence-seg-ne','fence-seg-ne-2','fence-seg-se','fence-vertical','flower-patch','barrel','barrel-small','barrel-large','crate','crate-veg-1','crate-veg-2','signpost-village','rock','garden-bed','wood-pile','anvil','bushel-wheat','bushel-corn'];
-const SPRITE_DEFAULTS={"building-weapon-shop": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-weapon-shop.png", "scale": "0.3333", "solid": "120,48,-40", "to_map": "weapon-shop", "to_spawn": "from-village", "door_dx": "-32", "door_dy": "-42"}}, "building-blacksmith": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-blacksmith.png", "scale": "0.3333", "solid": "128,55,-45", "to_map": "armory", "to_spawn": "from-village", "door_dx": "42", "door_dy": "-46", "smoke": "-14,-149,dark"}}, "building-cottage-purple": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-cottage-purple.png", "scale": "0.3333", "solid": "104,45,-35"}}, "building-cottage-green": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-cottage-green.png", "scale": "0.3333", "solid": "100,45,-35"}}, "well": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/well.png", "scale": "0.3333", "solid": "52,30,-22"}}, "stall-red": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-red.png", "scale": "0.3333", "solid": "62,34,-24"}}, "stall-yellow": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-yellow.png", "scale": "0.3333", "solid": "62,34,-24"}}, "stall-purple": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-purple.png", "scale": "0.3333", "solid": "70,36,-26"}}, "stall-green": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-green.png", "scale": "0.3333", "solid": "66,36,-26"}}, "tree-pine": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-pine.png", "scale": "0.3333", "solid": "20,14,-7"}}, "tree-pine-2": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-pine-2.png", "scale": "0.30", "solid": "20,14,-7"}}, "tree-pine-3": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-pine-3.png", "scale": "0.30", "solid": "20,14,-7"}}, "tree-round": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-round.png", "scale": "0.3333", "solid": "18,12,-6"}}, "bush-round": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/bush-round.png", "scale": "0.45", "solid": "34,16,-10"}}, "lamppost": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/lamppost.png", "scale": "0.17", "solid": "12,8,-4",
+const SPRITE_DEFAULTS={"building-weapon-shop": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-weapon-shop.png", "scale": "0.3333", "solid": "120,48,-40", "to_map": "weapon-shop", "to_spawn": "from-village", "door_dx": "-38", "door_dy": "-13"}}, "building-blacksmith": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-blacksmith.png", "scale": "0.3333", "solid": "128,55,-45", "to_map": "armory", "to_spawn": "from-village", "door_dx": "33", "door_dy": "-15", "smoke": "-14,-149,dark"}}, "building-cottage-purple": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-cottage-purple.png", "scale": "0.3333", "solid": "104,45,-35"}}, "building-cottage-green": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-cottage-green.png", "scale": "0.3333", "solid": "100,45,-35"}}, "well": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/well.png", "scale": "0.3333", "solid": "52,30,-22"}}, "stall-red": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-red.png", "scale": "0.3333", "solid": "62,34,-24"}}, "stall-yellow": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-yellow.png", "scale": "0.3333", "solid": "62,34,-24"}}, "stall-purple": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-purple.png", "scale": "0.3333", "solid": "70,36,-26"}}, "stall-green": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/stall-green.png", "scale": "0.3333", "solid": "66,36,-26"}}, "tree-pine": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-pine.png", "scale": "0.3333", "solid": "20,14,-7"}}, "tree-pine-2": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-pine-2.png", "scale": "0.30", "solid": "20,14,-7"}}, "tree-pine-3": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-pine-3.png", "scale": "0.30", "solid": "20,14,-7"}}, "tree-round": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/tree-round.png", "scale": "0.3333", "solid": "18,12,-6"}}, "bush-round": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/bush-round.png", "scale": "0.45", "solid": "34,16,-10"}}, "lamppost": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/lamppost.png", "scale": "0.17", "solid": "12,8,-4",
     "glow": "0,-77"}}, "fence-seg-ne": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/fence-seg-ne.png", "scale": "0.3333", "solid": "92,14,-10"}}, "fence-seg-ne-2": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/fence-seg-ne-2.png", "scale": "0.3333", "solid": "92,14,-10"}}, "fence-seg-se": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/fence-seg-se.png", "scale": "0.3333", "solid": "110,14,-10"}}, "fence-vertical": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/fence-vertical.png", "scale": "0.3333", "solid": "14,64,-32"}}, "flower-patch": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/flower-patch.png", "scale": "0.3333"}}, "barrel": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/barrel.png", "scale": "0.3333", "solid": "18,12,-6"}}, "barrel-small": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/barrel-small.png", "scale": "0.3333", "solid": "14,10,-5"}}, "barrel-large": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/barrel-large.png", "scale": "0.3333", "solid": "22,14,-7"}}, "crate": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/crate.png", "scale": "0.3333", "solid": "20,12,-6"}}, "crate-veg-1": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/crate-veg-1.png", "scale": "0.3333", "solid": "22,13,-7"}}, "crate-veg-2": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/crate-veg-2.png", "scale": "0.3333", "solid": "24,14,-7"}}, "signpost-village": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/signpost-village.png", "scale": "0.3333", "solid": "10,6,-3"}}, "rock": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/rock.png", "scale": "0.3333", "solid": "18,10,-5"}}, "garden-bed": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/garden-bed.png", "scale": "0.3333", "solid": "64,30,-18"}}, "wood-pile": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/wood-pile.png", "scale": "0.3333", "solid": "28,14,-7"}}, "anvil": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/anvil.png", "scale": "0.3333", "solid": "26,14,-7"}}, "bushel-wheat": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/bushel-wheat.png", "scale": "0.3333", "solid": "16,10,-5"}}, "bushel-corn": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/bushel-corn.png", "scale": "0.3333", "solid": "24,14,-7"}}, "building-inn": {"type": "building", "props": {"sprite": "res://assets/sprites/world/building-inn.png", "scale": "0.20", "solid": "120,44,-42", "to_map": "inn", "to_spawn": "from-village", "door_dx": "24", "door_dy": "-17", "smoke": "27,-141"}}, "fountain": {"type": "decor", "props": {"sprite": "res://assets/sprites/world/fountain.png", "scale": "0.1234", "solid": "88,60,-38", "spray": "0,-76"}}};
 const side=document.getElementById('sidelist');
 side.innerHTML='<b>Sprites in the game</b><br><small>Click to place (decor). For a chest that opens etc., use the + buttons above.</small>';
@@ -1784,8 +1784,8 @@ const PALETTE=[
  ['campfire (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/campfire.png',scale:'0.1226',solid:'18,6,0'}})],
  ['fountain (decor)',n=>({type:'decor',props:{sprite:'res://assets/sprites/world/fountain.png',scale:'0.1234',solid:'88,60,-38',spray:'0,-76'}})],
  ['building (inn)',n=>({type:'building',props:{sprite:'res://assets/sprites/world/building-inn.png',scale:'0.20',solid:'120,44,-42',to_map:'inn',to_spawn:'from-village',door_dx:'24',door_dy:'-17',smoke:'27,-141'}})],
- ['building (weapon-shop)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-weapon-shop.png", "scale": "0.3333", "solid": "120,48,-40", "to_map": "weapon-shop", "to_spawn": "from-village", "door_dx": "-32", "door_dy": "-42"}})],
- ['building (blacksmith)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-blacksmith.png", "scale": "0.3333", "solid": "128,55,-45", "to_map": "armory", "to_spawn": "from-village", "door_dx": "42", "door_dy": "-46", "smoke": "-14,-149,dark"}})],
+ ['building (weapon-shop)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-weapon-shop.png", "scale": "0.3333", "solid": "120,48,-40", "to_map": "weapon-shop", "to_spawn": "from-village", "door_dx": "-38", "door_dy": "-13"}})],
+ ['building (blacksmith)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-blacksmith.png", "scale": "0.3333", "solid": "128,55,-45", "to_map": "armory", "to_spawn": "from-village", "door_dx": "33", "door_dy": "-15", "smoke": "-14,-149,dark"}})],
  ['building (cottage-purple)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-cottage-purple.png", "scale": "0.3333", "solid": "104,45,-35"}})],
  ['building (cottage-green)',n=>({type:'building',props:{"sprite": "res://assets/sprites/world/building-cottage-green.png", "scale": "0.3333", "solid": "100,45,-35"}})],
  ['well (decor)',n=>({type:'decor',props:{"sprite": "res://assets/sprites/world/well.png", "scale": "0.3333", "solid": "52,30,-22"}})],

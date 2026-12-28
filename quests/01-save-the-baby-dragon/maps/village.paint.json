@@ -138,8 +138,8 @@
   {
    "name": "weapon-front",
    "type": "spawn",
-   "x": 579,
-   "y": 142,
+   "x": 586,
+   "y": 172,
    "w": 0,
    "h": 0,
    "props": {
@@ -149,8 +149,8 @@
   {
    "name": "armory-front",
    "type": "spawn",
-   "x": 240,
-   "y": 398,
+   "x": 222,
+   "y": 428,
    "w": 0,
    "h": 0,
    "props": {
@@ -476,8 +476,8 @@
     "solid": "120,48,-40",
     "to_map": "weapon-shop",
     "to_spawn": "from-village",
-    "door_dx": "-32",
-    "door_dy": "-42"
+    "door_dx": "-38",
+    "door_dy": "-13"
    }
   },
   {
@@ -493,8 +493,8 @@
     "solid": "128,55,-45",
     "to_map": "armory",
     "to_spawn": "from-village",
-    "door_dx": "42",
-    "door_dy": "-46",
+    "door_dx": "33",
+    "door_dy": "-15",
     "smoke": "-14,-149,dark"
    }
   },
