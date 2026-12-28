@@ -895,7 +895,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.3333",
+    "scale": "0.45",
     "solid": "34,16,-10"
    }
   },
@@ -908,7 +908,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.3",
+    "scale": "0.405",
     "solid": "34,16,-10"
    }
   },
@@ -921,7 +921,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -934,7 +934,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -947,7 +947,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.26",
+    "scale": "0.351",
     "solid": "34,16,-10"
    }
   },
@@ -960,7 +960,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.3",
+    "scale": "0.405",
     "solid": "34,16,-10"
    }
   },
@@ -973,7 +973,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -986,7 +986,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.26",
+    "scale": "0.351",
     "solid": "34,16,-10"
    }
   },
@@ -999,7 +999,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -1012,7 +1012,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.28",
+    "scale": "0.378",
     "solid": "34,16,-10"
    }
   },
@@ -1025,7 +1025,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.24",
+    "scale": "0.324",
     "solid": "34,16,-10"
    }
   },
@@ -1038,7 +1038,7 @@
    "h": 0,
    "props": {
     "sprite": "res://assets/sprites/world/bush-round.png",
-    "scale": "0.24",
+    "scale": "0.324",
     "solid": "34,16,-10"
    }
   },
