@@ -480,6 +480,10 @@ static func _map_summary(mp: Dictionary) -> Dictionary:
 				enemies.append({"kind": str(props.get("kind", "core:slime")), "tile": tile_pos})
 			"decor":
 				decor_sprites.append(str(props.get("sprite", "")))
+			"building":
+				decor_sprites.append(str(props.get("sprite", "")))
+				if str(props.get("to_map", "")) != "":
+					doors.append({"name": str(o.name), "tile": tile_pos, "to_map": str(props.get("to_map", "")), "to_spawn": str(props.get("to_spawn", "start"))})
 			"darkness":
 				dark = true
 	var bridge_tiles := {}
