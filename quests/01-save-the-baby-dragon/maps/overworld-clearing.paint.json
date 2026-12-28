@@ -492,6 +492,19 @@
     "to_spawn": "from-clearing",
     "hidden": "1"
    }
+  },
+  {
+   "name": "signpost",
+   "type": "decor",
+   "x": 408,
+   "y": 300,
+   "w": 0,
+   "h": 0,
+   "props": {
+    "sprite": "res://assets/sprites/world/signpost.png",
+    "scale": "0.1895",
+    "solid": "10,4,0"
+   }
   }
  ]
 }

@@ -574,7 +574,11 @@ func _build_props() -> void:
 			if parts.size() >= 3:
 				sy = float(parts[2])
 		var dec := Decor.new()
-		dec.setup(load(path) as Texture2D, sw, sh, sy, str(od.props.get("sway", "")) == "1")
+		var sc_str := str(od.props.get("scale", ""))
+		if sc_str != "":
+			dec.setup_scaled(load(path) as Texture2D, float(sc_str), sw, sh, sy)
+		else:
+			dec.setup(load(path) as Texture2D, sw, sh, sy, str(od.props.get("sway", "")) == "1")
 		_add_prop(dec, Vector2(od.x, od.y))
 	for o_v in room.objects_of("pit"):
 		var o10: Dictionary = o_v

@@ -20,10 +20,15 @@ func test_sheet_geometry() -> void:
 	assert_vector(Vector2(ts.get_width(), ts.get_height())).is_equal(Vector2(256, 32))
 	var td := _tex("res://assets/tilesets/dungeon.png")
 	assert_vector(Vector2(td.get_width(), td.get_height())).is_equal(Vector2(256, 32))
-	for p in ["chest", "crystal", "hook_target", "cage", "plate"]:
+	for p in ["crystal", "hook_target", "plate"]:
 		var t2 := _tex("res://assets/sprites/world/%s.png" % p)
 		assert_int(t2.get_width()).is_equal(64)
 		assert_int(t2.get_height()).is_equal(32)
+	# M16 props pack: chest/cage (+open variants) are large trimmed singles
+	for p2 in [["chest", 178, 169], ["chest-open", 196, 208], ["cage", 158, 194], ["cage-open", 176, 192]]:
+		var t3 := _tex("res://assets/sprites/world/%s.png" % str(p2[0]))
+		assert_int(t3.get_width()).is_equal(int(p2[1]))
+		assert_int(t3.get_height()).is_equal(int(p2[2]))
 	var light := _tex("res://assets/sprites/fx/light.png")
 	assert_vector(Vector2(light.get_width(), light.get_height())).is_equal(Vector2(128, 128))
 	var logo := _tex("res://assets/branding/logo.png")

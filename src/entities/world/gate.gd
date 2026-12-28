@@ -4,6 +4,10 @@ extends StaticBody2D
 ## is active. Host drives set_open(); clients apply it from snapshots.
 
 const TEX := "res://assets/sprites/world/gate.png"
+const TEX_OPEN := "res://assets/sprites/world/gate-open.png"
+const SCALE := 0.2105
+const OFF_CLOSED := Vector2(-89.0, -194.0)
+const OFF_OPEN := Vector2(-85.5, -215.0)
 
 var tag: String = ""
 var open: bool = false
@@ -18,6 +22,9 @@ var _shape: CollisionShape2D
 func _init() -> void:
 	_sprite = Sprite2D.new()
 	_sprite.texture = load(TEX) as Texture2D
+	_sprite.centered = false
+	_sprite.scale = Vector2(SCALE, SCALE)
+	_sprite.offset = OFF_CLOSED
 	add_child(_sprite)
 	_shape = CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -29,7 +36,14 @@ func set_open(v: bool) -> void:
 	if open == v:
 		return
 	open = v
-	visible = not open
+	# M16: swap to the open-leaf sprite instead of vanishing (collision
+	# still toggles exactly as before).
+	if open:
+		_sprite.texture = load(TEX_OPEN) as Texture2D
+		_sprite.offset = OFF_OPEN
+	else:
+		_sprite.texture = load(TEX) as Texture2D
+		_sprite.offset = OFF_CLOSED
 	_shape.set_deferred("disabled", open)
 
 ## Painted rooms: align the sprite with the painted gate opening

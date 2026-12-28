@@ -68,11 +68,11 @@ func test_elder_and_cage_dragon() -> void:
 	var cage := Cage.new()
 	var tex: Texture2D = load("res://quests/01-save-the-baby-dragon/sprites/baby-dragon.png")
 	cage.set_dragon_texture(tex)
-	# closed: bars frame 0 + cast dragon visible behind them
-	assert_int(cage._sprite.frame).is_equal(0)
+	# closed: painted cage + cast dragon visible behind the bars
+	assert_str(cage._sprite.texture.resource_path).ends_with("world/cage.png")
 	assert_bool(cage._dragon.visible).is_true()
 	assert_bool(_region(cage._dragon.texture) == Rect2(0, 0, 256, 256)).is_true()
 	cage.set_open(true)
-	assert_int(cage._sprite.frame).is_equal(1)
+	assert_str(cage._sprite.texture.resource_path).ends_with("world/cage-open.png")
 	assert_bool(cage._dragon.visible).is_true()
 	cage.free()
